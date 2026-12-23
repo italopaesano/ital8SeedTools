@@ -6,13 +6,15 @@ structure: a value is accepted only when both agree (R-TEST-11).
 
 import hashlib
 import io
+import itertools
 import json
+import unicodedata
 from pathlib import Path
 
 from PIL import Image
 from replay_records import replay
 
-from ital8_seed_tools import archive, canonical_json, envelope, extract, kdf, png, recipe, seedfile, stego
+from ital8_seed_tools import archive, envelope, extract, kdf, pack, png, recipe, seedfile, stego
 from ital8_seed_tools.errors import CorruptError
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
@@ -22,6 +24,8 @@ TIME = "2026-12-19T00:00:00Z"
 PROGRAM = {"commit": "0" * 40, "name": "ital8-seed-tools", "version": "0.0.0"}
 PW_INNER = "abandon ability able about above absent absorb abstract"
 PW_STEGO = "photo hidden layer test"
+PW_ACCENTS = b"perch\xc3\xa9 cos\xc3\xac".decode()
+WIDTH, HEIGHT = 80, 50
 KDF = {
     "KDF-A-FAST": ("argon2id", {"memory_kib": 8192, "passes": 1, "lanes": 1, "version": 19}),
     "KDF-A-DEF": ("argon2id", {"memory_kib": 2097152, "passes": 1, "lanes": 4, "version": 19}),
@@ -72,18 +76,30 @@ def files() -> dict:
         "SEEDJSON-1": {"json": seed.decode(), "sha256": sha256(seed), "fingerprint": seedfile.parse(seed).fingerprint},
         "WRAP-1": {"entry": wrapped.name, "sha256": sha256(wrapped.content)},
         "RECIPE-1": {"json": block.decode(), "sha256": sha256(block)},
+        **{name: packed(file) for name, file in (("PACK-1", "pack-1.7z"), ("PACK-2", "pack-2.zip"))},
     }
+
+
+def packed(file: str) -> dict:
+    data = (VECTORS / file).read_bytes()
+    entry = pack.unpack(data, PW_ACCENTS)
+    try:
+        pack.unpack(data, unicodedata.normalize("NFKD", PW_ACCENTS))
+        refused = False
+    except CorruptError:
+        refused = True
+    return {"entry": entry.name, "sha256": sha256(entry.content), "nfkd_rejected": refused}
 
 
 def cover(alpha: bool) -> bytes:
     pixels = bytearray()
-    for y in range(64):
-        for x in range(64):
+    for y in range(HEIGHT):
+        for x in range(WIDTH):
             pixels += bytes([(7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, x * y % 256])
             if alpha:
                 pixels.append((5 * x + 9 * y) % 256)
     output = io.BytesIO()
-    Image.frombytes("RGBA" if alpha else "RGB", (64, 64), bytes(pixels)).save(output, "PNG")
+    Image.frombytes("RGBA" if alpha else "RGB", (WIDTH, HEIGHT), bytes(pixels)).save(output, "PNG")
     return output.getvalue()
 
 
@@ -113,14 +129,30 @@ def steganography(alpha: bool) -> dict:
     return result
 
 
+def orders() -> dict:
+    key = bytes(range(32))
+    return {"ORDER-1": list(stego.carrier_order(key, 40)),
+            "ORDER-2": list(itertools.islice(stego.carrier_order(key, 3_000_000_000), 8))}
+
+
 def everything() -> dict:
     keys = {name: kdf.derive(*value, PW_INNER, SALT).hex() for name, value in KDF.items()}
-    return {**generation(), "KDF": keys, **files(), "STEGO-1": steganography(False), "STEGO-3": steganography(True)}
+    keys["KDF-A-NFKD"] = kdf.derive(*KDF["KDF-A-FAST"], PW_ACCENTS, SALT).hex()
+    accents = stego.derive_key(PW_ACCENTS, stego.derive_salt(png.read(cover(False))))
+    return {**generation(), "KDF": keys, **files(), "STEGO-1": steganography(False),
+            "STEGO-3": steganography(True), "STEGO-4": {"key": accents.hex()}, **orders()}
+
+
+def write_fixed_files() -> None:
+    """7z and AES zip add random values: these files are written once, then kept."""
+    key = kdf.derive(*KDF["KDF-A-FAST"], PW_INNER, SALT).hex()
+    text = archive.Entry("prova.txt", b"ital8-seed-tools")
+    for file, data in (("wrap-1.7z", archive.write_7z(archive.Entry("seed.json", seed_json()), key)),
+                       ("pack-1.7z", pack.pack(text, PW_ACCENTS, "7z")), ("pack-2.zip", pack.pack(text, PW_ACCENTS, "zip"))):
+        if not (VECTORS / file).exists():
+            (VECTORS / file).write_bytes(data)
 
 
 if __name__ == "__main__":
-    fixed = VECTORS / "wrap-1.7z"
-    if not fixed.exists():  # 7z adds random values: written once, then kept
-        key = kdf.derive(*KDF["KDF-A-FAST"], PW_INNER, SALT).hex()
-        fixed.write_bytes(archive.write_7z(archive.Entry("seed.json", seed_json()), key))
+    write_fixed_files()
     print(json.dumps(everything(), indent=1, ensure_ascii=False))

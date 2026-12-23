@@ -3,11 +3,17 @@
 # Everything needed to run the sources directly: PYTHONPATH points to the working tree.
 pkgs.mkShell {
   packages = [
-    (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ]))
+    (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ps.pytest-xdist ]))
     pkgs._7zz
     pkgs.nodejs
     pkgs.openssl
     pkgs.strace
+    # Interface: type libraries of GTK, and a virtual screen to try it without a desktop.
+    pkgs.gobject-introspection
+    pkgs.gtk4
+    pkgs.xvfb-run
+    pkgs.xdotool
+    pkgs.imagemagick
   ];
   env.BIP39_VECTORS = package.BIP39_VECTORS;
   shellHook = ''

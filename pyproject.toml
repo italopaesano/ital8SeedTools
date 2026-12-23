@@ -11,6 +11,8 @@ requires-python = ">=3.11"
 dependencies = ["argon2-cffi", "cryptography", "mnemonic", "pillow", "py7zr", "pygobject", "pyzipper", "segno"]
 
 [project.scripts]
+ital8-seed-tools = "ital8_seed_tools.gui.app:main"
+i8st-gen = "ital8_seed_tools.cli.gen:main"
 i8st-show = "ital8_seed_tools.cli.show:main"
 i8st-wrap = "ital8_seed_tools.cli.wrap:main"
 i8st-hide = "ital8_seed_tools.cli.hide:main"

@@ -1,7 +1,7 @@
 """i8st-unwrap: removes the layers one at a time, down to the content (R-REC)."""
 
 from .. import chain, detect, recipe
-from ..errors import CorruptError
+from ..errors import CorruptError, VerifyError
 from ..messages import text
 from ..password import normalize
 from .common import check_output, confirm_environment, parser, read_file, read_input, run, write_output
@@ -43,6 +43,8 @@ def command(args) -> None:
     if opened.seed is None and opened.name:
         inform(text("cli.original-name", name=opened.name))
     write_output(opened.content, args.output, is_seed=opened.seed is not None)
+    if opened.seed and opened.seed.problem:  # delivered all the same: it may be the last copy
+        raise VerifyError(opened.seed.problem)
 
 
 def main() -> int:

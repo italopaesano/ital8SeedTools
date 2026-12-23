@@ -39,15 +39,33 @@ def test_forbidden_modules(path):
     assert not {name.split(".")[0] for name in imports(path)} & {"random", "subprocess", "tempfile", "logging"}
 
 
+def message_keys(node):
+    """Keys, or prefixes ending with a dot, that the first argument of `text` can take."""
+    if isinstance(node, ast.Constant):
+        yield node.value
+    elif isinstance(node, ast.IfExp):
+        yield from message_keys(node.body)
+        yield from message_keys(node.orelse)
+    elif isinstance(node, ast.BinOp):
+        yield from message_keys(node.left)
+    elif isinstance(node, ast.JoinedStr):
+        yield from message_keys(node.values[0])
+    else:
+        raise AssertionError(f"key not readable from the source, line {node.lineno}")
+
+
 def used_message_keys():
     for path in ALL:
-        source = path.read_text("utf-8")
-        for key in re.findall(r"""\btext\(\s*["']([a-z0-9_.-]+)["']""", source):
-            yield key
-        for name in re.findall(r"""\btable\(\s*["']([a-z]+)["']""", source):
-            yield f"{name}."
-        for key in re.findall(r"""\b(?:I8st|Usage|Corrupt|Refused|Verify)Error\(\s*["']([a-z0-9_-]+)["']""", source):
-            yield f"error.{key}"
+        for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name) or not node.args:
+                continue
+            if node.func.id == "text" and path.name != "errors.py":
+                yield from message_keys(node.args[0])
+            elif node.func.id == "table" and isinstance(node.args[0], ast.Constant):
+                yield node.args[0].value + "."
+            elif re.fullmatch(r"(I8st|Usage|Corrupt|Refused|Verify)Error", node.func.id):
+                if isinstance(node.args[0], ast.Constant):
+                    yield "error." + node.args[0].value
 
 
 def leaves(node, prefix=""):

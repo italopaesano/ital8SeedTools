@@ -17,11 +17,11 @@ The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described 
 These rules apply to every section unless a section says otherwise.
 
 - Integers are unsigned and big-endian.
-- Text is UTF-8. Passwords are normalized to Unicode NFKD before use, as BIP39 does for passphrases.
+- Text is UTF-8. Passwords that go through a KDF of this specification (sections 5 and 7) are normalized to Unicode NFKD before use, as BIP39 does for passphrases. The password of the outer container is not (section 8).
 - Passwords produced by the tools are lowercase BIP39 English words separated by a single ASCII space, so they are pure ASCII.
 - Binary values inside JSON are lowercase hexadecimal strings.
 - Timestamps are ISO 8601 in UTC, for example `2026-12-19T10:05:00Z`.
-- JSON written by the tools is canonical: keys sorted by Unicode code point, no insignificant whitespace, UTF-8 without escaping of non-ASCII characters. Readers MUST accept any valid JSON.
+- JSON written by the tools is canonical: keys sorted by Unicode code point, no insignificant whitespace, UTF-8 without escaping of non-ASCII characters. Strings escape only `"`, `\` and the control characters below U+0020: `\b`, `\t`, `\n`, `\f` and `\r` in short form, the others as `\u00xx` with lowercase digits. Readers MUST accept any valid JSON.
 - `‖` denotes concatenation of byte strings.
 
 ## 3. Layers and detection
@@ -90,6 +90,8 @@ archive   = 7z, AES-256, encrypted header, password password7
 | `argon2id` | `memory_kib`, `passes`, `lanes`, `version` | 2097152 (2 GiB), 1, 4, 19 (0x13) | RFC 9106 |
 | `scrypt` | `log2_n`, `r`, `p` | 21, 8, 1 (2 GiB) | RFC 7914 |
 
+All the keys of `params` MUST be present: the defaults are values for writers, and readers MUST NOT assume them. `version` MUST be 19.
+
 The output length is always 32 bytes; Argon2id uses no secret value and no associated data. Implementation note: the default scrypt parameters need 2 GiB, and some APIs cap memory lower (Python’s hashlib.scrypt refuses 2^31 bytes or more; the OpenSSL command line needs maxmem\_bytes raised). The OpenSSL command line computes Argon2id only from version 3.2, when built with Argon2.
 
 The archive uses the standard 7-Zip AES-256 method, whose own SHA-256 key derivation is applied to `password7`. Header encryption MUST be enabled, so entry names and sizes stay hidden. The compression method is free; LZMA2 is recommended.
@@ -112,16 +114,16 @@ The innermost file: canonical JSON with the following keys.
 | `program` | object | yes | As in the envelope header |
 | `fingerprint` | string | no | BIP32 master key fingerprint, 8 hex characters, computed without passphrase |
 
-Readers MUST verify the BIP39 checksum of `words` and, when present, that `fingerprint` matches.
+Readers MUST verify the BIP39 checksum of `words` and, when present, that `fingerprint` matches. When a check fails the reader MUST say so, and SHOULD still let the user see the words: they may be the only copy left.
 
 ## 7. Steganography: lsb-perm, version 1
 
 The method hides a payload, normally a whole envelope, in the least significant bits of a PNG, at positions chosen by the password.
 
-- **Cover.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read; the output is not interlaced. Only R, G and B are used; alpha is never modified.
+- **Cover.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read; the output is not interlaced. Only R, G and B are used; alpha is never modified. Writers MUST also refuse covers with a `tRNS` or `acTL` chunk, where a changed bit could become visible or frames would be lost; readers ignore these chunks.
 - **Carriers.** Every (pixel, channel) pair in raster order, with index `i = (y × width + x) × 3 + c` and c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.
 - **Salt.** SHA-256 of width (uint32) ‖ height (uint32) ‖ every carrier value with its least significant bit cleared, in carrier order. Embedding does not change it, so the reader recomputes it from the stego image.
-- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes: the second recommended option of RFC 9106.
+- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes, with no secret value and no associated data: the second recommended option of RFC 9106.
 - **Order.** A ChaCha20 keystream (RFC 8439) with key K, an all-zero 12-byte nonce and initial block counter 0 is read in groups of 4 bytes, each taken as a big-endian uint32 like every integer in this specification (section 2). These values drive a partial Fisher–Yates shuffle of the carrier indices; only the first M entries are used.
 
 ```text
@@ -137,8 +139,9 @@ uniform(n):
 ```
 
 - **Bitstream.** payload length (uint32) ‖ payload, so M = 32 + 8 × payload length. Bits are taken most significant first; bit k replaces the least significant bit of carrier `order[k]`.
+- **Reading.** No entry of `order` depends on M. The reader computes the first 32 entries, decodes the length, stops if 32 + 8 × length exceeds 1 % of N, and otherwise continues the same shuffle with the same keystream.
 - **Capacity.** Writers MUST refuse when M exceeds 1 % of N. Writers MAY enforce a stricter minimum cover size; they MUST NOT allow a looser limit. Readers MUST treat a decoded length above the 1 % limit as a wrong password or an image without payload.
-- **Success check.** The payload MUST start with known leading bytes (section 3); otherwise the password is wrong or the image carries nothing.
+- **Success check.** The payload MUST start with one of the leading bytes of section 3, normally those of an envelope; otherwise the password is wrong or the image carries nothing.
 - **Output.** The stego image is written as PNG, which is lossless; compression level and chunk order are free. Writers SHOULD NOT add metadata naming the tool.
 
 This section MUST be implementable from its text alone: manual recovery relies on it, and no reference decoder is distributed. Any implementation MUST pass this section’s test vectors before it is used on a real backup.
@@ -149,6 +152,7 @@ A standard archive with a weak password, for deterrence and to protect the cover
 
 - **7z (default):** AES-256 with header encryption, so the inner file name and size stay hidden.
 - **ZIP:** ZipCrypto or AES; with ZipCrypto the built-in extractors of the major operating systems can open it.
+- The password is given to the archive exactly as typed, without normalization, because `7zz` and the other extractors do not normalize; in a ZIP its bytes are UTF-8. Writers SHOULD warn about characters outside ASCII, which are typed differently on other keyboards and systems.
 - Either format contains exactly one entry, normally the cover image under a plausible name. Compression in both is lossless, so the image bytes are preserved exactly.
 
 ## 9. Recipe file
@@ -163,7 +167,7 @@ The machine-readable part is the first fenced code block with info string `ital8
 | --- | --- | --- | --- |
 | `recipe` | integer | yes | Recipe format version, currently 1 |
 | `created` | string | yes | Creation time |
-| `program` | object | yes | As in the envelope header, plus `flake_lock_sha256` |
+| `program` | object | yes | As in the envelope header, plus `flake_lock_sha256`: SHA-256 of `flake.lock`, 64 hex characters, or `unknown` outside the flake; for information only |
 | `layers` | array | yes | Layers from outside to inside; each has `type` and, where relevant, `file`, `sha256`, `method`, `method_version`, `kdf`, `params`, never secrets |
 | `fingerprint` | string | no | As in `seed.json` |
 | `location` | string | no | Where the backup is kept; highly sensitive |
@@ -179,6 +183,8 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 | `seed-json` | none |
 | `file` | none |
 
+`kdf` and `params` use the names of section 5.
+
 The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
 
 The JSON is written as a single line in canonical form (section 2). The human-readable part repeats the chain step by step, in the user’s language, and is not specified byte by byte.
@@ -189,12 +195,12 @@ Each structure carries its own integer version, and a new version is issued only
 
 - The envelope (`format`), `seed.json` (`format`), the steganography method (`method_version`) and the recipe (`recipe`) are versioned independently.
 - Readers MUST keep supporting every earlier version.
-- Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys.
+- Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys. For `seed.json`, rejecting means saying so and not interpreting it: its content is still given to the user (section 6).
 
 ## 11. Test vectors and fixed names
 
 Each section will receive test vectors with known inputs and outputs, published as a separate set so that any reimplementation can be checked against them.
 
-Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation and KDF labels, which start with `ital8-seed-tools/v1/`.
+Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation labels (HMAC key and HKDF info), which start with `ital8-seed-tools/v1/`; the KDFs of sections 5 and 7 use no label. The `program.name` value belongs to the project’s own program: other writers MUST use their own name, and readers MUST NOT check it.
 
 The vector set is published in [Test Vectors v1](05%20Test%20Vectors%20v1%20draft.md); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.

@@ -1,0 +1,40 @@
+window { background: #f4f1ea; color: #1d2733; font-size: 17px; }
+.header { background: #1d2733; color: #f4f1ea; padding: 14px 28px; }
+.header .name { font-weight: 700; font-size: 18px; }
+.header .step { color: #b9c4cf; }
+.header button { background: transparent; color: #f4f1ea; border: 1px solid #6b7a89; box-shadow: none; padding: 6px 16px; }
+.header button:hover { background: #2c3a49; }
+.footer { background: #e6e1d5; padding: 8px 28px; font-size: 14px; }
+.footer.failed { background: #f3d9b1; }
+.page { padding: 36px 40px 28px 40px; }
+.title { font-size: 30px; font-weight: 700; }
+.intro { color: #46525f; }
+.problem { background: #f6d5cf; border-left: 5px solid #b3331f; padding: 12px 16px; }
+.warning { background: #f9e6c4; border-left: 5px solid #c07d10; padding: 12px 16px; }
+.note { color: #46525f; font-size: 15px; }
+.good { background: #d9e8d4; border-left: 5px solid #3f7a34; padding: 12px 16px; }
+button { padding: 10px 22px; border-radius: 6px; font-weight: 500; background: #fffdf8; color: #1d2733; border: 1px solid #b8b0a0; box-shadow: none; }
+button:hover { background: #f1ebdd; }
+button.primary { background: #1f5c8a; color: #ffffff; border-color: #1f5c8a; }
+button.primary:hover { background: #184a70; }
+button:disabled, button.primary:disabled { background: #dcd6c8; color: #8b8577; border-color: #dcd6c8; }
+button:focus-visible, entry:focus-within, checkbutton:focus-visible { outline: 3px solid #e0a63a; outline-offset: 1px; }
+button.choice { padding: 18px 22px; }
+.choice-name { font-size: 20px; font-weight: 700; }
+.choice-text { color: #46525f; font-weight: 400; }
+entry, passwordentry { background: #ffffff; color: #1d2733; border: 1px solid #b8b0a0; border-radius: 6px; padding: 8px 12px; font-size: 18px; box-shadow: none; }
+checkbutton { padding: 4px 0; }
+.card { background: #fffdf8; border: 1px solid #d5cdbc; border-radius: 8px; padding: 20px 24px; }
+.table { background: #fffdf8; border: 1px solid #d5cdbc; border-radius: 8px; padding: 18px 24px; }
+.level { font-size: 22px; font-weight: 700; }
+.words { font-family: monospace; font-size: 24px; }
+.counter { font-size: 20px; font-weight: 700; }
+.die { font-size: 32px; font-weight: 700; min-width: 76px; min-height: 76px; padding: 0; }
+.list { background: #fffdf8; }
+.list row { padding: 8px 14px; border-bottom: 1px solid #ece6d9; }
+.list row:selected { background: #cfe0ec; color: #1d2733; }
+.places { background: #ebe5d8; }
+.folder { font-weight: 700; }
+button.small { padding: 2px 10px; font-size: 14px; }
+checkbutton check, checkbutton radio { min-width: 22px; min-height: 22px; margin-right: 10px; -gtk-icon-size: 18px; }
+checkbutton check:checked, checkbutton radio:checked { background: #1f5c8a; color: #ffffff; }

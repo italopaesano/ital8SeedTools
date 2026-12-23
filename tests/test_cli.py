@@ -8,7 +8,7 @@ import pytest
 from console import converse, shown_words
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import recipe, seedfile, wrap
+from ital8_seed_tools import archive, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.archive import Entry
 
 COMMANDS = ("show", "wrap", "hide", "reveal", "pack", "unwrap", "check")
@@ -172,6 +172,20 @@ def test_wrong_passwords(shell):
     assert (shell.folder / "out").read_bytes() == b""
 
 
+def test_words_that_fail_a_check_are_still_shown(shell):
+    damaged = json.dumps(json.loads(SEED) | {"words": ["abandon"] * 12}).encode()
+    key = kdf.derive("argon2id", FAST, "pw", bytes(16)).hex()
+    payload = archive.write_7z(Entry("seed.json", damaged), key)
+    (shell.folder / "b").write_bytes(envelope.build(payload, "argon2id", FAST, bytes(16), "2026-12-19T00:00:00Z", {}))
+    result = shell("i8st-unwrap b | i8st-show", [*open_inner("pw"), (r"ATTENZIONE[\s\S]*12\. abandon[\s\S]*Premi un tasto", " ")])
+    assert result.code == 5 and "il controllo BIP39 non torna" in result.screen
+
+
+def test_accents_in_new_passwords_are_pointed_out(shell):
+    accents = [(r"Password del contenitore: $", "perché\n"), (r"accenti o simboli[\s\S]*Ripeti la password: $", "perché\n")]
+    assert shell("i8st-pack seed.json -o x", accents).code == 0
+
+
 def test_new_passwords_are_typed_twice(shell):
     mismatch = [(r"Password del contenitore: $", "uno\n"), (r"Ripeti la password: $", "due\n")]
     result = shell("i8st-pack seed.json -o x", [(r"Password del contenitore: $", "\n"), *mismatch, *NEW_CONTAINER][1:])
@@ -233,15 +247,15 @@ def test_wrong_recipe_is_refused_before_the_questions(shell):
 
 
 def test_check(shell):
-    envelope = wrap.wrap(Entry("seed.json", SEED), "pw", params=FAST)
-    (shell.folder / "b").write_bytes(envelope)
+    protected = wrap.wrap(Entry("seed.json", SEED), "pw", params=FAST)
+    (shell.folder / "b").write_bytes(protected)
     result = shell("i8st-check --eta b")
     assert result.code == 0 and "Da ricifrare: parametri sotto quelli raccomandati" in result.screen
     old = seedfile.build(WORDS_12, "2010-01-01T00:00:00Z")
     (shell.folder / "old.json").write_bytes(old)
     assert "ha più di 10 anni" in shell("i8st-check --eta old.json").screen
     assert "ricifrare" not in shell("i8st-check old.json").screen
-    layers = [recipe.layer("envelope", envelope, "b"), recipe.layer("file")]
+    layers = [recipe.layer("envelope", protected, "b"), recipe.layer("file")]
     (shell.folder / "r.md").write_bytes(recipe.Recipe(layers).to_markdown())
     assert "b: hash corretto" in shell("i8st-check r.md").screen
     (shell.folder / "b").write_bytes(b"altro")
@@ -252,13 +266,10 @@ def test_check(shell):
 
 
 def test_names_cannot_control_the_terminal(shell):
-    data = json.loads(SEED) | {}
-    envelope = wrap.wrap(Entry("x", b"y"), "pw", params=FAST)
-    evil = envelope.replace(b'"version":"', b'"version":"\\u001b[31m')
-    header = int.from_bytes(envelope[4:8], "big") + len(evil) - len(envelope)
-    (shell.folder / "evil").write_bytes(b"I8ST" + header.to_bytes(4, "big") + evil[8:])
+    evil = envelope.build(b"", "argon2id", FAST, bytes(16), "2026-12-19T00:00:00Z", {"version": "\x1b[31m1.0"})
+    (shell.folder / "evil").write_bytes(evil)
     result = shell("i8st-check evil")
-    assert result.code == 0 and "\x1b" not in result.screen and data
+    assert result.code == 0 and "1.0" in result.screen and "\x1b" not in result.screen
 
 
 @pytest.mark.parametrize("name", COMMANDS)

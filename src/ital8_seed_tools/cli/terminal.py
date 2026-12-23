@@ -43,6 +43,8 @@ class Terminal:
         """Typed twice, because a mistake would make the layer impossible to open."""
         for _ in range(ATTEMPTS):
             first = self.password(prompt)
+            if not first.isascii():
+                self.say(text("cli.non-ascii"))
             if not first:
                 self.say(text("cli.empty-password"))
             elif first == self.password(text("cli.again")):

@@ -17,6 +17,7 @@ class SeedFile:
     words: list[str]
     fingerprint: str
     created: str
+    problem: str = ""  # a failed check: the words are shown all the same (Format §6)
 
 
 def build(words: list[str], created: str | None = None, author: dict | None = None) -> bytes:
@@ -35,6 +36,14 @@ def build(words: list[str], created: str | None = None, author: dict | None = No
 
 def parse(data: bytes) -> SeedFile:
     """Verify structure, checksum and, when present, fingerprint."""
+    seed = read(data)
+    if seed.problem:
+        raise VerifyError(seed.problem)
+    return seed
+
+
+def read(data: bytes) -> SeedFile:
+    """Like `parse`, but a failed check is only declared: these may be the last copy of the words."""
     value = canonical_json.load_object(data)
     check_format(value.get("format"), FORMAT)
     words = value.get("words")
@@ -47,9 +56,9 @@ def parse(data: bytes) -> SeedFile:
     )
     if not valid:
         raise CorruptError("seed-file")
-    if not extract.is_valid(words):
-        raise VerifyError("checksum")
     computed = fingerprint.of_words(words)
-    if value.get("fingerprint", computed) != computed:
-        raise VerifyError("fingerprint")
-    return SeedFile(words, computed, value["created"])
+    if not extract.is_valid(words):
+        problem = "checksum"
+    else:
+        problem = "fingerprint" if value.get("fingerprint", computed) != computed else ""
+    return SeedFile(words, computed, value["created"], problem)

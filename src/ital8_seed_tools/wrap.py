@@ -37,7 +37,4 @@ def wrap(entry: Entry, password: str, kdf_name: str = kdf.ARGON2ID, params: dict
 def unwrap(data: bytes, password: str) -> Entry:
     parsed = envelope.parse(data)
     key = _archive_password(parsed.header["kdf"], parsed.header["params"], password, parsed.salt)
-    entry = archive.read_7z(parsed.payload, key)
-    if is_seed(entry):
-        seedfile.parse(entry.content)
-    return entry
+    return archive.read_7z(parsed.payload, key)

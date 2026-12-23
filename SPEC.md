@@ -108,7 +108,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 ### 4.2 Regole su disco, memoria e segreti
 
-- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK e Mesa scrivono da soli cache in `~/.cache`: si disattivano prima di avviare l'interfaccia (verificato il 23/12/2026).
+- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK, Mesa e fontconfig scrivono da soli cache in `~/.cache`: prima di avviare l'interfaccia si indicano cartelle che non possono esistere (verificato il 23/12/2026). Anche il salvataggio della memoria dopo un errore (core dump) è disattivato.
 - **R-AMB-5.** I segreti propri del programma stanno in `bytearray` e vengono sovrascritti a fine sessione.
 - **R-AMB-5a.** Limite dichiarato: oggetti immutabili di Python e testi dei widget GTK non si possono sovrascrivere. La protezione reale è lo spegnimento del sistema live; per questo, a fine sessione, l'interfaccia invita a spegnere.
 
@@ -274,7 +274,7 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
 - **R-PWD-1.** La password dello strato interno la genera il programma: 8 parole della lista BIP39 inglese, cioè 88 bit, senza checksum (C14).
 - **R-PWD-2.** In una sessione di generazione: `HKDF-Expand(PRK = acc₉, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola.
-- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente vuole, F3, con le etichette e i dati di 6.4; infine la stessa espansione di R-PWD-2. Il livello di garanzia si mostra come in 6.6, con T = 88 bit: i dadi completi sono 35 lanci (90,5 bit).
+- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente vuole, F3, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2 con PRK = ultimo stato (acc₂ senza F3, acc₃ con F3). Il livello di garanzia si mostra come in 6.6, con T = 88 bit: i dadi completi sono 35 lanci (90,5 bit).
 - **R-PWD-4.** Le parole si mostrano da trascrivere; la verifica avviene con la prova di recupero (7.5). Nei comandi, `i8st-wrap` le mostra solo sul terminale di controllo, sullo schermo alternativo perché non restino nella cronologia, poi chiede di ridigitarle; se non coincidono le mostra di nuovo (D36).
 
 ### 7.2 Steganografia: lsb-perm v1
@@ -294,12 +294,12 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 - **R-PACK-1.** 7z predefinito, scritto con `py7zr`, con intestazione cifrata.
 - **R-PACK-2.** In alternativa zip cifrato AES-256 (WinZip AE-2) con `pyzipper` (D31). Lo strumento integrato di Windows non apre questo zip; 7-Zip e programmi simili sì.
-- **R-PACK-3.** Una sola voce, con il nome scelto dall'utente; la password la sceglie l'utente.
+- **R-PACK-3.** Una sola voce, con il nome scelto dall'utente; la password la sceglie l'utente e passa all'archivio così com'è digitata, senza normalizzazione, come fa `7zz`. Se contiene caratteri fuori dall'ASCII il programma avvisa.
 
 ### 7.4 Recupero
 
 - **R-REC-1.** `i8st-unwrap` e la schermata di recupero riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino al contenuto protetto. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi.
-- **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` solleva eccezioni di tipo diverso, di solito `TypeError`, a volte `Bad7zFile` (verificato il 23/12/2026): diventano tutte lo stesso messaggio, «password sbagliata o archivio corrotto».
+- **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` solleva eccezioni di tipo diverso, di solito `TypeError`, a volte `Bad7zFile` (verificato il 23/12/2026): diventano tutte lo stesso messaggio, «password sbagliata o archivio corrotto». Se invece lo strato si apre ma il checksum o il fingerprint della seed non tornano, il programma lo dichiara e mostra comunque le parole: potrebbero essere l'unica copia rimasta.
 - **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
 - **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
 - **R-REC-5.** Il recupero finisce con il contenuto dello strato interno, qualunque sia il suo tipo: uno zip o un PNG protetti dall'utente si consegnano così come sono (D38). Se la catena non ha uno strato interno, l'utente può fermarsi a ogni strato. Il nome scritto nell'archivio è solo un suggerimento e non si usa mai come percorso.

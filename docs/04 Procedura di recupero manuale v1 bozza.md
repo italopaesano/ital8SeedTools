@@ -46,13 +46,16 @@ Risultato: un’immagine PNG, per esempio `immagine.png`.
 
 Nessuno strumento standard conosce questo metodo: lo si reimplementa leggendo la sezione 7 della specifica del formato, in un linguaggio a scelta, per esempio Python.
 
-1. Scrivere il decodificatore seguendo la sezione 7: sale, chiave Argon2id a 64 MiB, ordine dei pixel con ChaCha20 e Fisher–Yates, lettura dei bit meno significativi.
-2. **Prima di usarlo sul backup vero**, verificarlo sui vettori di prova della sezione 7: deve produrre esattamente le uscite attese.
+1. Scrivere il decodificatore seguendo la sezione 7: sale, chiave Argon2id a 64 MiB, ordine dei pixel con ChaCha20 e Fisher–Yates, lettura dei bit meno significativi. Scrivere anche l'operazione inversa: serve a costruire l'immagine del vettore STEGO-1.
+2. **Prima di usarlo sul backup vero**, verificarlo su tutti i vettori di prova della sezione 7, ORDER-1 e ORDER-2 compresi: deve produrre esattamente le uscite attese.
 3. Eseguirlo su `immagine.png` con la password della steganografia e salvare il risultato come `busta.bin`.
 
 ```sh
 head -c 4 busta.bin; echo    # deve stampare I8ST
+sha256sum busta.bin          # deve coincidere con l'hash della busta scritto nella ricetta
 ```
+
+Se la ricetta indica un archivio al posto della busta, i primi byte sono `7z` oppure `PK`: si torna al passo 1 con quel file.
 
 Se non compare `I8ST`, la password è sbagliata, l’immagine è un’altra, oppure il decodificatore ha un errore: vedi «Se qualcosa non va».
 
@@ -80,6 +83,7 @@ openssl kdf -keylen 32 \
   -kdfopt pass:'parola1 parola2 parola3 parola4 parola5 parola6 parola7 parola8' \
   -kdfopt hexsalt:<salt> \
   -kdfopt iter:<passes> -kdfopt memcost:<memory_kib> -kdfopt lanes:<lanes> \
+  -kdfopt version:<version> \
   ARGON2ID | tr -d ':\n' | tr 'A-F' 'a-f'; echo
 ```
 
@@ -89,11 +93,11 @@ Se `kdf` vale `scrypt` (N = 2 elevato a `log2_n`, per esempio 2097152 per 21):
 openssl kdf -keylen 32 \
   -kdfopt pass:'parola1 … parola8' -kdfopt hexsalt:<salt> \
   -kdfopt n:<N> -kdfopt r:<r> -kdfopt p:<p> \
-  -kdfopt maxmem_bytes:3221225472 \
+  -kdfopt maxmem_bytes:4831838208 \
   SCRYPT | tr -d ':\n' | tr 'A-F' 'a-f'; echo
 ```
 
-Verificato il 19/12/2026: i comandi dei passi 2–5, eseguiti alla lettera su una busta di prova, restituiscono un `seed.json` identico all’originale. Tre avvertenze:
+Verificato il 23/12/2026: i comandi di tutti i passi, eseguiti alla lettera su backup di prova, restituiscono un `seed.json` identico all’originale; la prova si ripete da sola a ogni versione del programma. Tre avvertenze:
 
 - **Argon2id richiede OpenSSL 3.2 o successivo, compilato con Argon2.** OpenSSL 3.0 (per esempio quello di Ubuntu 24.04) risponde `Invalid KDF name ARGON2ID`. Per controllare: `openssl list -kdf-algorithms` deve elencare ARGON2ID. Il kit di recupero lo garantisce.
 - **Non aggiungere `-kdfopt threads`**: da riga di comando fallisce; il calcolo con 4 corsie funziona comunque, in pochi secondi.
@@ -129,7 +133,7 @@ Ogni strato fallisce in modo riconoscibile; la tabella indica dove cercare.
 | Il risultato del passo 2 non inizia con `I8ST` | Password della steganografia sbagliata, immagine sbagliata o errore nel decodificatore | Rifare i vettori di prova della sezione 7, poi riprovare la password |
 | La dimensione di `interno.7z` è diversa da `payload_length` | Busta troncata o corrotta | Usare un’altra copia del backup |
 | `openssl kdf` rifiuta un’opzione | Versione di OpenSSL o nome dell’opzione | Controllare la versione (3.2 o successiva) e la sezione 5 della specifica |
-| `7zz` rifiuta la chiave al passo 5 | Password forte sbagliata, parametri trascritti male, chiave con maiuscole o due punti | Ricontrollare parole, spazi e parametri; rifare il passo 4 |
+| `7zz` rifiuta la chiave al passo 5 | Password forte sbagliata, parametri trascritti male, chiave con maiuscole o due punti; oppure errore nel decodificatore del passo 2, se l'hash di `busta.bin` non coincide con la ricetta | Ricontrollare l'hash della busta; poi parole, spazi e parametri; rifare il passo 4 |
 | Il wallet segnala un checksum non valido | Parola trascritta male o `seed.json` corrotto | Rileggere le parole da `seed.json` |
 
 ## Decisioni e limiti di questa versione

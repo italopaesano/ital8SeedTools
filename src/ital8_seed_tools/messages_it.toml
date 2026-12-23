@@ -21,10 +21,12 @@ memory = "memoria insufficiente: servono {needed} MiB liberi, ce ne sono {availa
 name-needed = "indica il nome del file con --nome"
 needs-unwrap = "per controllare un contenitore o un'immagine usa prima i8st-unwrap"
 newer-format = "il file usa la versione {version} del formato: serve un programma più recente"
+no-display = "serve un ambiente grafico"
 no-input = "manca l'ingresso: indica un file o collega un altro comando"
 no-layers = "scegli almeno uno strato di protezione"
 no-recipe = "la ricetta è danneggiata o non ne contiene una"
 no-terminal = "serve un terminale: le password si leggono solo da lì"
+not-completed = "generazione non completata: {reason}"
 not-container = "il file non è un contenitore 7z o zip"
 not-hideable = "si possono nascondere solo buste, archivi 7z o zip e immagini PNG"
 not-png = "il file non è un'immagine PNG"
@@ -79,9 +81,10 @@ png = "immagine"
 envelope = "strato interno"
 
 [source]
+kernel-first = "Kernel, fonte primaria"
 hwrng = "generatore hardware (/dev/hwrng)"
-tpm = "TPM letto direttamente: firmware chiuso, sullo stesso chip della CPU"
-kernel = "kernel di riserva: non aggiunge nulla alla prima lettura"
+tpm = "TPM letto direttamente (firmware chiuso, sullo stesso chip della CPU)"
+kernel = "kernel di riserva, che non aggiunge nulla alla prima lettura"
 
 [level]
 complete = "completo"
@@ -119,10 +122,12 @@ lost-metadata = "metadati dell'immagine non copiati: {names}"
 new-container-password = "Password del contenitore"
 new-stego-password = "Password della steganografia"
 no-photos = "Non fotografare il codice con un dispositivo connesso."
+non-ascii = "Attenzione: la password contiene accenti o simboli, che su un'altra tastiera potrebbero mancare."
 original-name = "nome originale del file: {name}"
 retype = "Ridigita le 8 parole"
 source = "Secondo generatore: {source}"
 try-image = "Provare a estrarre dati nascosti dall'immagine?"
+unverified = "ATTENZIONE: {problem}. Controlla le parole una per una."
 version = "{version} (commit {commit}), formato {format}"
 write-down = "Password dello strato interno: trascrivila su carta, in quest'ordine."
 yes = "s sì si"
@@ -163,6 +168,10 @@ recipe = "ricetta della catena di strati"
 help = "mostra questo aiuto"
 version = "mostra versione, commit e versione del formato"
 
+[help.gen]
+description = "Genera una seed con l'interfaccia guidata; la passa solo a un altro comando."
+words = "numero di parole; se manca, lo chiede l'interfaccia"
+
 [help.show]
 description = "Mostra le parole di una seed sul terminale, per un tempo limitato."
 qr = "mostra un SeedQR al posto delle parole"
@@ -195,6 +204,278 @@ description = "Toglie gli strati uno alla volta, fino al contenuto protetto."
 description = "Verifica una seed, una busta o una ricetta."
 vectors = "verifica il programma stesso con i vettori di prova (servono circa 2 GiB di memoria)"
 age = "segnala se conviene ricifrare: più di 10 anni o parametri deboli"
+
+[gui]
+accept = "Ho capito, continuo lo stesso"
+cancel = "Annulla"
+cancel-confirm = "Premi ancora: si cancella tutto"
+encrypting = "Cifro lo strato interno e verifico che si riapra…"
+hiding = "Nascondo i dati nell'immagine…"
+next = "Avanti"
+opening = "Apro lo strato…"
+packing = "Creo il contenitore…"
+reading = "Leggo il generatore…"
+recall = "Rivedi le parole"
+testing = "Provo a recuperare tutto con le password digitate…"
+unexpected = "Errore imprevisto ({kind}). I segreti della sessione sono stati cancellati."
+
+[gui.env]
+title = "Controlli sull'ambiente"
+intro = "Il posto migliore per una seed vera è un computer scollegato da internet, avviato dalla chiavetta live."
+network = "Nessuna rete attiva."
+swap = "Nessuna swap attiva."
+disks = "Nessun disco interno montato."
+hwrng = "Generatore hardware presente."
+tpm = "TPM accessibile."
+passed = "Ambiente: tutti i controlli superati."
+failed = "Ambiente non sicuro: {details}"
+
+[gui.env.short]
+network = "rete attiva"
+swap = "swap attiva"
+disks = "dischi interni montati"
+hwrng = "nessun generatore hardware"
+tpm = "TPM non accessibile"
+
+[gui.home]
+title = "Cosa vuoi fare?"
+intro = "Si procede sempre in avanti. « Annulla » cancella tutti i segreti della sessione."
+generate = "Genera una nuova seed"
+generate-text = "Tre prove manuali alternate a tre generatori, poi le parole da trascrivere."
+protect = "Proteggi una seed o un file esistente"
+protect-text = "Cifratura, immagine che nasconde, contenitore: ogni strato è facoltativo."
+recover = "Recupera"
+recover-text = "Apre un backup, uno strato alla volta."
+
+[gui.length]
+title = "Quante parole?"
+intro = "Secondo generatore disponibile: {source}."
+24 = "24 parole"
+24-text = "256 bit. Per la garanzia completa servono 100 lanci di dado."
+12 = "12 parole"
+12-text = "128 bit, già fuori dalla portata della forza bruta. Bastano 50 lanci."
+
+[gui.phrase]
+title = "Scrivi una frase"
+intro = "Almeno tre parole, anche senza senso. Contano anche i tempi e le correzioni. La frase non va ricordata né conservata."
+placeholder = "Scrivi qui"
+counter = "{count} parole, ne servono almeno {needed}"
+
+[gui.grid]
+title = "Clicca le caselle"
+intro = "Almeno dodici, nell'ordine che preferisci. Contano anche i movimenti del puntatore."
+counter = "{done} clic, ne servono almeno {needed}"
+
+[gui.dice]
+title = "Lancia i dadi"
+intro = "I dadi fisici sono l'unica fonte esterna al computer: coprono anche un computer difettoso o manomesso."
+
+[gui.dice.F3-dadi-completi]
+name = "Dadi veri, {count} lanci (consigliato)"
+text = "{credit} bit, sopra i {target} necessari: garanzia completa."
+
+[gui.dice.F3-dadi-rapidi]
+name = "Dadi veri, {count} lanci"
+text = "{credit} bit: aggiungono poco, la garanzia resta affidata al computer."
+
+[gui.dice.F3-dado-virtuale]
+name = "Dado virtuale, {count} clic"
+text = "{credit} bit: il valore viene dal kernel, conta solo il momento del clic."
+
+[gui.rolls]
+title = "Lanci di dado"
+physical = "Lancia un dado in un bicchiere e premi il numero uscito, qui o sulla tastiera. Meglio un dado da casinò."
+virtual = "Premi il pulsante quando vuoi."
+roll = "Lancia"
+counter = "Lancio {done} di {count}"
+last = "Ultimo: {value}"
+
+[gui.credits]
+title = "Quanto è affidabile"
+intro = "L'imprevedibilità non si misura dal risultato: si conta per costruzione. Obiettivo: {target} bit."
+bits = "{bits} bit"
+dice = "Dadi fisici"
+human = "Frase, clic, movimenti e tempi: utili, ma non misurabili"
+complete = "Livello di garanzia: completo"
+intermediate = "Livello di garanzia: intermedio"
+reduced = "Livello di garanzia: ridotto"
+missing = "Per il livello completo manca: {missing}."
+show-words = "Vai alle parole"
+show-password = "Vai alla password"
+
+[gui.words]
+seed-title = "Le parole della seed"
+seed-intro = "Trascrivi le {count} parole su carta, in ordine. Assicurati che nessuno veda lo schermo."
+recovered-intro = "Il backup si è aperto. Assicurati che nessuno veda lo schermo."
+recall-intro = "Le parole di questa sessione."
+password-title = "La password dello strato interno"
+password-intro = "Otto parole generate dal programma. Trascrivile su carta, separate dal backup: senza di loro il backup non si apre più."
+hidden = "Nascoste. Puoi mostrarle tutte le volte che vuoi."
+time-left = "Si nascondono da sole tra {seconds} secondi."
+no-photos = "Non fotografare il codice con un dispositivo connesso."
+show = "Mostra le parole"
+show-qr = "Mostra il SeedQR"
+hide = "Nascondi ora"
+written = "Ho trascritto"
+done = "Ho finito"
+back = "Torna indietro"
+
+[gui.check]
+title = "Controllo della trascrizione"
+intro = "Leggi dal foglio e scrivi le parole richieste. Se una non torna, si rivedono le parole."
+word = "Parola {number}"
+verify = "Verifica"
+
+[gui.enter]
+title = "Scrivi le parole della seed"
+intro = "Una alla volta: bastano le prime lettere, poi Invio."
+placeholder = "Parola successiva"
+undo = "Togli l'ultima"
+unknown = "Nessuna parola della lista inizia così."
+partial = "{count} parole. Ne servono 12 o 24."
+valid = "{count} parole, controllo superato."
+invalid = "{count} parole, ma il controllo non torna: ricontrolla la trascrizione."
+
+[gui.content]
+title = "Cosa vuoi proteggere?"
+intro = ""
+words = "Una seed"
+words-text = "Scrivi le 12 o 24 parole che hai già."
+file = "Un file"
+file-text = "Qualsiasi file, con gli stessi strati."
+choose = "Scegli il file da proteggere"
+
+[gui.protect]
+title = "Vuoi proteggere subito questa seed?"
+intro = "Le parole su carta bastano. Un backup cifrato è una copia in più."
+yes = "Sì, crea un backup cifrato"
+yes-text = "Con una password generata dagli stessi lanci e dagli stessi generatori."
+no = "No, ho finito"
+no-text = "Il programma cancella i segreti e mostra il riepilogo."
+
+[gui.options]
+title = "Scegli gli strati"
+intro = "Solo lo strato interno porta sicurezza. Gli altri due scoraggiano e ingannano."
+inner = "Strato interno: cifra con una password di 8 parole generata dal programma"
+hide = "Immagine: nasconde il backup in una foto o in un disegno PNG"
+container = "Contenitore esterno: archivio 7z o zip con una password scelta da te"
+dice = "Aggiungi 35 lanci di dadi veri alla password dello strato interno"
+no-inner = "Senza lo strato interno il contenuto non è protetto da un attacco serio."
+advanced = "Opzioni avanzate"
+strength = "Allungamento della password"
+argon2id = "Argon2id, {memory:g} GiB di memoria"
+scrypt = "scrypt, {memory:g} GiB di memoria"
+
+[gui.password]
+first = "Password"
+second = "Ripeti la password"
+
+[gui.cover]
+title = "Scegli l'immagine"
+intro = "Un PNG di almeno {pixels} pixel, per esempio {side} × {side}. Meglio se nata PNG: una schermata, un grafico, una scansione. Una fotografia in PNG è insolita."
+password-title = "Password dell'immagine"
+password-intro = "Serve per ritrovare i dati nascosti. Sceglila tu e scrivila: verrà chiesta di nuovo tra poco."
+
+[gui.container]
+title = "Contenitore esterno"
+intro = "Chi lo apre deve trovare qualcosa di plausibile: scegli un nome che non attiri l'attenzione."
+7z = "7z: nasconde anche il nome del file (consigliato)"
+zip = "zip: il nome del file resta visibile"
+name = "Nome del file all'interno"
+password-title = "Password del contenitore"
+password-intro = "Può essere semplice: serve solo a scoraggiare i curiosi. Non riusare quella dello strato interno."
+
+[gui.test]
+title = "Prova di recupero"
+intro = "Prima di scrivere qualsiasi file, digita di nuovo tutte le password leggendole da dove le hai scritte."
+7z = "Contenitore"
+zip = "Contenitore"
+png = "Immagine"
+envelope = "Strato interno, 8 parole"
+show-again = "Rivedi le 8 parole"
+run = "Prova"
+
+[gui.recipe]
+title = "La ricetta"
+intro = "Un file che dice com'è fatto il backup, senza password. Serve a chi dovrà aprirlo tra anni."
+fingerprint = "Scrivi anche il fingerprint della seed, per riconoscerla dopo il recupero"
+location = "Dove terrai il backup (facoltativo, informazione molto delicata)"
+location-hint = "Lascia vuoto se non serve"
+
+[gui.save]
+backup-title = "Dove salvo il backup?"
+backup-intro = "La prova di recupero è riuscita. Scegli una chiavetta; il file viene scritto e poi riletto."
+recipe-title = "Dove salvo la ricetta?"
+recipe-intro = "Su un'altra chiavetta: trovata insieme al backup, svela che l'immagine nasconde qualcosa."
+file-title = "Dove salvo il file recuperato?"
+file-intro = "Non è una seed ma un file di {size}. Verrà scritto in chiaro."
+volatile = "Questa cartella è in memoria: il file sparirà allo spegnimento."
+same-device = "Backup e ricetta sono sullo stesso dispositivo: chi trova l'uno trova anche l'altra."
+warning = "Sei sicuro?"
+anyway = "Salva qui lo stesso"
+change = "Scegli un altro posto"
+writing = "Scrivo, poi rileggo per confrontare…"
+
+[gui.files]
+no-sticks = "Nessuna chiavetta"
+home = "Cartella personale"
+root = "Tutto il computer"
+up = "Cartella superiore"
+folder = "cartella"
+none = "Nessun file scelto"
+chosen = "Scelto: {name}"
+name = "Nome del file"
+save = "Salva"
+eject = "Espelli"
+ejected = "{name}: ora puoi togliere la chiavetta."
+mount-failed = "Chiavetta non disponibile: {reason}"
+unreadable = "Non leggibile: {reason}"
+
+[gui.recover]
+title = "Scegli il backup"
+intro = "Il file esterno: un archivio, un'immagine o una busta."
+recipe-title = "Hai la ricetta?"
+recipe-intro = "Dice quali strati ci sono. Senza, il programma li riconosce da solo e chiede conferma per le immagini."
+no-recipe = "Continua senza ricetta"
+
+[gui.open]
+open = "Apri"
+stop = "Fermati qui"
+image-title = "È un'immagine"
+image-text = "Un'immagine non dice se nasconde qualcosa. Provare a estrarre dati nascosti?"
+image-yes = "Sì, prova"
+image-no = "No, è il file che cercavo"
+
+[gui.open.7z]
+title = "Contenitore 7z"
+intro = "Digita la password del contenitore."
+
+[gui.open.zip]
+title = "Contenitore zip"
+intro = "Digita la password del contenitore."
+
+[gui.open.png]
+title = "Immagine"
+intro = "Digita la password dell'immagine."
+
+[gui.open.envelope]
+title = "Strato interno"
+intro = "Digita le 8 parole, separate da spazi."
+
+[gui.finish]
+title = "Fatto"
+intro = "I segreti di questa sessione sono stati sovrascritti nella memoria del programma."
+fingerprint = "Fingerprint della seed, da annotare"
+level = "Livello di garanzia"
+created = "Creata il"
+backup = "Backup"
+recipe = "Ricetta"
+file = "File recuperato"
+power-off = "Togli le chiavette e spegni il computer: è l'unico modo sicuro di cancellare tutta la memoria."
+power-off-now = "Spegni"
+power-off-failed = "Non riesco a spegnere il computer: spegnilo a mano."
+again = "Un'altra operazione"
+quit = "Esci"
 
 [argparse]
 "usage: " = "uso: "

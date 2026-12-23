@@ -167,7 +167,7 @@ def opening(data: bytes, known: recipe.Recipe | None = None) -> Opening:
         if kind == detect.ENVELOPE:
             break  # always the content being protected, whatever its type (D38)
     if result.name == seedfile.NAME or not result.removed and detect.layer_of(data) is None:
-        result.seed = seedfile.parse(result.content)
+        result.seed = seedfile.read(result.content)
     return result
 
 

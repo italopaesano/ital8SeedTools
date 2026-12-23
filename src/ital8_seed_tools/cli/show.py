@@ -5,6 +5,7 @@ import io
 import segno
 
 from .. import extract, seedfile
+from ..errors import VerifyError
 from ..messages import text
 from .common import confirm_environment, parser, read_input, run
 from .terminal import Terminal, numbered
@@ -18,14 +19,18 @@ def seedqr(words: list[str]) -> str:
 
 
 def command(args) -> None:
-    seed = seedfile.parse(read_input(args.file))
+    seed = seedfile.read(read_input(args.file))
     terminal = Terminal()
     confirm_environment(terminal)
     if args.qr:
         content = f"{seedqr(seed.words)}\n{text('cli.no-photos')}"
     else:
         content = numbered(seed.words)
+    if seed.problem:
+        content = f"{text('cli.unverified', problem=text(f'error.{seed.problem}'))}\n\n{content}"
     terminal.show_briefly(f"{content}\n\n{text('cli.fingerprint', fingerprint=seed.fingerprint)}")
+    if seed.problem:
+        raise VerifyError(seed.problem)
 
 
 def main() -> int:

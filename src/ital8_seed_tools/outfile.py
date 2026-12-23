@@ -55,4 +55,19 @@ def update(path: str, data: bytes) -> None:
 def same_device(first: str, second: str) -> bool:
     """Whether two destinations are on the same device (R-RIC-1)."""
     folders = (os.path.dirname(os.path.abspath(path)) for path in (first, second))
-    return len({os.stat(folder).st_dev for folder in folders}) == 1
+    try:
+        return len({os.stat(folder).st_dev for folder in folders}) == 1
+    except OSError:  # the first stick has already been removed
+        return False
+
+
+def is_volatile(path: str) -> bool:
+    """Whether the folder lives in memory, and disappears when the computer is turned off."""
+    device = os.stat(os.path.dirname(os.path.abspath(path))).st_dev
+    number = f"{os.major(device)}:{os.minor(device)}"
+    with open("/proc/self/mountinfo", encoding="utf-8", errors="replace") as file:
+        for line in file:
+            mount, _, filesystem = line.partition(" - ")
+            if mount.split()[2] == number:
+                return filesystem.split()[0] in ("tmpfs", "ramfs", "overlay")
+    return False
