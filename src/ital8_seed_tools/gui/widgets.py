@@ -63,31 +63,32 @@ def menu(name: str, items: list[tuple[str, Callable[[], None]]], *classes: str) 
 
 
 class _Narrow(Gtk.LayoutManager):
-    """Centres the only child and never makes it wider than `limit`."""
+    """Centres the only child, no wider than `limit` pixels and than `ratio` times its height (0 is no limit)."""
 
-    def __init__(self, limit: int) -> None:
+    def __init__(self, limit: int, ratio: float) -> None:
         super().__init__()
-        self._limit = limit
+        self._limit, self._ratio = limit, ratio
 
     def do_get_request_mode(self, _: Gtk.Widget) -> Gtk.SizeRequestMode:
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
 
     def do_measure(self, widget: Gtk.Widget, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
-        if orientation == VERTICAL and other > self._limit:
-            other = self._limit
+        if orientation == VERTICAL and self._limit:
+            other = min(other, self._limit)
         return widget.get_first_child().measure(orientation, other)
 
     def do_allocate(self, widget: Gtk.Widget, width: int, height: int, _: int) -> None:
         place = Gdk.Rectangle()
-        place.width, place.height = min(width, self._limit), height
+        limits = [self._limit or width, round(height * self._ratio) or width]
+        place.width, place.height = min(width, *limits), height
         place.x = (width - place.width) // 2
         widget.get_first_child().size_allocate(place, -1)
 
 
-def narrow(child: Gtk.Widget, limit: int) -> Gtk.Box:
+def narrow(child: Gtk.Widget, limit: int = 0, ratio: float = 0) -> Gtk.Box:
     """On a wide window, lines and fields do not stretch from side to side."""
     result = box(HORIZONTAL, child)
-    result.set_layout_manager(_Narrow(limit))
+    result.set_layout_manager(_Narrow(limit, ratio))
     return result
 
 

@@ -16,7 +16,8 @@ os.environ.update({
     "MESA_SHADER_CACHE_DISABLE": "true",
     "GSETTINGS_BACKEND": "memory",  # GTK must not save preferences
     "GTK_IM_MODULE": "gtk-im-context-simple",  # keys never reach an input method service
-    "GDK_DEBUG": "no-portals",  # nor does anything else reach other programs of the session
+    "GDK_DEBUG": "no-portals",  # nor does anything else reach other programs of the session,
+    "GTK_A11Y": "none",  # not even through the screen readers' channel, that any of them can read (D61)
 })
 gi.require_version("Gdk", "4.0")
 gi.require_version("Gtk", "4.0")

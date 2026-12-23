@@ -582,7 +582,8 @@ def leaving_while_working(r: Robot) -> None:
 
 
 def secrets_cannot_be_copied(r: Robot) -> None:
-    """No copy, cut or paste in the fields that hold secrets (R-GUI-3)."""
+    """No copy, cut or paste in the fields that hold secrets, and no other way out of the window (R-GUI-3)."""
+    assert os.environ["GTK_A11Y"] == "none"  # with it, another program could read the words while they are typed
     begin(r, "Proteggi una seed")
     r.wait("Cosa vuoi proteggere?")
     r.click("Una seed")

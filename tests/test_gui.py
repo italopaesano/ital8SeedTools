@@ -1,14 +1,13 @@
 """Runs the scenarios of the interface, only on a virtual screen: they take over keyboard and mouse."""
 
 import os
-import re
 import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from traces import CALLS, written
 
-CALLS = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
 TRACED = ["by_hand"]
 CONFIGURED = ["theme_menu"]
 NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed",
@@ -40,12 +39,8 @@ def test_scenario(name, tmp_path):
 
 def check_writes(trace: str, home: Path, shots: Path) -> None:
     """Every file opened for writing, by any process, apart from the screenshots (R-TEST-13)."""
-    written = set()
-    for line in trace.splitlines():
-        if re.search(r"O_WRONLY|O_RDWR|O_CREAT|mkdir|rename|link|truncate", line) and not re.search(r"= -1 |readlink", line):
-            written |= {path for path in re.findall(r'"([^"]+)"', line) if not path.startswith(("/dev/", "/proc/", str(shots)))}
-    # In the Nix sandbox the builder can write here; on a real system the folder belongs to root.
-    written = {path for path in written if not path.startswith("/var/cache/fontconfig") and "strano" not in path}
+    # In the Nix sandbox the builder can write in the cache of the fonts; on a real system it belongs to root.
+    found = {path for path in written(trace) if not path.startswith((str(shots), "/var/cache/fontconfig")) and "strano" not in path}
     prepared = {str(home / name) for name in ("chiavetta1", "chiavetta2", "copertura.png", "piccola.png", "appunti.zip")}
     asked = {str(home / name) for name in ("chiavetta1/backup.7z", "chiavetta2/ricetta.md")}
-    assert written - prepared == asked, sorted(written - prepared - asked)
+    assert found - prepared == asked, sorted(found - prepared - asked)

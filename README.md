@@ -93,7 +93,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.4 (bozza): requisiti e decisioni D1–D60 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.4 (bozza): requisiti e decisioni D1–D61 | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
@@ -117,4 +117,4 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.1 | Scelte di dettaglio confermate (D30–D34) |
 | v1.2 | Decisioni nate dalle prove sulle librerie vere (D35–D43); il repository diventa la versione principale |
 | v1.3 | Documenti allineati al programma (D44, D45); formato e vettori congelati |
-| v1.4 | Interfaccia nuova e giochi facoltativi (D46–D60); vettori della generazione sostituiti, formato dei file invariato |
+| v1.4 | Interfaccia nuova e giochi facoltativi (D46–D61); vettori della generazione sostituiti, formato dei file invariato |

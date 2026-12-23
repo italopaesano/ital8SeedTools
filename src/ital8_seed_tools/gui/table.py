@@ -5,7 +5,7 @@ import time
 from gi.repository import Gtk
 
 from . import board
-from .page import Page
+from .page import BOARD, Page
 from .themes import Theme
 
 ANIMATION = 0.6  # seconds
@@ -14,7 +14,7 @@ ANIMATION = 0.6  # seconds
 class BoardPage(Page):
     """Sizes are those of a board of 960 x 540, scaled to the window."""
 
-    WIDTH, HEIGHT = 960, 540
+    WIDTH, HEIGHT = BOARD
     LANES = 48, 421, 864
 
     def __init__(self, title: str, hint: str = "") -> None:

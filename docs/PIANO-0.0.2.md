@@ -164,9 +164,9 @@
 
 - [x] **9.1** File `.desktop` (`it.ital8.SeedTools`) e icona SVG, una tessera con cinque punti; convalida con `desktop-file-validate`
 - [x] **9.2** `nixosModules.default`: `programs.ital8-seed-tools.enable` e `.users`; porta il programma, i permessi per TPM e generatore hardware, le chiavette
-- [ ] **9.3** `nix/live.nix` usa quel modulo; accesso automatico su tty1, programma all'avvio, poi terminale con la guida; il comando `i8st` lo riapre
-- [ ] **9.4** Prova `vm-live` adeguata: niente schermo intero, pulsante principale nel colore del tema, parole lette per posizione, uscita al terminale, spegnimento con `poweroff`
-- [ ] **9.5** `nix build .#checks.x86_64-linux.vm-live` verde
+- [x] **9.3** `nix/live.nix` usa quel modulo; accesso automatico su tty1, programma all'avvio, poi terminale con la guida; il comando `i8st` lo riapre
+- [x] **9.4** Prova `vm-live` adeguata: niente schermo intero, pulsante principale nel colore del tema, parole lette per posizione, uscita al terminale, spegnimento con `poweroff`
+- [x] **9.5** `nix build .#checks.x86_64-linux.vm-live` verde
 
 **Fatto quando** l'immagine completa il ciclo e uscendo si resta nel terminale.
 **Se non va:** se 9.4 non passa in tre tentativi, si lascia il programma all'avvio com'è oggi (`services.cage`), si segna 9.3 come bloccata e si prosegue: nella ISO del maintainer conta il modulo, non questa immagine.
@@ -181,7 +181,7 @@
 ### Passo 11 — Chiusura (medio)
 
 - [x] **11.1** Versione 0.0.2 in `buildinfo.py`
-- [ ] **11.2** Rilettura di sicurezza delle sole differenze da `main`: segreti nei messaggi, scritture su disco, uscite, appunti, tempi delle parole scoperte; più `dev/mutate.py` sui moduli nuovi
+- [x] **11.2** Rilettura di sicurezza delle sole differenze da `main`: segreti nei messaggi, scritture su disco, uscite, appunti, tempi delle parole scoperte; più `dev/mutate.py` sui moduli nuovi
 - [ ] **11.3** `nix flake check` per intero, in sottofondo (circa 8 minuti)
 - [ ] **11.4** `nix build -o result .#live`, con il suo SHA-256
 - [ ] **11.5** Compilare « Cosa guardare al mattino » qui sotto, `dev/salva.sh`, messaggio finale breve al maintainer
@@ -192,11 +192,31 @@
 
 ## Cosa guardare al mattino
 
-*(da compilare alla voce 11.5)*
+**Provarla:** `nix run .` da questo ramo. **Da decidere**, in ordine di importanza:
+
+1. **Il manifesto chiede i dadi (C3), il programma non più.** C3 dice « almeno due fonti forti e indipendenti, di cui una fisica ed esterna al computer ». Con i giochi facoltativi il programma non la impone: dice di chi ti fidi. Il testo di C3 non è stato toccato: va bene come raccomandazione, o si riscrive?
+2. **Lettori di schermo spenti (D61).** Misurato: su un desktop comune un altro programma poteva leggere le parole mentre si digitano. Il prezzo è l'accessibilità. Si torna indietro togliendo `GTK_A11Y` da `gui/__init__.py`.
+3. **« Interrompi » chiude il programma**, come nel bozzetto; non riporta alla pagina iniziale.
+4. **Il manifesto è cambiato in un punto, C13:** la prova di recupero è « proposta », non più imposta.
+5. **Le altre scelte « da rivedere »** di `SPEC.md`: D58 (etichette `v2`), D59 (tema iniziale), D60 (movimenti dal primo clic).
+
+**Nomi nuovi, da cambiare se non piacciono:** moduli `estimate`, `gui/themes`, `gui/board`, `gui/table`, `gui/games`, `gui/dice`, `gui/home`; chiave `gui.theme` con i valori `tavolo`, `tavolo-chiaro`, `scacchi`, `scacchi-chiaro`; opzione NixOS `programs.ital8-seed-tools`; comando `i8st` nell'immagine live.
+
+**Non ancora verificato:** un desktop vero (le prove usano uno schermo virtuale X11 e, nell'immagine live, Wayland con `cage`), un TPM vero, chiavette vere. È la Fase 9.
 
 ## Decisioni prese strada facendo
 
-*(una riga ciascuna: cosa, perché, come si torna indietro)*
+- **Movimenti del puntatore dal primo clic.** Per raggiungere « Fallo tu » si attraversano le caselle: quei movimenti facevano risultare « ha giocato l'utente ». Indietro: togliere la condizione in `GridPage.moved`.
+- **La frase sulla fiducia nomina il secondo generatore**, per esempio « (TPM) »: la specifica chiede che lo schermo dica quale è stato usato (R-G-3).
+- **Pulsanti che compaiono quando servono.** « Torna ai dadi » c'è finché le parole non sono state viste; poi, al suo posto, « Controlla » e « SeedQR ». Così la barra sta anche in una finestra da 820 pixel.
+- **Fingerprint accanto alle parole**, oltre che alla fine: chi non fa un backup esce da lì.
+- **Domanda sull'ambiente** più corta di quella prevista: l'elenco dei motivi è già nella riga sotto.
+- **Etichette della password interna** rimaste `v1`: il calcolo è lo stesso, cambia solo il nome del terzo record.
+- **Documenti nell'immagine live:** solo i cinque numerati, senza piano e roadmap.
+
+**Difetti trovati e corretti lungo la strada:** un contenitore fatto a mano poteva far cadere il programma alla chiusura di una pagina; premere « Perché? » mentre giocava il computer cancellava le tessere dell'utente; l'autoverifica non si accorgeva di una parola sbagliata nei vettori della generazione; una prova live fallita restava accesa per ore.
+
+**Quanto sono severe le prove:** 87 difetti introdotti apposta, uno alla volta. Colti tutti, tranne uno che non cambia il risultato.
 
 ---
 

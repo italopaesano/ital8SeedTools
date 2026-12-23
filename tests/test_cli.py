@@ -7,6 +7,7 @@ import sys
 import pytest
 from console import converse, shown_words
 from samples import FAST, WORDS_12, noise, picture
+from traces import CALLS, written
 
 from ital8_seed_tools import archive, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.archive import Entry
@@ -305,14 +306,19 @@ def test_nothing_else_is_written(shell):
             "common.forbid_memory_dumps = lambda: None\n"
             f"from ital8_seed_tools.cli.{name} import main\nsys.exit(main())\n")
         (traceable / f"i8st-{name}").chmod(0o755)
-    calls = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
-    made = shell(f"PATH={traceable}:$PATH strace -f -qq -e trace={calls} -o traccia bash -c 'i8st-wrap {QUICK} --ricetta r.md seed.json"
+    made = shell(f"PATH={traceable}:$PATH strace -f -qq -e trace={CALLS} -o traccia bash -c 'i8st-wrap {QUICK} --ricetta r.md seed.json"
                  " | i8st-hide --copertura copertura.png --ricetta r.md | i8st-pack --nome v.png -o backup.7z'",
                  [*GENERATED, *NEW_STEGO, *NEW_CONTAINER])
     assert made.code == 0, made.screen[-800:]
-    trace = (shell.folder / "traccia").read_text()
-    writes = [line for line in trace.splitlines()
-              if re.search(r"O_WRONLY|O_RDWR|O_CREAT|creat\(|mkdir|rename|link|truncate", line)
-              and "ENOENT" not in line and "readlink" not in line and "O_RDONLY" not in line]
-    paths = {match[1] for line in writes if (match := re.search(r'"([^"]*)"', line))}
-    assert {path for path in paths if not path.startswith("/dev/")} == {"r.md", "backup.7z"}, writes
+    assert written((shell.folder / "traccia").read_text()) == {"r.md", "backup.7z"}
+
+
+def test_a_trace_is_read_correctly():
+    """A refused write is not a write, even when strace tells it in two pieces."""
+    trace = """10 openat(AT_FDCWD, "/a/refused", O_RDWR|O_CREAT, 0666 <unfinished ...>
+11 openat(AT_FDCWD, "/a/link-only-read", O_RDONLY|O_CLOEXEC) = 3
+11 openat(AT_FDCWD, "/a/new", O_WRONLY|O_CREAT, 0600 <unfinished ...>
+10 <... openat resumed>)            = -1 EROFS (File system in sola lettura)
+11 <... openat resumed>)            = 4
+12 rename("/a/old", "/a/changed") = 0"""
+    assert written(trace) == {"/a/new", "/a/old", "/a/changed"}

@@ -11,6 +11,7 @@ from .themes import Theme, piece
 from .widgets import HORIZONTAL, VERTICAL, bar_button, box, label, narrow, sentence
 
 PAGE_WIDTH = 880
+BOARD = 960, 540  # size of the board in the units of the drawings; ordinary pages keep its proportions
 
 
 class Page(Gtk.Box):
@@ -78,8 +79,11 @@ class FormPage(Page):
             column.append(label(intro, "intro"))
         column.append(self.body)
         column.append(self._problem)
-        self.append(Gtk.ScrolledWindow(
-            child=narrow(column, PAGE_WIDTH), hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True, vexpand=True, css_classes=["board"]))
+        panel = Gtk.ScrolledWindow(child=narrow(column, PAGE_WIDTH), hscrollbar_policy=Gtk.PolicyType.NEVER, css_classes=["board"])
+        whole = narrow(panel, ratio=BOARD[0] / BOARD[1])
+        whole.set_hexpand(True)
+        whole.set_vexpand(True)
+        self.append(whole)
         self.problem(problem)
 
     def add(self, *widgets: Gtk.Widget) -> None:

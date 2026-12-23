@@ -111,7 +111,7 @@ in
     '';
     etc."ital8-seed-tools/documenti".source = lib.fileset.toSource {
       root = ../docs;
-      fileset = lib.fileset.fileFilter (file: file.hasExt "md") ../docs;
+      fileset = lib.fileset.fileFilter (file: file.hasExt "md" && lib.hasPrefix "0" file.name) ../docs;
     };
     # The shell of the manual procedure must not keep the commands (step 4).
     variables.HISTFILE = "";

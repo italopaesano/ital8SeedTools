@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.4 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.4 (bozza) · 24/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -363,7 +363,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 
 - **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup».
 - **R-GUI-2.** Si avanza solo in avanti, salvo il ritorno ai dadi (R-F3-3) e dal controllo alle parole (R-EST-3). Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti. Uscire cancella i segreti e chiude il programma (D34, D51).
-- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare.
+- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
 | --- | --- |
@@ -505,6 +505,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D58 Etichette della generazione | `v2` per la seed, insieme ai dieci record; il formato dei file resta 1 e i backup già fatti si aprono | Decisa, da rivedere |
 | D59 Tema iniziale | Tavolo, scuro; non segue il sistema, perché non tutti i desktop comunicano la preferenza a GTK | Decisa, da rivedere |
 | D60 Movimenti del puntatore | Contano dal primo clic: prima il puntatore può solo passare di lì (R-F2-2) | Decisa, da rivedere |
+| D61 Lettori di schermo | Spenti nell'interfaccia (R-GUI-3): i segreti non escono dalla finestra, ma con un lettore di schermo restano solo i comandi, che non generano una seed nuova | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -514,4 +515,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.1 (bozza) | 19/12/2026 | Le cinque scelte di dettaglio confermate e registrate come D30–D34; verificata la presenza di `pyzipper` in nixpkgs |
 | 1.2 (bozza) | 23/12/2026 | Decisioni D35–D43, nate dalle prove sulle librerie vere; chiariti la numerazione delle celle, i record della sola password, il campo `commit`, le periferiche di R-AMB-8; link interni al repository |
 | 1.3 (bozza) | 23/12/2026 | Allineate al programma: D44, D45, R-GUI-6, moduli aggiunti, opzioni dei comandi, memoria minima misurata; correzioni nate dalla seconda implementazione (normalizzazione delle password, record della sola password, seed che non supera i controlli) |
-| 1.4 (bozza) | 23/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D60), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |
+| 1.4 (bozza) | 24/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D61), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |

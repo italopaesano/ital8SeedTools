@@ -87,7 +87,7 @@
   - [x] `nix flake check` superato per intero il 23/12/2026. Il blocco precedente veniva dalla prova: a PC molto carico il TPM simulato non rispondeva in tempo e il kernel lo scartava
 
 - [ ] **Versione 0.0.2 — Interfaccia rifatta**
-  Dopo la prima prova del maintainer. Scaletta, scelte e verifiche: [piano 0.0.2](PIANO-0.0.2.md). Modifica le fasi 2, 7 e 8: valgono le decisioni D46–D60 di `SPEC.md`.
+  Dopo la prima prova del maintainer. Scaletta, scelte e verifiche: [piano 0.0.2](PIANO-0.0.2.md). Modifica le fasi 2, 7 e 8: valgono le decisioni D46–D61 di `SPEC.md`.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.

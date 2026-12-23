@@ -2,7 +2,7 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
-## 0.0.2 — 23/12/2026
+## 0.0.2 — 24/12/2026
 
 Interfaccia rifatta dopo la prima prova del maintainer. **Non ancora per una seed vera.** I backup fatti con la 0.0.1 si aprono.
 
@@ -15,6 +15,7 @@ Interfaccia rifatta dopo la prima prova del maintainer. **Non ancora per una see
 - **Spiegazione** breve di scopo e logica, prima di cominciare e dietro « Perché? ».
 - **Quattro temi:** Tavolo e Scacchi, scuri e chiari.
 - **Per altre ISO:** voce di menu, icona e modulo NixOS.
+- **Più riservatezza:** gli altri programmi del desktop non possono più leggere le parole digitate dal canale per i lettori di schermo.
 - **Calcolo:** dieci record al posto di nove, che dicono anche chi ha giocato. Cambiano solo i vettori della generazione, confermati di nuovo da due implementazioni.
 
 ## 0.0.1 — 23/12/2026
