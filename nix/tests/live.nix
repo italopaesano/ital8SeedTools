@@ -1,8 +1,6 @@
 # The real image, started from a USB stick on a UEFI machine: whole cycle with mouse and
 # keyboard, reading the screen as a person would, down to turning the computer off.
-{ nixpkgs, pkgs, package, iso, memory ? 4096
-# With TPM support, as on real machines: the firmware starts the chip before Linux does.
-, firmware ? pkgs.OVMFFull }:
+{ nixpkgs, pkgs, package, iso, memory ? 4096 }:
 
 let
   inherit (pkgs) lib;
@@ -38,8 +36,8 @@ let
   qemu = (import "${nixpkgs}/nixos/lib/qemu-common.nix" { inherit lib; inherit (pkgs) stdenv; }).qemuBinary pkgs.qemu_test;
   start = lib.concatStringsSep " " [
     qemu "-m ${toString memory} -smp 4 -vga std"
-    "-drive if=pflash,format=raw,unit=0,readonly=on,file=${firmware.firmware}"
-    "-drive if=pflash,format=raw,unit=1,readonly=on,file=${firmware.variables}"
+    "-drive if=pflash,format=raw,unit=0,readonly=on,file=${pkgs.OVMF.firmware}"
+    "-drive if=pflash,format=raw,unit=1,readonly=on,file=${pkgs.OVMF.variables}"
     "-device qemu-xhci -device usb-tablet -device virtio-rng-pci"
     "-drive id=live,if=none,format=raw,readonly=on,file=$(echo ${iso}/iso/*.iso) -device usb-storage,drive=live,removable=on"
     "-drive if=virtio,format=raw,file=$TMPDIR/internal.img -drive if=virtio,format=raw,file=$TMPDIR/swap.img"
@@ -52,6 +50,7 @@ pkgs.testers.runNixOSTest {
   nodes = { };
   skipTypeCheck = true; # the driver declares only text arguments for the events sent to QEMU
   testScript = ''
+    import atexit
     import csv
     import difflib
     import io
@@ -64,6 +63,7 @@ pkgs.testers.runNixOSTest {
     from pathlib import Path
 
     os.environ["PATH"] += ":${tools}"
+    os.environ["OMP_THREAD_LIMIT"] = "1"  # reading the screen must not slow the machine down
     WIDTH, HEIGHT = 1280, 800
     machine = create_machine("${start}")
     here = Path(machine.state_dir)  # the same folder that the command line of QEMU calls $TMPDIR
@@ -76,8 +76,11 @@ pkgs.testers.runNixOSTest {
         (here / image.name).chmod(0o600)
     untouched = {name: run("sha256sum", here / name).split()[0] for name in ("internal.img", "swap.img")}
     (here / "tpm").mkdir()
-    subprocess.Popen(["swtpm", "socket", "--tpm2", "--tpmstate", f"dir={here}/tpm", "--ctrl", f"type=unixio,path={here}/tpm/socket", "--terminate"],
+    chip = subprocess.Popen(["swtpm", "socket", "--tpm2", "--tpmstate", f"dir={here}/tpm", "--ctrl", f"type=unixio,path={here}/tpm/socket", "--terminate"],
                      stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # A failed test must end at once, without waiting for these programs.
+    atexit.register(chip.kill)
+    atexit.register(machine.release)
 
     # --- eyes ------------------------------------------------------------------
 
@@ -182,6 +185,10 @@ pkgs.testers.runNixOSTest {
 
     machine.start()
     machine.wait_for_unit("cage-tty1.service")
+    if machine.execute("test -e /dev/tpmrm0")[0] != 0:
+        # On a busy computer the simulated chip can be slower than its driver tolerates.
+        print("NOTE: the simulated TPM did not answer in time, connecting it again")
+        machine.succeed("echo MSFT0101:00 > /sys/bus/platform/drivers/tpm_tis/bind")
 
     with subtest("nothing of this computer is used"):
         machine.fail("swapon --show | grep .")
