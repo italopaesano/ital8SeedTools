@@ -3,7 +3,7 @@
 
 let
   python = pkgs.python3.withPackages (_: package.dependencies);
-  fonts = pkgs.runCommand "sketch-fonts" { } "mkdir $out && ln -s ${pkgs.rubik}/share/fonts $out/fonts";
+  fonts = pkgs.runCommand "sketch-fonts" { } "mkdir -p $out/fonts && ln -s ${pkgs.rubik}/share/fonts $out/fonts/rubik && ln -s ${pkgs.libre-baskerville}/share/fonts $out/fonts/baskerville";
   typelibs = pkgs.lib.makeSearchPath "lib/girepository-1.0" (with pkgs; [
     gtk4 graphene gdk-pixbuf pango.out harfbuzz glib.out gobject-introspection
   ]);
