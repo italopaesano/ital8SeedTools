@@ -2,12 +2,10 @@
 
 from collections.abc import Callable
 
-from gi.repository import Gtk, Pango
+from gi.repository import Gdk, Gtk, Pango
 
 VERTICAL, HORIZONTAL = Gtk.Orientation.VERTICAL, Gtk.Orientation.HORIZONTAL
-
-
-LINE_LENGTH = 72  # characters: keeps every page at the same width
+LINE_LENGTH = 92  # characters: longer lines are hard to read
 
 
 def label(value: str, *classes: str) -> Gtk.Label:
@@ -24,6 +22,66 @@ def button(value: str, action: Callable[[], None], *classes: str) -> Gtk.Button:
     result = Gtk.Button(label=value, css_classes=list(classes))
     result.connect("clicked", lambda _: action())
     return result
+
+
+def piece(value: str, action: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
+    """A thick button for the bar, like a piece of the game; `kind` is main, quiet or stop."""
+    names = box(VERTICAL, Gtk.Label(label=value), spacing=0)
+    if note:
+        names.append(Gtk.Label(label=note, css_classes=["small"]))
+    result = Gtk.Button(child=names, css_classes=["piece", kind], valign=Gtk.Align.CENTER)
+    result.connect("clicked", lambda _: action())
+    return result
+
+
+def rename(target: Gtk.Button, value: str) -> None:
+    """Changes the first line of a button made by `piece`."""
+    target.get_child().get_first_child().set_label(value)
+
+
+def switch(names: list[str], current: int, act: Callable[[int], None]) -> Gtk.Box:
+    """Two or three alternatives side by side, one of them always pressed."""
+    result, first = Gtk.Box(css_classes=["switch"], valign=Gtk.Align.CENTER, halign=Gtk.Align.START), None
+    for index, name in enumerate(names):
+        item = Gtk.ToggleButton(label=name, active=index == current, group=first)
+        first = first or item
+        item.connect("toggled", lambda widget, index=index: act(index) if widget.get_active() else None)
+        result.append(item)
+    return result
+
+
+def menu(name: str, items: list[tuple[str, Callable[[], None]]], *classes: str) -> Gtk.MenuButton:
+    popover = Gtk.Popover()
+
+    def choose(act: Callable[[], None]) -> None:
+        popover.popdown()
+        act()
+
+    popover.set_child(box(VERTICAL, *(button(label, lambda act=act: choose(act)) for label, act in items), spacing=2))
+    return Gtk.MenuButton(label=name, popover=popover, valign=Gtk.Align.CENTER, css_classes=list(classes))
+
+
+class Clamp(Gtk.Widget):
+    """Centres its only child and never makes it wider than `limit`."""
+
+    def __init__(self, child: Gtk.Widget, limit: int) -> None:
+        super().__init__()
+        self._child, self._limit = child, limit
+        child.set_parent(self)
+
+    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def do_measure(self, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
+        if orientation == VERTICAL and other > self._limit:
+            other = self._limit
+        return self._child.measure(orientation, other)
+
+    def do_size_allocate(self, width: int, height: int, _: int) -> None:
+        place = Gdk.Rectangle()
+        place.width, place.height = min(width, self._limit), height
+        place.x = (width - place.width) // 2
+        self._child.size_allocate(place, -1)
 
 
 def box(orientation: Gtk.Orientation, *children: Gtk.Widget, spacing: int = 12, classes: tuple = ()) -> Gtk.Box:
@@ -75,8 +133,8 @@ def rows(pairs: list[tuple[str, str]]) -> Gtk.Box:
     for name, value in pairs:
         first, second = label(name), label(value)
         first.set_hexpand(True)
-        first.set_max_width_chars(48)
-        second.set_max_width_chars(44)
+        first.set_max_width_chars(44)
+        second.set_max_width_chars(48)
         second.set_wrap_mode(Pango.WrapMode.WORD_CHAR)  # paths have no spaces
         result.append(box(HORIZONTAL, first, second, spacing=28))
     return result

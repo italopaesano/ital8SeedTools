@@ -6,13 +6,25 @@ generator runs its `finally` blocks, which overwrite the secrets.
 
 import threading
 from collections.abc import Callable, Generator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from gi.repository import GLib
 
 from ..errors import I8stError
 from ..messages import text
 from .page import BusyPage, Page
+
+
+PATIENCE = 400  # milliseconds before a page says that the program is working
+
+
+@dataclass
+class Progress:
+    """What a path tells the window while it runs."""
+
+    words: list[str] | None = None  # those that « Rivedi le parole » can show again (R-EST-1)
+    saved: bool = False  # at least one file has been written
+    played: dict[str, str] = field(default_factory=dict)  # who played each game
 
 
 @dataclass
@@ -31,6 +43,7 @@ class Runner:
         self._path, self._show, self._ended = path, show, ended
         self._page: Page | None = None
         self._cancelled = False
+        self._waiting = 0
 
     def start(self) -> None:
         self._advance(None, None)
@@ -38,6 +51,7 @@ class Runner:
     def cancel(self) -> None:
         """Abandon the path for good; running work ends on its own and is ignored (D34)."""
         self._cancelled = True
+        self._stop_waiting()
         self._leave()
         self._path.close()
 
@@ -50,6 +64,7 @@ class Runner:
     def _advance(self, value: object, error: BaseException | None) -> None:
         if self._cancelled:
             return
+        self._stop_waiting()
         try:
             step = self._path.throw(error) if error else self._path.send(value)
         except StopIteration as end:
@@ -65,12 +80,27 @@ class Runner:
             self._enter(step)
 
     def _enter(self, step: Page | Background) -> None:
-        page = BusyPage(step.message) if isinstance(step, Background) else step
+        if isinstance(step, Background):
+            # Work that takes a moment does not deserve a page that would only flash by.
+            self._waiting = GLib.timeout_add(PATIENCE, self._say, step.message)
+            threading.Thread(target=self._work, args=(step.work,), daemon=True).start()
+        else:
+            self._present(step)
+
+    def _present(self, page: Page) -> None:
         self._page = page
         page.on_done = lambda value: self._advance(value, None)
         self._show(page)
-        if isinstance(step, Background):
-            threading.Thread(target=self._work, args=(step.work,), daemon=True).start()
+
+    def _say(self, message: str) -> bool:
+        self._waiting = 0
+        self._present(BusyPage(message))
+        return False
+
+    def _stop_waiting(self) -> None:
+        if self._waiting:
+            GLib.source_remove(self._waiting)
+            self._waiting = 0
 
     def _work(self, work: Callable[[], object]) -> None:
         try:

@@ -21,10 +21,12 @@ def command(args) -> None:
         raise I8stError("no-display")
     collected: list[list[str]] = []
 
-    def path():
-        session = yield from flows.phases(args.words and int(args.words))
-        collected.append(session.words())
-        session.wipe()
+    def path(progress):
+        session = yield from flows.games(progress, flows.Match())
+        try:
+            collected.append(session.words(int(args.words or (yield flows.length_page(session)))))
+        finally:
+            session.wipe()
 
     window = app.show(path)
     if not collected:

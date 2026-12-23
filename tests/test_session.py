@@ -33,7 +33,7 @@ def second_generator(monkeypatch):
 
 def play(real=100, virtual=2):
     session = Generation()
-    session.add_keys("uno due", KEYS)
+    session.add_keys(b"uno due", KEYS)
     session.add_grid(GRID, CLICK * 3, MOTIONS)
     session.add_dice([(6, 1)] * real, [(2, 1)] * virtual)
     return session
@@ -84,7 +84,7 @@ def test_played_by_the_computer(records):
 
 def test_one_move_is_enough_to_be_the_player(records):
     session = Generation()
-    session.add_keys("", KEYS[:17], computer=True)
+    session.add_keys(b"", KEYS[:17], computer=True)
     session.add_grid(GRID, CLICK, computer=True)
     session.add_dice(virtual=[(1, 1)], computer=True)
     assert session.played == {"keys": "user", "grid": "user", "dice": "skipped", "virtual-dice": "user"}
@@ -117,7 +117,7 @@ def test_a_phase_that_failed_cannot_be_repeated(monkeypatch):
     with monkeypatch.context() as broken:
         broken.setattr(sources, "read_kernel", lambda: 1 / 0)
         with pytest.raises(ZeroDivisionError):
-            session.add_keys("uno", KEYS)
+            session.add_keys(b"uno", KEYS)
     for step in (session.add_keys, lambda: session.add_grid(GRID)):
         with pytest.raises(RuntimeError):
             step()
@@ -152,7 +152,7 @@ def test_changing_the_length_and_back_gives_the_same_words():
 
 def test_limits(records):
     session = Generation()
-    session.add_keys("x", bytes(17 * 1_000_000))
+    session.add_keys(b"x", bytearray(17 * 1_000_000))
     session.add_grid(GRID, CLICK, bytes(24 * 700_000))
     limit = 16 * 1024 * 1024
     assert [len(records[i]["data"]) // 2 for i in (1, 5)] == [limit // 17 * 17, limit // 24 * 24]
@@ -160,6 +160,15 @@ def test_limits(records):
         with pytest.raises(ValueError):
             session.add_dice(**rolls)
     session.add_dice([(1, 1)] * 999, [(1, 1)] * 99)
+
+
+def test_moves_are_overwritten_once_they_have_entered(records):
+    typed, events, clicks, motions = bytearray(b"uno"), bytearray(KEYS), bytearray(CLICK), bytearray(MOTIONS)
+    session = Generation()
+    session.add_keys(typed, events)
+    session.add_grid(GRID, clicks, motions)
+    assert [records[i]["data"] for i in (0, 1, 4, 5)] == [b"uno".hex(), KEYS.hex(), CLICK.hex(), MOTIONS.hex()]
+    assert not any(typed + events + clicks + motions) and len(events) == len(KEYS)
 
 
 def test_wipe():

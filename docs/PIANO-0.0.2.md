@@ -91,21 +91,21 @@
 
 ### Passo 2 — Vettori nelle due implementazioni (medio)
 
-- [ ] **2.1** `SPEC.md` §2, §6.1, §6.4, §6.5, §7.1.1 e `docs/05` §4 riscritti dall'appendice A, con i valori a `PENDING`
-- [ ] **2.2** `own_vectors.py` e `cli/selftest.py` con i vettori GEN nuovi
-- [ ] **2.3** Agente separato: riceve **solo i documenti** e la cartella `crosscheck/`, aggiorna `lib.mjs` e `vectors.mjs` (testo nell'appendice D)
-- [ ] **2.4** Confronto; se coincidono si scrivono `vectors/gen.json` e i valori in `docs/05` con uno script. Base di partenza: `dev/vecchio_compare.py`, `dev/vecchio_write_vectors.py`, `dev/vecchio_fill_doc.py`, che contengono ancora percorsi vecchi
-- [ ] **2.5** `nix build .#checks.x86_64-linux.crosscheck` verde: i backup nei due sensi non devono accorgersi di nulla
+- [x] **2.1** `SPEC.md` §2, §6.1, §6.4, §6.5, §7.1.1 e `docs/05` §4 riscritti dall'appendice A, con i valori a `PENDING`
+- [x] **2.2** `own_vectors.py` e `cli/selftest.py` con i vettori GEN nuovi
+- [x] **2.3** Agente separato: riceve **solo i documenti** e la cartella `crosscheck/`, aggiorna `lib.mjs` e `vectors.mjs` (testo nell'appendice D)
+- [x] **2.4** Confronto; se coincidono si scrivono `vectors/gen.json` e i valori in `docs/05` con uno script. Base di partenza: `dev/vecchio_compare.py`, `dev/vecchio_write_vectors.py`, `dev/vecchio_fill_doc.py`, che contengono ancora percorsi vecchi
+- [x] **2.5** `nix build .#checks.x86_64-linux.crosscheck` verde: i backup nei due sensi non devono accorgersi di nulla
 
 **Fatto quando** non resta nessun `PENDING` e solo i vettori GEN sono cambiati.
 **Se non va:** se l'agente non può partire, si modifica Node a mano leggendo solo `SPEC.md`, e in `docs/05` si scrive che per i vettori GEN le due implementazioni hanno lo stesso autore.
 
 ### Passo 3 — Stima, fiducia, comandi (piccolo)
 
-- [ ] **3.1** `estimate.py`, senza GTK, con la regola dell'appendice A; prove con i quattro casi misurati
-- [ ] **3.2** Testi: via « completo, intermedio, ridotto »; dentro le tre frasi dell'appendice B
-- [ ] **3.3** `i8st-wrap` dice di chi ti fidi e non chiede conferme; `i8st-check --vettori` aggiornato
-- [ ] **3.4** `settings.py`: chiave `gui.theme`, con avviso se il nome non esiste
+- [x] **3.1** `estimate.py`, senza GTK, con la regola dell'appendice A; prove con i quattro casi misurati
+- [x] **3.2** Testi: via « completo, intermedio, ridotto »; dentro le tre frasi dell'appendice B
+- [x] **3.3** `i8st-wrap` dice di chi ti fidi e non chiede conferme; `i8st-check --vettori` aggiornato
+- [x] **3.4** `settings.py`: chiave `gui.theme`, con avviso se il nome non esiste
 
 **Fatto quando** nessun testo parla più di livelli e la stima non compare in `assurance.py`.
 

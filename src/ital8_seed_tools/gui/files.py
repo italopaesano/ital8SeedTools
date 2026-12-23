@@ -9,7 +9,7 @@ from .. import archive
 from ..errors import I8stError
 from ..messages import printable, text
 from . import removable
-from .page import Page
+from .page import FormPage
 from .widgets import HORIZONTAL, VERTICAL, box, button, caption, clear, label, text_entry
 
 REFRESH_SECONDS = 2
@@ -25,7 +25,7 @@ def human_size(size: int) -> str:
 
 def _row(name: str, detail: str, folder: bool, *extra: Gtk.Widget) -> Gtk.ListBoxRow:
     first = Gtk.Label(label=printable(name), xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE,
-                      css_classes=["folder"] if folder else [])
+                      css_classes=["strong"] if folder else [])
     return Gtk.ListBoxRow(child=box(HORIZONTAL, first, caption(detail, "note"), *extra))
 
 
@@ -33,12 +33,12 @@ class Browser(Gtk.Box):
     """Places on the left (USB sticks first), content of the current folder on the right."""
 
     def __init__(self, picked: Callable[[str], None], folder_changed: Callable[[str], None], suffixes: tuple[str, ...] = ()) -> None:
-        super().__init__(spacing=18, css_classes=["card"])
+        super().__init__(spacing=14)
         self._picked, self._folder_changed, self._suffixes = picked, folder_changed, suffixes
         self._has_disks = removable.available()
         self._sticks: list[removable.Stick] | None = None
         self.folder = os.path.expanduser("~")
-        self._places = Gtk.ListBox(css_classes=["list", "places"], width_request=230, activate_on_single_click=True)
+        self._places = Gtk.ListBox(css_classes=["list", "card"], width_request=220, activate_on_single_click=True, valign=Gtk.Align.START)
         self._places.connect("row-activated", lambda _, row: self._open_place(row.get_index()))
         self._entries = Gtk.ListBox(css_classes=["list"], activate_on_single_click=True)
         self._entries.connect("row-activated", lambda _, row: self._activated(row.get_index()))
@@ -48,7 +48,7 @@ class Browser(Gtk.Box):
         self._path.set_ellipsize(Pango.EllipsizeMode.START)
         self._path.set_max_width_chars(40)
         self.message = label("", "note")
-        scroll = Gtk.ScrolledWindow(child=self._entries, hexpand=True, height_request=300)
+        scroll = Gtk.ScrolledWindow(child=self._entries, hexpand=True, vexpand=True, height_request=190, css_classes=["card"])
         self.append(self._places)
         self.append(box(VERTICAL, self._path, scroll, self.message, spacing=8))
         self._timer = 0
@@ -140,7 +140,7 @@ class Browser(Gtk.Box):
             self._picked(os.path.join(self.folder, name))
 
 
-class OpenPage(Page):
+class OpenPage(FormPage):
     """Chooses an existing file; `verify` returns what the path needs, or refuses the file."""
 
     def __init__(self, title: str, intro: str, verify: Callable[[str], object] = lambda path: path,
@@ -148,7 +148,7 @@ class OpenPage(Page):
         super().__init__(title, intro, problem)
         self._verify, self._selected = verify, None
         self._browser = Browser(self._select, lambda _: self._select(None), suffixes)
-        self._choice = label(text("gui.files.none"), "counter")
+        self._choice = label(text("gui.files.none"), "strong")
         self.add(self._browser, self._choice)
         if skip:
             self.action(skip, lambda: self.finish(None))
@@ -175,7 +175,7 @@ class OpenPage(Page):
         self._browser.stop()
 
 
-class SavePage(Page):
+class SavePage(FormPage):
     """Chooses a folder and a name for a new file."""
 
     def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None) -> None:

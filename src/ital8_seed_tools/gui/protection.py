@@ -5,11 +5,10 @@ from dataclasses import dataclass
 from gi.repository import Gtk
 
 from .. import archive, detect, kdf
-from ..assurance import Assurance
 from ..errors import I8stError
 from ..messages import text
-from .page import Page
-from .widgets import HORIZONTAL, box, button, caption, check, label, password_entry, rows, sentence, text_entry
+from .page import FormPage
+from .widgets import HORIZONTAL, box, caption, check, label, password_entry, rows, switch, text_entry
 
 # Recommended first; the others are for machines with little memory (R-WRAP-1).
 STRENGTHS = [
@@ -28,7 +27,7 @@ class Options:
     params: dict
 
 
-class OptionsPage(Page):
+class OptionsPage(FormPage):
     """Which layers to apply: each one can be skipped, but not all of them."""
 
     def __init__(self, offer_dice: bool, hideable: bool, problem: str = "") -> None:
@@ -72,7 +71,7 @@ class OptionsPage(Page):
         ))
 
 
-class NewPasswordPage(Page):
+class NewPasswordPage(FormPage):
     """A password chosen by the user, typed twice."""
 
     def __init__(self, title: str, intro: str) -> None:
@@ -102,7 +101,7 @@ class NewPasswordPage(Page):
         self._first.grab_focus()
 
 
-class ContainerPage(Page):
+class ContainerPage(FormPage):
     """7z or zip, and the name of the file inside (R-PACK)."""
 
     def __init__(self, name: str) -> None:
@@ -124,36 +123,59 @@ class ContainerPage(Page):
 
 
 SHOW_AGAIN = object()
+FULL, INNER, SKIP = "full", "inner", "skip"  # how much of the backup to test
 
 
-class RecoveryTestPage(Page):
-    """All the passwords again, from the written copy, before any file exists (R-PROVA-1)."""
+class RecoveryTestPage(FormPage):
+    """The passwords again, from the written copy: all of them, only the eight words, or none (R-PROVA-1).
+
+    Finishes with the choice and what was typed, by layer.
+    """
 
     allows_recall = False
 
-    def __init__(self, layers: list[str], problem: str = "") -> None:
+    def __init__(self, layers: list[str], problem: str = "", chosen: str = FULL) -> None:
         super().__init__(text("gui.test.title"), text("gui.test.intro"), problem)
+        self._modes = [FULL, INNER, SKIP] if detect.ENVELOPE in layers and len(layers) > 1 else [FULL, SKIP]
+        self.add(switch([text(f"gui.test.{mode}") for mode in self._modes], self._modes.index(chosen), self._choose))
         self._entries: dict[str, Gtk.PasswordEntry] = {}
+        self._lines: dict[str, Gtk.Box] = {}
         for layer in layers:
             entry = self._entries[layer] = password_entry()
             entry.connect("activate", lambda _: self._done())
-            self.add(box(HORIZONTAL, caption(text(f"gui.test.{layer}"), width=230), entry))
-        if detect.ENVELOPE in layers:
-            self.action(text("gui.test.show-again"), lambda: self.finish(SHOW_AGAIN))
-        self.next(self._done, text("gui.test.run"))
+            self._lines[layer] = box(HORIZONTAL, caption(text(f"gui.test.{layer}"), width=230), entry)
+            self.add(self._lines[layer])
+        self._skipping = label(text("gui.test.skipping"), "note")
+        self.add(self._skipping)
+        self._again = self.action(text("gui.test.show-again"), lambda: self.finish(SHOW_AGAIN))
+        self.next(self._done)
+        self._choose(self._modes.index(chosen))
+
+    def _choose(self, index: int) -> None:
+        self._mode = self._modes[index]
+        for layer, line in self._lines.items():
+            line.set_visible(self._mode == FULL or self._mode == INNER and layer == detect.ENVELOPE)
+        self._skipping.set_visible(self._mode == SKIP)
+        self._again.set_visible(self._mode != SKIP and detect.ENVELOPE in self._lines)
+        self.shown()
+
+    def _asked(self) -> dict[str, Gtk.PasswordEntry]:
+        return {layer: entry for layer, entry in self._entries.items() if self._lines[layer].get_visible()}
 
     def _done(self) -> None:
-        empty = [entry for entry in self._entries.values() if not entry.get_text()]
+        asked = self._asked()
+        empty = [entry for entry in asked.values() if not entry.get_text()]
         if empty:
             empty[0].grab_focus()
         else:
-            self.finish({layer: entry.get_text() for layer, entry in self._entries.items()})
+            self.finish((self._mode, {layer: entry.get_text() for layer, entry in asked.items()}))
 
     def shown(self) -> None:
-        next(iter(self._entries.values())).grab_focus()
+        for entry in list(self._asked().values())[:1]:
+            entry.grab_focus()
 
 
-class LayerPasswordPage(Page):
+class LayerPasswordPage(FormPage):
     """Password of a layer found while recovering; "stop here" delivers what is left (R-REC-5)."""
 
     def __init__(self, kind: str, problem: str = "") -> None:
@@ -172,7 +194,7 @@ class LayerPasswordPage(Page):
         self._entry.grab_focus()
 
 
-class RecipePage(Page):
+class RecipePage(FormPage):
     """What the recipe may say besides the chain (R-RIC-4)."""
 
     def __init__(self, with_fingerprint: bool) -> None:
@@ -185,40 +207,16 @@ class RecipePage(Page):
         self.next(lambda: self.finish((self._fingerprint.get_active(), self._location.get_text().strip() or None)))
 
 
-class CreditsPage(Page):
-    """Credit of each source and level reached, before showing anything (R-CON-1, R-CON-2)."""
-
-    def __init__(self, result: Assurance, sources: list[str], next_label: str) -> None:
-        super().__init__(text("gui.credits.title"), text("gui.credits.intro", target=result.target))
-        lines = [(text("source.kernel-first"), text("gui.credits.bits", bits=result.kernel))]
-        for source in dict.fromkeys(sources):
-            bits = 0 if source == "kernel" else result.hardware
-            lines.append((sentence(text(f"source.{source}")), text("gui.credits.bits", bits=bits)))
-        lines.append((text("gui.credits.dice"), text("gui.credits.bits", bits=int(result.dice))))
-        lines.append((text("gui.credits.human"), text("gui.credits.bits", bits=0)))
-        self.add(rows(lines), label(text(f"gui.credits.{result.level}"), "level"))
-        proceed = self.next(self.finish, next_label)
-        if result.missing and result.level != "complete":
-            missing = ", ".join(text(f"missing.{item}") for item in result.missing)
-            self.add(label(text("gui.credits.missing", missing=missing), "warning"))
-            accept = check(text("gui.accept"))
-            accept.connect("toggled", lambda widget: proceed.set_sensitive(widget.get_active()))
-            proceed.set_sensitive(False)
-            self.add(accept)
-
-
-class FinishPage(Page):
+class FinishPage(FormPage):
     """Outcome of the session; the secrets have already been overwritten (R-GUI-4)."""
 
     allows_recall = False
-    can_cancel = False
+    leave, asks = "quit", False
 
     def __init__(self, outcome: list[tuple[str, str]], notes: list[str]) -> None:
         super().__init__(text("gui.finish.title"), text("gui.finish.intro"))
         if outcome:
             self.add(rows(outcome))
         self.add(*(label(note, "warning") for note in notes))
-        self.add(label(text("gui.finish.power-off"), "good"))
-        for key in ("quit", "again"):
-            self.actions.append(button(text(f"gui.finish.{key}"), lambda key=key: self.finish(key)))
-        self.next(lambda: self.finish("power-off"), text("gui.finish.power-off-now"))
+        self.add(label(text("gui.finish.memory"), "good"))
+        self.next(self.finish, text("gui.finish.again"))

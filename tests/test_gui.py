@@ -9,9 +9,11 @@ from pathlib import Path
 import pytest
 
 CALLS = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
-TRACED = ["generate"]
-NAMES = ["generate", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed", "too_little_memory", "cancel_and_clipboard",
-         "words_hide_by_themselves", "environment_changes", "generation_command"]
+TRACED = ["by_hand"]
+CONFIGURED = ["theme_menu"]
+NAMES = ["by_hand", "skipped", "played_by_the_computer", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed",
+         "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied", "words_cover_by_themselves",
+         "environment_changes", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
 
 
 @pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ, reason="needs a virtual screen, see nix/interface.nix")
@@ -31,7 +33,7 @@ def test_scenario(name, tmp_path):
     assert "Traceback" not in run.stderr and "CRITICAL" not in run.stderr, run.stderr[-3000:]
     # The program writes only the files the user asked for (R-AMB-3).
     hidden = [str(path.relative_to(home)) for path in home.rglob("*") if path.is_file() and ".cache" in path.parts]
-    assert hidden == [] and not (home / ".local").exists() and not (home / ".config").exists()
+    assert hidden == [] and not (home / ".local").exists() and (home / ".config").exists() == (name in CONFIGURED)
     if name in TRACED:
         check_writes((tmp_path / "trace").read_text(), home, shots)
 

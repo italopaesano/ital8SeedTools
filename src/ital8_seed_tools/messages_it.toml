@@ -94,15 +94,6 @@ two-generators-detail = "Quello del sistema e quello del chip: dovrebbero sbagli
 computer = "Ti fidi del generatore del computer."
 computer-detail = "Per non dipenderne mancano {count} lanci di dado vero."
 
-[level]
-complete = "completo"
-intermediate = "intermedio"
-reduced = "ridotto"
-
-[missing]
-dice = "i dadi fisici"
-hardware = "un generatore hardware"
-
 [env]
 title = "Controlli sull'ambiente non superati:"
 network = "rete attiva: {detail}"
@@ -212,18 +203,52 @@ vectors = "verifica il programma stesso con i vettori di prova (servono circa 2 
 age = "segnala se conviene ricifrare: più di 10 anni o parametri deboli"
 
 [gui]
-accept = "Ho capito, continuo lo stesso"
-cancel = "Annulla"
-cancel-confirm = "Premi ancora: si cancella tutto"
 encrypting = "Cifro lo strato interno e verifico che si riapra…"
 hiding = "Nascondo i dati nell'immagine…"
 next = "Avanti"
 opening = "Apro lo strato…"
 packing = "Creo il contenitore…"
 reading = "Leggo il generatore…"
-recall = "Rivedi le parole"
 testing = "Provo a recuperare tutto con le password digitate…"
 unexpected = "Errore imprevisto ({kind}). I segreti della sessione sono stati cancellati."
+
+[gui.leave]
+stop = "Interrompi"
+quit = "Esci"
+stop-question = "Interrompere?"
+quit-question = "Vuoi uscire?"
+unsaved = "Quello che hai fatto finora si cancella. Nessun file è stato scritto."
+saved = "Quello che hai fatto finora si cancella. I file già salvati restano."
+stay = "Resta qui"
+erase = "Esci e cancella"
+
+[gui.env]
+passed = "Ambiente: tutti i controlli superati."
+failed = "Ambiente non adatto a una seed vera: {details}"
+question = "Questo computer non è adatto a una seed vera."
+explanation = "Il motivo è scritto qui sotto. Per provare va bene; per una seed vera usa il sistema live, scollegato dalla rete."
+back = "Torna indietro"
+accept = "Continua lo stesso"
+
+[gui.env.short]
+network = "rete attiva"
+swap = "swap attiva"
+disks = "dischi interni montati"
+hwrng = "nessun generatore hardware"
+tpm = "TPM non accessibile"
+
+[gui.theme]
+title = "Tema"
+tavolo = "Tavolo"
+tavolo-chiaro = "Tavolo chiaro"
+scacchi = "Scacchi"
+scacchi-chiaro = "Scacchi chiaro"
+
+[gui.steps]
+keys = "Tasti"
+grid = "Caselle"
+dice = "Dadi"
+words = "Parole"
 
 [gui.lanes]
 12 = "12 parole"
@@ -233,112 +258,112 @@ user = "Tu"
 estimated = "stima: {bits} bit da tasti, clic e movimenti"
 counted = "contati: {bits} bit da dadi veri"
 
-[gui.env]
-title = "Controlli sull'ambiente"
-intro = "Il posto migliore per una seed vera è un computer scollegato da internet, avviato dalla chiavetta live."
-network = "Nessuna rete attiva."
-swap = "Nessuna swap attiva."
-disks = "Nessun disco interno montato."
-hwrng = "Generatore hardware presente."
-tpm = "TPM accessibile."
-passed = "Ambiente: tutti i controlli superati."
-failed = "Ambiente non sicuro: {details}"
-
-[gui.env.short]
-network = "rete attiva"
-swap = "swap attiva"
-disks = "dischi interni montati"
-hwrng = "nessun generatore hardware"
-tpm = "TPM non accessibile"
-
 [gui.home]
 title = "Cosa vuoi fare?"
-intro = "Si procede sempre in avanti. « Annulla » cancella tutti i segreti della sessione."
 generate = "Genera una nuova seed"
-generate-text = "Tre prove manuali alternate a tre generatori, poi le parole da trascrivere."
-protect = "Proteggi una seed o un file esistente"
-protect-text = "Cifratura, immagine che nasconde, contenitore: ogni strato è facoltativo."
-recover = "Recupera"
-recover-text = "Apre un backup, uno strato alla volta."
+generate-text = "Il computer la pesca, i tuoi giochi la mettono al sicuro. Poi trascrivi le parole."
+protect = "Proteggi una seed o un file"
+protect-text = "Un backup cifrato, che si può anche nascondere in un'immagine."
+recover = "Recupera un backup"
+recover-text = "Lo apre uno strato alla volta, con le tue password."
 
-[gui.length]
-title = "Quante parole?"
-intro = "Secondo generatore disponibile: {source}."
-24 = "24 parole"
-24-text = "256 bit. Per la garanzia completa servono 100 lanci di dado."
-12 = "12 parole"
-12-text = "128 bit, già fuori dalla portata della forza bruta. Bastano 50 lanci."
+[gui.why]
+title = "Come nasce la tua chiave"
+first = "Il computer ha già pescato la tua chiave, con la massima forza possibile: 256 bit. Se il suo generatore è sano, basta così."
+second = "Ma è già successo che un generatore fosse difettoso senza che nessuno se ne accorgesse. I tuoi tasti, i clic e i dadi si mescolano alla sua scelta: non possono indebolirla, e aiutano a coprire quel rischio."
+third = "I giochi sono facoltativi. I dadi veri sono i più preziosi: abbastanza lanci bastano da soli."
+ask = "Perché?"
+start = "Comincia"
+skip = "Dammi subito le parole"
+back = "Torna al gioco"
 
-[gui.phrase]
-title = "Scrivi una frase"
-intro = "Almeno tre parole, anche senza senso. Contano anche i tempi e le correzioni. La frase non va ricordata né conservata."
-placeholder = "Scrivi qui"
-counter = "{count} parole, ne servono almeno {needed}"
+[gui.game]
+alone = "Fallo tu"
+alone-note = "meglio se giochi tu"
+
+[gui.keys]
+title = "Batti i tasti a caso"
+hint = "Parole, frasi o tasti qualsiasi: a caso è ancora meglio. Più a lungo vai avanti, meglio è."
+empty = "Comincia a battere sulla tastiera"
 
 [gui.grid]
-title = "Clicca le caselle"
-intro = "Almeno dodici, nell'ordine che preferisci. Contano anche i movimenti del puntatore."
-counter = "{done} clic, ne servono almeno {needed}"
+title = "Tocca le caselle"
+hint = "Dove vuoi, nell'ordine che vuoi. Più clic e più movimenti fai, meglio è."
+clicks = "clic"
+motions = "movimenti"
+note = "Dopo il primo clic contano anche i movimenti."
 
 [gui.dice]
 title = "Lancia i dadi"
-intro = "I dadi fisici sono l'unica fonte esterna al computer: coprono anche un computer difettoso o manomesso."
+real = "Dadi veri"
+virtual = "Dadi virtuali"
+real-hint = "Un dado vero, meglio da casinò, lanciato in un bicchiere: premi la faccia uscita. È l'unica fonte fuori dal computer."
+virtual-hint = "Fino a {limit} lanci. Il valore viene dal computer: di tuo c'è il momento in cui premi."
+real-count = "lanci veri"
+virtual-count = "virtuali su {limit}"
+password-count = "lanci su {enough}"
+empty = "I lanci finiscono qui: 50 veri bastano da soli per 12 parole, 100 per 24."
+password-empty = "I lanci finiscono qui: {enough} bastano da soli per la password."
+roll = "Tocca il dado"
+roll-note = "quando vuoi, quante volte vuoi"
 
-[gui.dice.F3-dadi-completi]
-name = "Dadi veri, {count} lanci (consigliato)"
-text = "{credit} bit, sopra i {target} necessari: garanzia completa."
+[gui.played]
+nothing = "Giochi saltati"
+keys-user = "Tasti: tu"
+keys-computer = "Tasti: il computer"
+keys-skipped = "Tasti: saltati"
+grid-user = "Caselle: tu"
+grid-computer = "Caselle: il computer"
+grid-skipped = "Caselle: saltate"
+dice-user = "Dadi: tu"
+dice-computer = "Dadi: il computer"
+dice-skipped = "Dadi: saltati"
+rolls = "Dadi veri: {done} su {enough}"
+enough = "Dadi veri: {done}, bastano"
 
-[gui.dice.F3-dadi-rapidi]
-name = "Dadi veri, {count} lanci"
-text = "{credit} bit: aggiungono poco, la garanzia resta affidata al computer."
-
-[gui.dice.F3-dado-virtuale]
-name = "Dado virtuale, {count} clic"
-text = "{credit} bit: il valore viene dal kernel, conta solo il momento del clic."
-
-[gui.rolls]
-title = "Lanci di dado"
-physical = "Lancia un dado in un bicchiere e premi il numero uscito, qui o sulla tastiera. Meglio un dado da casinò."
-virtual = "Premi il pulsante quando vuoi."
-roll = "Lancia"
-counter = "Lancio {done} di {count}"
-last = "Ultimo: {value}"
-
-[gui.credits]
-title = "Quanto è affidabile"
-intro = "L'imprevedibilità non si misura dal risultato: si conta per costruzione. Obiettivo: {target} bit."
-bits = "{bits} bit"
-dice = "Dadi fisici"
-human = "Frase, clic, movimenti e tempi: utili, ma non misurabili"
-complete = "Livello di garanzia: completo"
-intermediate = "Livello di garanzia: intermedio"
-reduced = "Livello di garanzia: ridotto"
-missing = "Per il livello completo manca: {missing}."
-show-words = "Vai alle parole"
-show-password = "Vai alla password"
+[gui.length]
+title = "Quante parole?"
+intro = "Le parole passano al comando successivo senza comparire sullo schermo."
+12 = "128 bit, già fuori dalla portata della forza bruta."
+24 = "256 bit, il margine più ampio."
 
 [gui.words]
-seed-title = "Le parole della seed"
-seed-intro = "Trascrivi le {count} parole su carta, in ordine. Assicurati che nessuno veda lo schermo."
-recovered-intro = "Il backup si è aperto. Assicurati che nessuno veda lo schermo."
-recall-intro = "Le parole di questa sessione."
-password-title = "La password dello strato interno"
-password-intro = "Otto parole generate dal programma. Trascrivile su carta, separate dal backup: senza di loro il backup non si apre più."
-hidden = "Nascoste. Puoi mostrarle tutte le volte che vuoi."
-time-left = "Si nascondono da sole tra {seconds} secondi."
+seed-title = "Le tue parole"
+password-title = "La password del backup"
+password-note = "Trascrivi queste 8 parole su carta, separate dal backup."
+password-detail = "Le ha generate il programma. Senza di loro il backup non si apre più."
+recovered-note = "Il backup si è aperto."
+recovered-detail = "Le parole hanno superato tutti i controlli."
+damaged-note = "Attenzione: {problem}."
+damaged-detail = "Le parole si vedono lo stesso: potrebbero essere l'unica copia. Controllale una per una."
+recall-note = "Le parole di questa sessione."
+private = "Assicurati che nessuno veda lo schermo."
+covered = "Coperte. Puoi scoprirle tutte le volte che vuoi: assicurati che nessuno veda lo schermo."
+time-left = "Si ricoprono da sole tra {seconds} secondi."
 no-photos = "Non fotografare il codice con un dispositivo connesso."
-show = "Mostra le parole"
-show-qr = "Mostra il SeedQR"
-hide = "Nascondi ora"
+uncover = "Scopri"
+cover = "Copri"
+qr = "SeedQR"
+plain = "Parole"
+dice = "Torna ai dadi"
+check = "Controlla"
+check-some = "Tre parole a caso"
+check-all = "Tutte le parole"
+protect = "Proteggi"
 written = "Ho trascritto"
 done = "Ho finito"
+recall = "Rivedi le parole"
 back = "Torna indietro"
 
 [gui.check]
 title = "Controllo della trascrizione"
-intro = "Leggi dal foglio e scrivi le parole richieste. Se una non torna, si rivedono le parole."
+intro = "Leggi dal foglio e scrivi le parole richieste."
 word = "Parola {number}"
+back = "Torna alle parole"
 verify = "Verifica"
+right = "La trascrizione è giusta."
+wrong = "La parola {numbers} non coincide: ricontrolla il foglio."
+many-wrong = "Le parole {numbers} non coincidono: ricontrolla il foglio."
 
 [gui.enter]
 title = "Scrivi le parole della seed"
@@ -352,29 +377,20 @@ invalid = "{count} parole, ma il controllo non torna: ricontrolla la trascrizion
 
 [gui.content]
 title = "Cosa vuoi proteggere?"
-intro = ""
 words = "Una seed"
 words-text = "Scrivi le 12 o 24 parole che hai già."
 file = "Un file"
 file-text = "Qualsiasi file, con gli stessi strati."
 choose = "Scegli il file da proteggere"
 
-[gui.protect]
-title = "Vuoi proteggere subito questa seed?"
-intro = "Le parole su carta bastano. Un backup cifrato è una copia in più."
-yes = "Sì, crea un backup cifrato"
-yes-text = "Con una password generata dagli stessi lanci e dagli stessi generatori."
-no = "No, ho finito"
-no-text = "Il programma cancella i segreti e mostra il riepilogo."
-
 [gui.options]
-title = "Scegli gli strati"
-intro = "Solo lo strato interno porta sicurezza. Gli altri due scoraggiano e ingannano."
-inner = "Strato interno: cifra con una password di 8 parole generata dal programma"
+title = "Come proteggerla"
+intro = "Solo la cifratura porta sicurezza. Le altre due scoraggiano e ingannano."
+inner = "Cifratura, con una password di 8 parole generata dal programma"
 hide = "Immagine: nasconde il backup in una foto o in un disegno PNG"
 container = "Contenitore esterno: archivio 7z o zip con una password scelta da te"
-dice = "Aggiungi 35 lanci di dadi veri alla password dello strato interno"
-no-inner = "Senza lo strato interno il contenuto non è protetto da un attacco serio."
+dice = "Aggiungi dei dadi veri alla password di 8 parole"
+no-inner = "Senza cifratura il contenuto non è protetto da un attacco serio."
 advanced = "Opzioni avanzate"
 strength = "Allungamento della password"
 argon2id = "Argon2id, {memory:g} GiB di memoria"
@@ -388,7 +404,7 @@ second = "Ripeti la password"
 title = "Scegli l'immagine"
 intro = "Un PNG di almeno {pixels} pixel, per esempio {side} × {side}. Meglio se nata PNG: una schermata, un grafico, una scansione. Una fotografia in PNG è insolita."
 password-title = "Password dell'immagine"
-password-intro = "Serve per ritrovare i dati nascosti. Sceglila tu e scrivila: verrà chiesta di nuovo tra poco."
+password-intro = "Serve per ritrovare i dati nascosti. Sceglila tu e scrivila su carta."
 
 [gui.container]
 title = "Contenitore esterno"
@@ -397,17 +413,21 @@ intro = "Chi lo apre deve trovare qualcosa di plausibile: scegli un nome che non
 zip = "zip: il nome del file resta visibile"
 name = "Nome del file all'interno"
 password-title = "Password del contenitore"
-password-intro = "Può essere semplice: serve solo a scoraggiare i curiosi. Non riusare quella dello strato interno."
+password-intro = "Può essere semplice: serve solo a scoraggiare i curiosi. Non riusare quella dell'immagine."
 
 [gui.test]
 title = "Prova di recupero"
-intro = "Prima di scrivere qualsiasi file, digita di nuovo tutte le password leggendole da dove le hai scritte."
+intro = "Digita di nuovo le password leggendole da dove le hai scritte: è l'unico modo per sapere se le hai trascritte bene."
+full = "Completa (consigliata)"
+inner = "Solo le 8 parole"
+skip = "Salta"
+skipping = "Il programma ha già riaperto il backup da solo. Resta da sapere se hai trascritto bene le password."
 7z = "Contenitore"
 zip = "Contenitore"
 png = "Immagine"
 envelope = "Strato interno, 8 parole"
+different = "le parole digitate non coincidono con la password"
 show-again = "Rivedi le 8 parole"
-run = "Prova"
 
 [gui.recipe]
 title = "La ricetta"
@@ -418,7 +438,7 @@ location-hint = "Lascia vuoto se non serve"
 
 [gui.save]
 backup-title = "Dove salvo il backup?"
-backup-intro = "La prova di recupero è riuscita. Scegli una chiavetta; il file viene scritto e poi riletto."
+backup-intro = "Scegli una chiavetta. Il file viene scritto e poi riletto."
 recipe-title = "Dove salvo la ricetta?"
 recipe-intro = "Su un'altra chiavetta: trovata insieme al backup, svela che l'immagine nasconde qualcosa."
 file-title = "Dove salvo il file recuperato?"
@@ -480,16 +500,12 @@ intro = "Digita le 8 parole, separate da spazi."
 title = "Fatto"
 intro = "I segreti di questa sessione sono stati sovrascritti nella memoria del programma."
 fingerprint = "Fingerprint della seed, da annotare"
-level = "Livello di garanzia"
 created = "Creata il"
 backup = "Backup"
 recipe = "Ricetta"
 file = "File recuperato"
-power-off = "Ora puoi togliere le chiavette. Poi spegni il computer: è l'unico modo sicuro di cancellare tutta la memoria."
-power-off-now = "Spegni"
-power-off-failed = "Non riesco a spegnere il computer: spegnilo a mano."
+memory = "Per cancellare ogni traccia dalla memoria spegni il computer."
 again = "Un'altra operazione"
-quit = "Esci"
 
 [argparse]
 "usage: " = "uso: "

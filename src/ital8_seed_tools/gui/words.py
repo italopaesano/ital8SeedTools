@@ -1,132 +1,260 @@
-"""Pages that show words, check their transcription and let the user type them (§6.7)."""
+"""Pages that show words, check their transcription and let the user type them (§6.7).
 
+Nothing moves here and nothing plays: these are the pages that count.
+"""
+
+import math
+from collections.abc import Callable
+from dataclasses import dataclass
+
+import cairo
 import segno
 from gi.repository import GLib, Gtk
 
-from .. import extract, sources
-from ..messages import text
-from .page import Page
-from .widgets import HORIZONTAL, box, button, caption, clear, label, text_entry
+from .. import assurance, extract, fingerprint, sources
+from ..generation import COMPUTER, SKIPPED, USER, Generation
+from ..messages import printable, text
+from . import board
+from .page import FormPage
+from .table import BoardPage
+from .themes import Theme
+from .widgets import HORIZONTAL, box, button, caption, clear, label, menu, piece, rename, switch, text_entry
 
 SHOW_SECONDS = 120
 CHECKED_WORDS = 3
 MAX_SUGGESTIONS = 6
 
 
-def word_grid(words: list[str], columns: int = 4) -> Gtk.Grid:
-    """Numbered words, read down each column."""
-    grid = Gtk.Grid(row_spacing=8, column_spacing=36, css_classes=["card"], valign=Gtk.Align.START)
-    rows = -(-len(words) // columns)
-    for index, word in enumerate(words):
-        grid.attach(caption(f"{index + 1:2}. {word}", "words"), index // rows, index % rows, 1, 1)
-    return grid
+@dataclass(frozen=True)
+class Note:
+    """The strip above the words; `tone` is the colour of its edge: accent, good or stop."""
+
+    statement: str
+    detail: str
+    tone: str = "accent"
+    aside: tuple[str, ...] = ()
+
+    def colour(self, theme: Theme) -> str:
+        return theme.good if self.tone == "good" else getattr(theme, self.tone)[0]
 
 
-def seedqr(words: list[str]) -> Gtk.DrawingArea:
-    """Standard SeedQR: numeric mode, error correction L, as in the SeedSigner specification."""
-    digits = extract.seedqr_digits(words)
-    code = segno.make(digits, error="l", mode="numeric", boost_error=False, micro=False)
+def draw_words(c, theme: Theme, count: int, words: list[str] | None) -> None:
+    """Numbered tiles, read down each column; covered when there are no words to show."""
+    rows, height, gap, size = (4, 62, 18, 23) if count <= 12 else (6, 47, 11, 18.5)
+    columns = max(1, math.ceil(count / rows))
+    width = (864 - 14 * (columns - 1)) / columns
+    for index in range(count):
+        x, y = 48 + index // rows * (width + 14), 158 + index % rows * (height + gap)
+        middle = y + height / 2
+        board.panel(c, x, y, width, height, theme.hollow, 10)
+        board.write(c, str(index + 1), x + 22, middle, size * 0.68, theme.muted, bold=True)
+        if words:
+            board.write(c, printable(words[index]), x + 48, middle, size, theme.text, bold=True, align=0)
+        else:
+            board.panel(c, x + 48, middle - 4, min(width - 72, 200), 8, theme.edge, 4)
+
+
+def draw_seedqr(c, theme: Theme, words: list[str]) -> None:
+    """Standard SeedQR: numeric mode, error correction L, as in the SeedSigner specification (R-EST-1)."""
+    code = segno.make(extract.seedqr_digits(words), error="l", mode="numeric", boost_error=False, micro=False)
     matrix = [bytes(row) for row in code.matrix_iter(scale=1, border=4)]
-
-    def draw(_: Gtk.DrawingArea, context, width: int, height: int) -> None:
-        cell = min(width, height) // len(matrix)
-        context.set_source_rgb(1, 1, 1)
-        context.paint()
-        context.set_source_rgb(0, 0, 0)
-        for y, row in enumerate(matrix):
-            for x, dark in enumerate(row):
-                if dark:
-                    context.rectangle(x * cell, y * cell, cell, cell)
-        context.fill()
-
-    side = len(matrix) * 11
-    area = Gtk.DrawingArea(width_request=side, height_request=side, halign=Gtk.Align.CENTER)
-    area.set_draw_func(draw)
-    return area
+    side = 336 / len(matrix)
+    board.panel(c, 48, 158, 336, 336, "#ffffff", 6)
+    c.new_path()
+    for y, row in enumerate(matrix):
+        for x, dark in enumerate(row):
+            if dark:
+                c.rectangle(48 + x * side, 158 + y * side, side, side)
+    c.set_antialias(cairo.ANTIALIAS_NONE)
+    board.fill(c, "#000000")
+    c.set_antialias(cairo.ANTIALIAS_DEFAULT)
+    board.paragraph(c, text("gui.words.no-photos"), 420, 180, 480, 16, theme.text)
 
 
-class WordsPage(Page):
-    """Hidden until requested, then hidden again after two minutes or on request (R-EST-1)."""
+class WordsPage(BoardPage):
+    """Covered until asked, then covered again after two minutes or on request (R-EST-1)."""
 
     allows_recall = False
 
-    def __init__(self, title: str, intro: str, words: list[str], next_label: str, with_qr: bool = False) -> None:
-        super().__init__(title, intro)
-        self._words, self._timer, self._left = words, 0, 0
-        self._holder = Gtk.Box(halign=Gtk.Align.CENTER, height_request=290)
-        self._status = label(text("gui.words.hidden"), "note")
-        self._hide_button = button(text("gui.words.hide"), self.hide_words)
-        controls = box(HORIZONTAL, button(text("gui.words.show"), lambda: self._reveal(word_grid(words))))
-        if with_qr:
-            controls.append(button(text("gui.words.show-qr"), lambda: self._reveal(seedqr(words), warn=True)))
-        controls.append(self._hide_button)
-        self.add(controls, self._holder, self._status)
-        self._next = self.next(self.finish, next_label)
-        self._next.set_sensitive(False)  # not before the words have been seen
-        self._hide_button.set_sensitive(False)
+    def __init__(self, title: str, words: Callable[[], list[str]], count: int, note: Note, next_label: str, with_qr: bool = False) -> None:
+        super().__init__(title)
+        self.count, self.note = count, note
+        self._words, self._with_qr = words, with_qr
+        self._shown: list[str] | None = None
+        self._as_qr, self._timer, self._left = False, 0, 0
+        self._qr = self.action(text("gui.words.qr"), self._turn_qr)
+        self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown else self.uncover())
+        self.next(self.finish, next_label)
+        self.default.set_sensitive(False)  # not before the words have been seen
+        self._qr.set_visible(False)
 
-    def _reveal(self, content: Gtk.Widget, warn: bool = False) -> None:
-        self.hide_words()
-        self._holder.append(content)
+    def uncover(self) -> None:
+        self._shown = self._words()
         self._left = SHOW_SECONDS
-        self._photo_warning = text("gui.words.no-photos") + " " if warn else ""
-        self._timer = GLib.timeout_add_seconds(1, self._tick)
-        self._hide_button.set_sensitive(True)
-        self._next.set_sensitive(True)
-        self._show_time()
+        self._timer = self._timer or GLib.timeout_add_seconds(1, self._second)
+        self.default.set_sensitive(True)
+        self._arrange()
 
-    def _show_time(self) -> None:
-        self._status.set_label(self._photo_warning + text("gui.words.time-left", seconds=self._left))
-
-    def _tick(self) -> bool:
-        self._left -= 1
-        if self._left > 0:
-            self._show_time()
-            return True
-        self._timer = 0
-        self.hide_words()
-        return False
-
-    def hide_words(self) -> None:
+    def cover(self) -> None:
+        self._shown, self._as_qr = None, False
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
-        clear(self._holder)
-        self._hide_button.set_sensitive(False)
-        self._status.set_label(text("gui.words.hidden"))
+        self._arrange()
 
     def closed(self) -> None:
-        self.hide_words()
+        self.cover()
+
+    def _arrange(self) -> None:
+        rename(self._cover, text("gui.words.cover" if self._shown else "gui.words.uncover"))
+        rename(self._qr, text("gui.words.plain" if self._as_qr else "gui.words.qr"))
+        self._qr.set_visible(self._with_qr and self._shown is not None)
+        self.area.queue_draw()
+
+    def _turn_qr(self) -> None:
+        self._as_qr = not self._as_qr
+        self._arrange()
+
+    def _second(self) -> bool:
+        self._left -= 1
+        self.area.queue_draw()
+        if self._left > 0:
+            return True
+        self._timer = 0  # ends by itself
+        self.cover()
+        return False
+
+    def status(self) -> tuple[str, str]:
+        """The line below the words, and its colour in the theme."""
+        return text("gui.words.time-left", seconds=self._left) if self._shown else text("gui.words.covered"), "muted"
+
+    def draw(self, c, theme: Theme) -> None:
+        board.panel(c, 48, 76, 864, 62, theme.hollow, 14)
+        board.panel(c, 48, 76, 6, 62, self.note.colour(theme), 3)
+        board.write(c, self.note.statement, 72, 96, 16.5, theme.text, bold=True, align=0)
+        board.write(c, self.note.detail, 72, 119, 14.5, theme.muted, align=0)
+        for line, y in zip(self.note.aside, (96, 119)):
+            board.write(c, line, 892, y, 13, theme.muted, align=1)
+        if self._as_qr:
+            draw_seedqr(c, theme, self._shown)
+        else:
+            draw_words(c, theme, self.count, self._shown)
+        value, colour = self.status()
+        board.write(c, value, 48, 509, 13.5, theme.muted if colour == "muted" else Note("", "", colour).colour(theme), align=0)
 
 
-class TranscriptionPage(Page):
-    """Asks for three words in random positions; it cannot be skipped (R-EST-2, R-EST-3)."""
+def trust_note(session: Generation, count: int) -> Note:
+    """Whom the result depends on, and who played: a statement, not an exam (R-CON-1, R-CON-2)."""
+    trust, played = session.trust(count), session.played
+    dice = next((who for who in (USER, COMPUTER) if who in (played["dice"], played["virtual-dice"])), SKIPPED)
+    games = {"keys": played["keys"], "grid": played["grid"], "dice": dice}
+    who = text("gui.played.nothing") if set(games.values()) == {SKIPPED} else " · ".join(
+        text(f"gui.played.{game}-{player}") for game, player in games.items())
+    enough = assurance.ENOUGH_ROLLS[count]
+    rolls = text("gui.played.enough" if trust.whom == assurance.DICE else "gui.played.rolls", done=session.real_rolls, enough=enough)
+    return Note(text(f"trust.{trust.whom}"), text(f"trust.{trust.whom}-detail", count=trust.missing_rolls),
+                "good" if trust.whom == assurance.DICE else "accent", (who, rolls))
+
+
+class SeedPage(WordsPage):
+    """The seed of a session: length, checks, way back to the dice, protection (R-GEN-1).
+
+    Finishes with nothing to go on, with "dice", or with how many words to check.
+    """
+
+    step, leave = "words", "quit"
+
+    def __init__(self, session: Generation, count: int, outcome: tuple[str, str] | None = None) -> None:
+        super().__init__(text("gui.words.seed-title"), lambda: session.words(self.count), count,
+                         trust_note(session, count), text("gui.words.protect"), with_qr=True)
+        self._session, self._outcome = session, outcome
+        self._fingerprint = ""
+        lengths = list(extract.WORD_COUNTS)
+        self.actions.prepend(switch([text(f"gui.lanes.{n}") for n in lengths], lengths.index(count), lambda i: self._choose(lengths[i])))
+        self._back = piece(text("gui.words.dice"), lambda: self.finish("dice"))
+        self.actions.prepend(self._back)
+        self._check = menu(text("gui.words.check"), [
+            (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),
+            (text("gui.words.check-all"), lambda: self.finish(self.count))], "piece")
+        self.actions.insert_child_after(self._check, self._cover)
+        self.default.set_sensitive(True)  # a backup does not need the words on paper
+        self._arrange()
+
+    def _arrange(self) -> None:
+        """Words that have been seen cannot change any more: checks take the place of the way back (R-F3-3)."""
+        super()._arrange()
+        self._back.set_visible(not self._session.settled)
+        self._check.set_visible(self._session.settled)
+
+    def _choose(self, count: int) -> None:
+        self.count, self.note, self._outcome = count, trust_note(self._session, count), None
+        if self._shown:
+            self.uncover()
+        self.area.queue_draw()
+
+    def uncover(self) -> None:
+        self._outcome = None
+        super().uncover()
+        self._fingerprint = fingerprint.of_words(self._shown)
+
+    def status(self) -> tuple[str, str]:
+        return self._outcome or super().status()
+
+    def draw(self, c, theme: Theme) -> None:
+        super().draw(c, theme)
+        if self._shown:
+            board.write(c, text("cli.fingerprint", fingerprint=self._fingerprint), 912, 509, 13.5, theme.muted, align=1)
+
+
+class CheckPage(FormPage):
+    """Some of the words, or all, typed from the written copy; the result is the wrong positions (R-EST-2)."""
 
     allows_recall = False
+    step = "words"
 
-    def __init__(self, words: list[str]) -> None:
+    def __init__(self, words: list[str], count: int) -> None:
         super().__init__(text("gui.check.title"), text("gui.check.intro"))
-        self._expected, self._entries = [], []
-        for position in sources.positions(len(words), CHECKED_WORDS):
-            entry = text_entry()
-            entry.connect("activate", lambda _: self._done())
-            self._expected.append(words[position])
-            self._entries.append(entry)
-            self.add(box(HORIZONTAL, caption(text("gui.check.word", number=position + 1), width=130), entry))
+        self._words, self._positions = words, sources.positions(len(words), count)
+        self._entries = [text_entry() for _ in self._positions]
+        rows = 6 if count > 12 else 4
+        grid = Gtk.Grid(column_spacing=22, row_spacing=10, halign=Gtk.Align.START)
+        for index, (position, entry) in enumerate(zip(self._positions, self._entries)):
+            entry.set_width_chars(10)
+            entry.connect("activate", lambda _, index=index: self._entered(index))
+            number = caption(text("gui.check.word", number=position + 1) if count == CHECKED_WORDS else f"{position + 1}.",
+                             "strong", width=-1 if count > CHECKED_WORDS else 90)
+            grid.attach(box(HORIZONTAL, number, entry), index // rows, index % rows, 1, 1)
+        self.add(grid)
+        self.action(text("gui.check.back"), lambda: self.finish(None))
         self.next(self._done, text("gui.check.verify"))
+
+    def _entered(self, index: int) -> None:
+        if index + 1 < len(self._entries):
+            self._entries[index + 1].grab_focus()
+        else:
+            self._done()
 
     def _done(self) -> None:
         typed = [entry.get_text().strip().lower() for entry in self._entries]
-        if not all(typed):
-            next(entry for entry in self._entries if not entry.get_text().strip()).grab_focus()
-            return
-        self.finish(typed == self._expected)
+        if "" in typed:
+            self._entries[typed.index("")].grab_focus()
+        else:
+            self.finish([position for position, word in zip(self._positions, typed) if word != self._words[position]])
 
     def shown(self) -> None:
         self._entries[0].grab_focus()
 
 
-class EnterWordsPage(Page):
+def word_grid(words: list[str], columns: int = 4) -> Gtk.Grid:
+    """Words already typed, read down each column."""
+    grid = Gtk.Grid(row_spacing=8, column_spacing=36, css_classes=["card"], halign=Gtk.Align.START)
+    rows = -(-len(words) // columns)
+    for index, word in enumerate(words):
+        grid.attach(caption(f"{index + 1:2}. {word}", "strong"), index // rows, index % rows, 1, 1)
+    return grid
+
+
+class EnterWordsPage(FormPage):
     """An existing seed, one word at a time, completed from the BIP39 list (§9)."""
 
     def __init__(self) -> None:
@@ -136,8 +264,8 @@ class EnterWordsPage(Page):
         self._entry.connect("changed", lambda _: self._suggest())
         self._entry.connect("activate", lambda _: self._accept())
         self._suggestions = box(HORIZONTAL)
-        self._suggestions.set_size_request(-1, 46)
-        self._holder = Gtk.Box(halign=Gtk.Align.CENTER)
+        self._suggestions.set_size_request(-1, 34)
+        self._holder = Gtk.Box()
         self._status = label("", "note")
         self.add(self._entry, self._suggestions, self._holder, self._status)
         self._undo = self.action(text("gui.enter.undo"), self._remove_last)
@@ -152,7 +280,7 @@ class EnterWordsPage(Page):
     def _suggest(self) -> None:
         clear(self._suggestions)
         for word in self._matches()[:MAX_SUGGESTIONS]:
-            self._suggestions.append(button(word, lambda word=word: self._append(word)))
+            self._suggestions.append(button(word, lambda word=word: self._append(word), "small"))
 
     def _accept(self) -> None:
         matches = self._matches()

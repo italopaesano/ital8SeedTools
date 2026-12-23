@@ -8,7 +8,8 @@ import gi
 os.environ.update({
     # Folders that cannot exist: no library can save caches, histories or preferences (R-AMB-3).
     "XDG_CACHE_HOME": "/dev/null",
-    "XDG_DATA_HOME": "/dev/null",
+    # The package puts here the fonts of the themes, read-only; without them the program uses others.
+    "XDG_DATA_HOME": os.environ.get("I8ST_FONTS", "/dev/null"),
     "XDG_STATE_HOME": "/dev/null",
     "GSK_RENDERER": "cairo",  # no graphics card needed
     "GSK_DEBUG": "full-redraw",  # partial redraws leave pixels of the previous page behind

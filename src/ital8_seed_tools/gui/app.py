@@ -1,6 +1,7 @@
 """Entry points of the interface: the whole program, and the phases alone for `i8st-gen`."""
 
 import sys
+from collections.abc import Callable
 
 from gi.repository import Gio, Gtk
 
@@ -8,19 +9,17 @@ from .. import buildinfo
 from ..cli.common import version_line
 from ..messages import text
 from ..secret_buffer import forbid_memory_dumps
-from .flow import Path
-from .window import Window, load_style
+from .flow import Path, Progress
+from .window import Window
 
 
-def show(single_path: Path | None = None) -> Window:
+def show(single_path: Callable[[Progress], Path] | None = None) -> Window:
     """Open the window and wait until it is closed."""
     windows: list[Window] = []
 
     def activate(application: Gtk.Application) -> None:
-        load_style()
         window = Window(application, single_path)
         windows.append(window)
-        window.fullscreen()
         window.present()
 
     # Not unique: no connection to a program that is already running.

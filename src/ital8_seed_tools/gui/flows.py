@@ -1,25 +1,24 @@
 """The three paths of the interface, each readable from top to bottom (§9)."""
 
 import os
-from collections.abc import Callable, Generator
+from collections.abc import Generator
 
-from .. import (archive, assurance, chain, detect, generation, outfile, password, png, recipe,
-                seedfile, settings, sources, stego)
+from .. import (archive, assurance, chain, detect, extract, generation, outfile, password, png, recipe,
+                seedfile, settings, stego)
 from ..archive import Entry
 from ..chain import Builder, Container, Hiding, Inner
 from ..errors import CorruptError, I8stError, UsageError
 from ..messages import text
 from . import removable
 from .files import OpenPage, SavePage, human_size
-from .flow import Background, Path
-from .human import DiceModePage, DicePage, GridPage, PhrasePage
+from .flow import Background, Path, Progress
+from .games import DicePage, GridPage, KeysPage, Match, WhyPage
 from .page import ChoicePage, ConfirmPage
-from .protection import (SHOW_AGAIN, ContainerPage, CreditsPage, FinishPage, LayerPasswordPage,
+from .protection import (FULL, INNER, SHOW_AGAIN, SKIP, ContainerPage, FinishPage, LayerPasswordPage,
                          NewPasswordPage, OptionsPage, RecipePage, RecoveryTestPage)
-from .words import EnterWordsPage, TranscriptionPage, WordsPage
+from .words import CheckPage, EnterWordsPage, Note, SeedPage, WordsPage
 
 Step = Generator[object, object, object]
-Remember = Callable[[list[str] | None], None]  # words that "show again" can recall, or none
 
 
 def finish(rows: list[tuple[str, str]], notes: list[str]) -> FinishPage:
@@ -34,57 +33,87 @@ def read_file(path: str) -> bytes:
     return data
 
 
-def generate(remember: Remember) -> Path:
-    """F0 to F3, credits, words, transcription check, optional protection."""
-    session = yield from phases(None)
+def generate(progress: Progress) -> Path:
+    """The games, the words, then an encrypted backup if wanted."""
+    match = Match()
+    session = yield from games(progress, match)
+    notes: list[str] = []
     try:
-        words, level = session.words(), session.assurance().level
-        while True:
-            yield WordsPage(text("gui.words.seed-title"), text("gui.words.seed-intro", count=len(words)),
-                            words, text("gui.words.written"), with_qr=True)
-            if (yield TranscriptionPage(words)):
-                break
-        remember(words)
+        words = yield from choose_words(session, match)
+        progress.words = words
         entry = Entry(seedfile.NAME, seedfile.build(words))
-        rows = [(text("gui.finish.fingerprint"), seedfile.parse(entry.content).fingerprint),
-                (text("gui.finish.level"), text(f"level.{level}"))]
-        protect_now = yield ChoicePage(text("gui.protect.title"), text("gui.protect.intro"), [
-            ("yes", text("gui.protect.yes"), text("gui.protect.yes-text")),
-            ("no", text("gui.protect.no"), text("gui.protect.no-text"))])
-        notes: list[str] = []
-        if protect_now == "yes":
-            rows += yield from protect(entry, session.password_words(), notes)
+        rows = [(text("gui.finish.fingerprint"), seedfile.parse(entry.content).fingerprint)]
+        rows += yield from protect(entry, session.password_words(), notes, progress)
     finally:
         session.wipe()
-        remember(None)
+        progress.words = None
     return (yield finish(rows, notes))
 
 
-def phases(word_count: int | None) -> Step:
-    """The human phases, alternated with the generators. Shared with `i8st-gen`."""
-    if word_count is None:
-        source = text(f"source.{sources.detect()}")
-        word_count = int((yield ChoicePage(text("gui.length.title"), text("gui.length.intro", source=source), [
-            ("24", text("gui.length.24"), text("gui.length.24-text")),
-            ("12", text("gui.length.12"), text("gui.length.12-text"))])))
-    session = generation.Generation(word_count)
+def games(progress: Progress, match: Match) -> Step:
+    """Three games alternated with three generators; each can be skipped. Shared with `i8st-gen`."""
+    session = generation.Generation()
+    progress.played = session.played
+    reading = text("gui.reading")
     try:
-        phrase, keys = yield PhrasePage()
-        yield Background(lambda: session.add_phrase(phrase, keys), text("gui.reading"))
-        cells, clicks, motions = yield GridPage(generation.new_grid())
-        yield Background(lambda: session.add_grid(cells, clicks, motions), text("gui.reading"))
-        mode = yield DiceModePage(word_count)
-        rolls = yield DicePage(mode, generation.rolls_needed(word_count, mode))
-        yield Background(lambda: session.add_dice(mode, rolls), text("gui.reading"))
-        yield CreditsPage(session.assurance(), session.used, text("gui.credits.show-words"))
+        if (yield WhyPage(match)) == "skip":
+            session.add_keys()
+            session.add_grid(generation.new_grid())
+            yield Background(session.add_dice, reading)
+        else:
+            keys = yield KeysPage(match)
+            yield Background(lambda: session.add_keys(*keys), reading)
+            grid = yield GridPage(match)
+            yield Background(lambda: session.add_grid(*grid), reading)
+            yield from throw_dice(session, match)
     except BaseException:
         session.wipe()
         raise
     return session
 
 
-def protect_existing(remember: Remember) -> Path:
-    kind = yield ChoicePage(text("gui.content.title"), text("gui.content.intro"), [
+def throw_dice(session: generation.Generation, match: Match) -> Step:
+    dice = yield DicePage(match)
+    yield Background(lambda: session.add_dice(*dice), text("gui.reading"))
+
+
+def choose_words(session: generation.Generation, match: Match) -> Step:
+    """12 or 24 words; until they have been seen, more dice can still change them (R-GEN-1, R-F3-3)."""
+    count, outcome = min(extract.WORD_COUNTS), None
+    while True:
+        page = SeedPage(session, count, outcome)
+        answer = yield page
+        count, outcome = page.count, None
+        if answer is None:
+            return session.words(count)
+        if answer == "dice":
+            session.back_to_dice()
+            yield from throw_dice(session, match)
+        else:
+            wrong = yield CheckPage(session.words(count), answer)
+            if wrong is not None:
+                outcome = check_outcome(wrong)
+
+
+def length_page(session: generation.Generation) -> ChoicePage:
+    """For `i8st-gen`, that passes the words to another command without showing them."""
+    page = ChoicePage(text("gui.length.title"), text("gui.length.intro"), [
+        (str(count), text(f"gui.lanes.{count}"), f"{text(f'gui.length.{count}')} {text(f'trust.{session.trust(count).whom}')}")
+        for count in extract.WORD_COUNTS])
+    page.step = "words"
+    return page
+
+
+def check_outcome(wrong: list[int]) -> tuple[str, str]:
+    """What to say about the transcription, and in which colour."""
+    if not wrong:
+        return text("gui.check.right"), "good"
+    numbers = ", ".join(str(position + 1) for position in wrong)
+    return text("gui.check.wrong" if len(wrong) == 1 else "gui.check.many-wrong", numbers=numbers), "stop"
+
+
+def protect_existing(progress: Progress) -> Path:
+    kind = yield ChoicePage(text("gui.content.title"), "", [
         ("words", text("gui.content.words"), text("gui.content.words-text")),
         ("file", text("gui.content.file"), text("gui.content.file-text"))])
     rows: list[tuple[str, str]] = []
@@ -92,14 +121,14 @@ def protect_existing(remember: Remember) -> Path:
     try:
         if kind == "words":
             words = yield EnterWordsPage()
-            remember(words)
+            progress.words = words
             entry = Entry(seedfile.NAME, seedfile.build(words))
             rows.append((text("gui.finish.fingerprint"), seedfile.parse(entry.content).fingerprint))
         else:
             entry = yield OpenPage(text("gui.content.choose"), "", existing_entry)
-        rows += yield from protect(entry, None, notes)
+        rows += yield from protect(entry, None, notes, progress)
     finally:
-        remember(None)
+        progress.words = None
     return (yield finish(rows, notes))
 
 
@@ -116,7 +145,7 @@ def existing_entry(path: str) -> Entry:
         return Entry(name, content)
 
 
-def protect(entry: Entry, password_words: list[str] | None, notes: list[str]) -> Step:
+def protect(entry: Entry, password_words: list[str] | None, notes: list[str], progress: Progress) -> Step:
     """Build the chain in memory, test it with the written passwords, then write the files."""
     builder, problem = Builder(entry), ""
     hideable = detect.layer_of(entry.content) is not None
@@ -140,20 +169,19 @@ def protect(entry: Entry, password_words: list[str] | None, notes: list[str]) ->
         chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-intro"))
         yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
     yield from recovery_test(builder, password_words)
-    return (yield from write_files(builder))
+    return (yield from write_files(builder, progress))
 
 
 def inner_password_page(words: list[str]) -> WordsPage:
-    return WordsPage(text("gui.words.password-title"), text("gui.words.password-intro"), words, text("gui.words.written"))
+    note = Note(text("gui.words.password-note"), text("gui.words.password-detail"))
+    return WordsPage(text("gui.words.password-title"), lambda: words, len(words), note, text("gui.words.written"))
 
 
 def new_inner_password(with_dice: bool) -> Step:
     rolls = []
     if with_dice:
-        rolls = yield DicePage(password.FULL_DICE, assurance.full_rolls(password.WORDS))
-    generated = yield Background(lambda: password.generate(rolls), text("gui.reading"))
-    yield CreditsPage(generated.assurance, [generated.source], text("gui.credits.show-password"))
-    return generated.words
+        rolls, *_ = yield DicePage(Match(), enough=assurance.ENOUGH_ROLLS[password.WORDS])
+    return (yield Background(lambda: password.generate(rolls), text("gui.reading"))).words
 
 
 def hide(builder: Builder, notes: list[str]) -> Step:
@@ -179,14 +207,21 @@ def hide(builder: Builder, notes: list[str]) -> Step:
 
 
 def recovery_test(builder: Builder, password_words: list[str] | None) -> Step:
-    """Type every password again and open the chain (R-PROVA-1)."""
+    """Whether the passwords were written down correctly; the chain itself has already been read back (R-PROVA-1)."""
     kinds = {value: key for key, value in chain.RECIPE_TYPE.items()}
     layers = [kinds[item["type"]] for item in builder.layers if item["type"] in kinds]
-    problem = ""
+    problem, mode = "", FULL
     while True:
-        typed = yield RecoveryTestPage(layers, problem)
-        if typed is SHOW_AGAIN:
+        answer = yield RecoveryTestPage(layers, problem, mode)
+        if answer is SHOW_AGAIN:
             yield inner_password_page(password_words)
+            problem = ""
+            continue
+        mode, typed = answer
+        if mode == SKIP or mode == INNER and password.normalize(typed[detect.ENVELOPE]) == password.join(password_words):
+            return
+        if mode == INNER:
+            problem = text("gui.test.different")
             continue
         try:
             yield Background(lambda: check_chain(builder, typed), text("gui.testing"))
@@ -221,10 +256,11 @@ def suggested_name(data: bytes, stem: str) -> str:
     return stem + extension.get(detect.layer_of(data), "")
 
 
-def write_files(builder: Builder) -> Step:
+def write_files(builder: Builder, progress: Progress) -> Step:
     """First the backup, then the recipe, on different devices if possible (R-RIC-1)."""
     backup = yield from save(builder.data, text("gui.save.backup-title"), text("gui.save.backup-intro"),
                              suggested_name(builder.data, "backup"))
+    progress.saved = True
     builder.name_outermost(os.path.basename(backup))
     is_seed = builder.entry.name == seedfile.NAME
     with_fingerprint, location = yield RecipePage(is_seed)
@@ -256,24 +292,26 @@ def save(data: bytes, title: str, intro: str, name: str, other: str | None = Non
             problem = str(error)
 
 
-def recover(remember: Remember) -> Path:
+def recover(progress: Progress) -> Path:
     data = yield OpenPage(text("gui.recover.title"), text("gui.recover.intro"), read_file)
     known = yield OpenPage(text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"),
                            lambda path: recipe.parse(read_file(path)), skip=text("gui.recover.no-recipe"))
     opened = yield from open_layers(data, known)
     rows: list[tuple[str, str]] = []
     if opened.seed:
-        page = WordsPage(text("gui.words.seed-title"), text("gui.words.recovered-intro"), opened.seed.words,
-                         text("gui.words.done"), with_qr=True)
+        words = opened.seed.words
+        note = Note(text("gui.words.recovered-note"), text("gui.words.recovered-detail"), "good")
         if opened.problem:
-            page.problem(text("cli.unverified", problem=str(opened.problem)))
-        yield page
+            note = Note(text("gui.words.damaged-note", problem=str(opened.problem)), text("gui.words.damaged-detail"), "stop")
+        yield WordsPage(text("gui.words.seed-title"), lambda: words, len(words), note, text("gui.words.done"),
+                        with_qr=not opened.problem)
         rows.append((text("gui.finish.fingerprint"), opened.seed.fingerprint))
         rows.append((text("gui.finish.created"), opened.seed.created))
     else:
         size = human_size(len(opened.content))
         path = yield from save(opened.content, text("gui.save.file-title"), text("gui.save.file-intro", size=size),
                                safe_name(opened.name), problem=str(opened.problem or ""))
+        progress.saved = True
         rows.append((text("gui.finish.file"), path))
     return (yield finish(rows, []))
 

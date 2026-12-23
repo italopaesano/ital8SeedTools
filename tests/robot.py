@@ -4,18 +4,48 @@ The robot runs in a thread next to the program, looks widgets up by their text
 and sends events with xdotool, so that they follow the same road as a person's.
 """
 
+import inspect
 import subprocess
 import threading
 import time
 from pathlib import Path
 
-from ital8_seed_tools.gui import window  # sets up GTK before anything else
+from ital8_seed_tools.gui import board, table, window  # sets up GTK before anything else
 from ital8_seed_tools.gui.app import show
 
 from gi.repository import GLib, Graphene, Gtk
 
+# What the last frame of the board says, and where each text starts and ends: games and words are
+# drawn, not made of labels.
+drawn: list[str] = []
+edges: list[tuple[str, float, float]] = []
 
-def on_screen(work):
+
+def _read_what_is_drawn() -> None:
+    write, draw = board.write, table.BoardPage._draw
+    frame: list[tuple[str, float, float]] = []
+
+    def reading_write(c, value, x, y, *arguments, **options):
+        width = write(c, value, x, y, *arguments, **options)
+        given = inspect.signature(write).bind(c, value, x, y, *arguments, **options)
+        given.apply_defaults()
+        left = x - width * given.arguments["align"]
+        frame.append((value, left, left + width))
+        return width
+
+    def reading_draw(self, *arguments):
+        frame.clear()
+        draw(self, *arguments)
+        edges[:] = frame
+        drawn[:] = [value for value, _, _ in frame]
+
+    board.write, table.BoardPage._draw = reading_write, reading_draw
+
+
+_read_what_is_drawn()
+
+
+def on_screen(work, patience=30):
     """Run in the thread of the interface and wait for the result."""
     done, result = threading.Event(), []
 
@@ -27,7 +57,7 @@ def on_screen(work):
         done.set()
 
     GLib.idle_add(run)
-    if not done.wait(30):
+    if not done.wait(patience):
         raise TimeoutError("the interface does not answer")
     value, error = result[0]
     if error:
@@ -60,9 +90,11 @@ class Robot:
         return self.main._holder.get_first_child()
 
     def texts(self) -> str:
-        """Everything readable on the screen."""
-        return on_screen(lambda: "\n".join(
-            w.get_label() for w in descendants(self.main) if isinstance(w, Gtk.Label) and w.get_mapped()))
+        """Everything readable on the screen, drawn or not."""
+        def read():
+            labels = [w.get_label() for w in descendants(self.main) if isinstance(w, Gtk.Label) and w.get_mapped()]
+            return "\n".join([*labels, *(drawn if isinstance(self._page(), table.BoardPage) else [])])
+        return on_screen(read)
 
     def wait(self, title: str, timeout: float = 90) -> None:
         end = time.monotonic() + timeout
@@ -72,6 +104,13 @@ class Robot:
                 raise TimeoutError(f"expected « {title} », found « {self.title()} »:\n{self.texts()}")
             time.sleep(0.05)
         time.sleep(0.15)  # let the page be drawn
+
+    def wait_gone(self, value: str, timeout: float = 10) -> None:
+        end = time.monotonic() + timeout
+        while value in self.texts():
+            if time.monotonic() > end:
+                raise TimeoutError(f"« {value} » is still in « {self.title()} »")
+            time.sleep(0.05)
 
     def wait_text(self, value: str, timeout: float = 90) -> None:
         end = time.monotonic() + timeout
@@ -92,7 +131,8 @@ class Robot:
                 return False
             if isinstance(widget, (Gtk.Button, Gtk.CheckButton, Gtk.ListBoxRow)):
                 return any(isinstance(w, Gtk.Label) and w.get_label().startswith(value) for w in descendants(widget))
-            return False
+            hiding = widget.get_ancestor(Gtk.Expander) if isinstance(widget, Gtk.Label) else None
+            return bool(hiding) and widget.get_label() == hiding.get_label() == value
 
         found = [w for w in descendants(self.main) if (isinstance(w, kind) if kind else matches(w)) and w.get_mapped()]
         if not found:
@@ -128,19 +168,24 @@ class Robot:
         raise TimeoutError(f"« {value} » keeps moving")
 
     def _scroll_to(self, value: str) -> None:
-        """The pages can be taller than the screen."""
-        def visible():
-            x, y = self._centre(self._find(value)[0])
-            return 60 < y < self.main.get_height() - 60 or self._find(value)[0].get_parent() is None
-
+        """The lists, and the ordinary pages, can be taller than their space."""
         def scroll():
-            adjustment = self.main._scroll.get_vadjustment()
-            _, y = self._centre(self._find(value)[0])
-            adjustment.set_value(adjustment.get_value() + y - self.main.get_height() / 2)
+            widget = view = self._find(value)[0]
+            while view := view.get_parent():
+                if isinstance(view, Gtk.ScrolledWindow):
+                    _, top = self._centre(view, y=0)
+                    _, y = self._centre(widget)
+                    if not top + 20 < y < top + view.get_height() - 20:
+                        adjustment = view.get_vadjustment()
+                        adjustment.set_value(adjustment.get_value() + y - top - view.get_height() / 2)
 
-        if value not in ("Annulla", "Rivedi le parole", "Premi ancora") and not on_screen(visible):
-            on_screen(scroll)
-            time.sleep(0.2)
+        on_screen(scroll)
+
+    def click_close(self) -> None:
+        """The X of the window."""
+        def place():
+            return self._centre(next(w for w in descendants(self.main) if isinstance(w, Gtk.Button) and w.has_css_class("close")))
+        self.click_at(*on_screen(place))
 
     def click_at(self, x: int, y: int) -> None:
         tool("mousemove", x, y)
@@ -170,19 +215,32 @@ class Robot:
     def fields(self) -> list[str]:
         return on_screen(lambda: [w.get_text() for w in descendants(self._page()) if isinstance(w, Gtk.Text)])
 
-    def cell(self, index: int) -> None:
-        """Click the centre of a cell of the coloured grid."""
+    def on_board(self, x: float, y: float) -> tuple[int, int]:
+        """From the coordinates of the drawing to those of the screen."""
         def place():
-            area = self._find("", Gtk.DrawingArea)[0]
-            side = area.get_width() / 5
-            return self._centre(area, (index % 5 + 0.5) * side, (index // 5 + 0.5) * side)
-        self.click_at(*on_screen(place))
+            page = self._page()
+            return self._centre(page.area, page._origin[0] + x * page._scale, page._origin[1] + y * page._scale)
+        return on_screen(place)
+
+    def cell(self, index: int) -> None:
+        """Click a tile of the grid."""
+        page = self._page()
+        self.click_at(*self.on_board(page.X + index % 5 * page.STEP + 22, page.Y + index // 5 * page.STEP + 22))
+
+    def die(self, value: int) -> None:
+        """Click the button of a real die."""
+        page = self._page()
+        self.click_at(*self.on_board(page.X + (value - 1) * page.STEP, 158))
+
+    def throw(self) -> None:
+        """Click the virtual die, and wait until it stops."""
+        self.click_at(*self.on_board(134, 162))
+        time.sleep(0.6)
 
     def words(self) -> list[str]:
-        """The numbered words on the screen, in order."""
-        lines = (line.strip().split(". ") for line in self.texts().splitlines())
-        found = {int(parts[0]): parts[1] for parts in lines if len(parts) == 2 and parts[0].isdigit() and parts[1].isalpha()}
-        return [found[number] for number in sorted(found)]
+        """The numbered words drawn on the board, in order."""
+        lines = on_screen(lambda: list(drawn))
+        return [word for number, word in zip(lines, lines[1:]) if number.isdigit() and word.isalpha()]
 
 
 def perform(scenario, shots: Path | None = None, single_path=None):
@@ -205,7 +263,7 @@ def perform(scenario, shots: Path | None = None, single_path=None):
         except BaseException as error:
             outcome.append(error)
         finally:
-            GLib.idle_add(windows[0].close)
+            GLib.idle_add(windows[0]._leave)
 
     window.Window.present = present
     thread = threading.Thread(target=act, daemon=True)

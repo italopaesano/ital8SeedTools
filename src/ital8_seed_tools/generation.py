@@ -14,7 +14,7 @@ EVENTS_LIMIT = 16 * 1024 * 1024  # bytes of keys, and of movements; the rest is 
 REAL_ROLLS, VIRTUAL_ROLLS = 999, 99
 
 USER, COMPUTER, SKIPPED = "user", "computer", "skipped"
-_SUFFIXES = {USER: "", COMPUTER: "-computer", SKIPPED: "-saltato"}
+_SUFFIXES = {COMPUTER: "-computer", SKIPPED: "-saltato"}
 
 
 def new_grid() -> list[tuple[int, int]]:
@@ -25,8 +25,13 @@ def new_grid() -> list[tuple[int, int]]:
     return list(zip(numbers, colours))
 
 
-def _limited(events: bytes | bytearray, size: int) -> bytes | bytearray:
-    return events[: EVENTS_LIMIT // size * size]
+def _limit(events: bytes | bytearray, size: int) -> bytes | bytearray:
+    """Cuts in place, so that no copy of the moves is left behind."""
+    room = EVENTS_LIMIT // size * size
+    if isinstance(events, bytes):
+        return events[:room]
+    del events[room:]
+    return events
 
 
 class Generation:
@@ -38,7 +43,7 @@ class Generation:
         self.played: dict[str, str] = {}
         self._accumulator = Accumulator.for_seed()
         self._records = 0
-        self._real_rolls = 0
+        self.real_rolls = 0
         self._before_dice = bytearray()
 
     def _absorb(self, label: str, data: bytes | bytearray) -> None:
@@ -56,25 +61,28 @@ class Generation:
         self._absorb(f"{name}-{reading.source}", reading.record())
 
     def _play(self, game: str, moves: dict[str, bytes | bytearray], played: bool, computer: bool) -> None:
-        """The label of each record says who played, whoever it was (R-ACC-2)."""
+        """The label of each record says who played (R-ACC-3). Moves are overwritten once they have entered."""
         player = USER if played else COMPUTER if computer else SKIPPED
         for label, data in moves.items():
-            if player != USER:
-                data = sources.kernel_bytes() if player == COMPUTER else b""
-            self._absorb(label + _SUFFIXES[player], data)
+            if player == USER:
+                self._absorb(label, data)
+            else:
+                self._absorb(label + _SUFFIXES[player], sources.kernel_bytes() if player == COMPUTER else b"")
+            if isinstance(data, bytearray):
+                wipe(data)
         self.played[game] = player
 
-    def add_keys(self, typed: str = "", events: bytes | bytearray = b"", computer: bool = False) -> None:
+    def add_keys(self, typed: bytes | bytearray = b"", events: bytes | bytearray = b"", computer: bool = False) -> None:
+        """`typed` are the characters produced by the keys, in UTF-8."""
         self._expect(0)
-        characters = typed.encode("utf-8", "surrogatepass")
-        self._play("keys", {"F1-testo": characters, "F1-tasti": _limited(events, KEY_SIZE)}, bool(events), computer)
+        self._play("keys", {"F1-testo": typed, "F1-tasti": _limit(events, KEY_SIZE)}, bool(events), computer)
         self._absorb("G1-kernel", sources.read_kernel().record())
 
     def add_grid(self, cells: list[tuple[int, int]], clicks: bytes | bytearray = b"",
                  motions: bytes | bytearray = b"", computer: bool = False) -> None:
         """Movements count from the first click: before it, the pointer is only passing by (R-F2-2)."""
         self._expect(3)
-        moves = {"F2-griglia": grid_layout(cells), "F2-clic": clicks, "F2-moto": _limited(motions, MOTION_SIZE)}
+        moves = {"F2-griglia": grid_layout(cells), "F2-clic": clicks, "F2-moto": _limit(motions, MOTION_SIZE)}
         self._play("grid", moves, bool(clicks), computer)
         self._read_hardware("G2")
         self._before_dice[:] = self._accumulator.state
@@ -86,7 +94,7 @@ class Generation:
         for game, label, rolls, by_computer in (("dice", password.REAL_DICE, real, False),
                                                 ("virtual-dice", "F3-dadi-virtuali", virtual, computer)):
             self._play(game, {label: b"".join(dice_roll(*roll) for roll in rolls)}, bool(rolls), by_computer)
-        self._real_rolls = len(real)
+        self.real_rolls = len(real)
         self._read_hardware("G3")
 
     @property
@@ -111,7 +119,7 @@ class Generation:
 
     def trust(self, word_count: int) -> assurance.Trust:
         self._expect(10)
-        return assurance.assess(word_count, self.used, self._real_rolls)
+        return assurance.assess(word_count, self.used, self.real_rolls)
 
     def words(self, word_count: int) -> list[str]:
         return words_from_state(self._settle(), word_count)
