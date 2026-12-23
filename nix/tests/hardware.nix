@@ -37,10 +37,10 @@ pkgs.testers.runNixOSTest {
   name = "ital8-seed-tools-hardware";
 
   nodes.machine = {
-    imports = [ ../modules/hardware-access.nix ];
+    imports = [ (import ../module.nix package) ];
+    programs.ital8-seed-tools = { enable = true; users = [ "anna" ]; };
     virtualisation = { tpm.enable = true; emptyDiskImages = [ 64 ]; };
-    services.udisks2.enable = true;
-    users.users.anna = { isNormalUser = true; extraGroups = [ "i8st-rng" "tss" ]; };
+    users.users.anna.isNormalUser = true;
     users.users.bruno.isNormalUser = true;
     systemd.tmpfiles.rules = [ "d /run/probe 0777" ];
     services.cage = {

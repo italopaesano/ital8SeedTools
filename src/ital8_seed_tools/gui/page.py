@@ -73,6 +73,8 @@ class FormPage(Page):
         self.body = box(VERTICAL, spacing=14)
         self._problem = label("", "problem")
         column = box(VERTICAL, label(title, "title"), spacing=14)
+        column.set_margin_start(4)  # room for the outline of what has the focus
+        column.set_margin_end(4)
         if intro:
             column.append(label(intro, "intro"))
         column.append(self.body)

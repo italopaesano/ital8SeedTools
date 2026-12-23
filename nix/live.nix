@@ -1,5 +1,5 @@
-# Live system for generation and recovery (§4.4): starts straight into the program,
-# with no network, no swap and no internal disk. Everything it writes stays in memory.
+# Live system for generation and recovery (§4.4): starts straight into the program, and leaves it
+# to a terminal. No network, no swap, no internal disk: everything it writes stays in memory.
 { lib, pkgs, modulesPath, package, ... }:
 
 let
@@ -8,20 +8,23 @@ let
 
   # Tools for the manual procedure: it must work without the program (C11).
   python = pkgs.python3.withPackages (ps: [ ps.argon2-cffi ps.cryptography ps.pillow ]);
-  wallet = pkgs.writeShellScriptBin "wallet" ''
-    exec ${lib.getExe pkgs.cage} -s -- ${lib.getExe pkgs.sparrow}
-  '';
-  guide = ''
+  # Without a desktop, `cage` gives the whole screen to one program and ends with it. Ctrl+Alt+F2
+  # opens another terminal in the meantime.
+  alone = name: program: pkgs.writeShellScriptBin name "exec ${lib.getExe pkgs.cage} -s -- ${lib.getExe program}";
+  guide = pkgs.writeText "guide" ''
 
-    Ital8SeedTools: terminale per il recupero manuale.
+    Ital8SeedTools
+
+      i8st               riapre il programma
+      wallet             wallet offline (Sparrow), per controllare parole e fingerprint
+      poweroff           spegne il computer e cancella la memoria
+
+    Per il recupero manuale, senza il programma:
 
       documenti/         procedura di recupero, specifica del formato, vettori di prova
       7zz, openssl, python3 (con argon2, cryptography e pillow)
       i8st-show, i8st-wrap, i8st-unwrap, …   comandi del programma (--help)
       udisksctl mount -b /dev/sdX1           monta una chiavetta
-      wallet             wallet offline (Sparrow), per controllare parole e fingerprint
-
-    Ctrl+Alt+F1 torna al programma. « poweroff » spegne e cancella la memoria.
 
   '';
 
@@ -35,7 +38,7 @@ in
   imports = [
     "${modulesPath}/installer/cd-dvd/iso-image.nix"
     "${modulesPath}/profiles/all-hardware.nix"
-    ./modules/hardware-access.nix
+    (import ./module.nix package)
   ];
 
   image.baseName = lib.mkForce "ital8-seed-tools-${package.version}-live";
@@ -74,31 +77,34 @@ in
   ];
   systemd.coredump.enable = false;
   systemd.targets = lib.genAttrs [ "sleep" "suspend" "hibernate" "hybrid-sleep" ] (_: { enable = false; });
-  # USB sticks are mounted only on request; UDisks refuses internal disks to a normal user.
-  services.udisks2.enable = true;
 
   # --- one normal user, no way to become root -------------------------------
   users = {
     mutableUsers = false;
     allowNoPasswordLogin = true;
-    users.${user} = { isNormalUser = true; extraGroups = [ "i8st-rng" "tss" ]; };
+    users.${user}.isNormalUser = true;
   };
   security.sudo.enable = false;
 
-  # --- the program, and a terminal behind it --------------------------------
-  services.cage = {
-    enable = true;
-    inherit user;
-    program = lib.getExe package;
-    extraArguments = [ "-s" ]; # Ctrl+Alt+F2 opens the terminal
-    environment = { WLR_RENDERER = "pixman"; XKB_DEFAULT_LAYOUT = keyboard; };
-  };
-  systemd.services.cage-tty1.serviceConfig.Restart = "always";
+  # --- the program first, then a terminal -----------------------------------
+  # USB sticks are mounted only on request; UDisks refuses internal disks to a normal user.
+  programs.ital8-seed-tools = { enable = true; users = [ user ]; };
   services.getty = { autologinUser = user; helpLine = ""; };
-  users.motd = guide;
+  users.motdFile = guide;
+  hardware.graphics.enable = true;
+  security.polkit.enable = true;
 
   environment = {
-    systemPackages = [ package pkgs._7zz pkgs.openssl python wallet ];
+    systemPackages = [ pkgs._7zz pkgs.openssl python (alone "i8st" package) (alone "wallet" pkgs.sparrow) ];
+    sessionVariables = { WLR_RENDERER = "pixman"; XKB_DEFAULT_LAYOUT = keyboard; };
+    # At the first login the program starts by itself; closing it leads to the terminal (D51).
+    loginShellInit = ''
+      if [ "$(tty)" = /dev/tty1 ] && [ -z "$I8ST_STARTED" ]; then
+        export I8ST_STARTED=1 I8ST_LOG="$XDG_RUNTIME_DIR/i8st.log"
+        if i8st 2> "$I8ST_LOG"; then clear; cat ${guide}
+        else clear; cat ${guide}; echo "  Il programma si è chiuso con un errore: vedi $I8ST_LOG"; fi
+      fi
+    '';
     etc."xdg/ital8-seed-tools/settings.toml".text = ''
       [stego]
       min_pixels = 0

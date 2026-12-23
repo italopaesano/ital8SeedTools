@@ -156,14 +156,14 @@
 - [x] **8.1** Il robot legge anche i testi disegnati
 - [x] **8.2** Scenari: a mano; tutto saltato; « Fallo tu »; ritorno ai dadi; controllo parziale, completo e sbagliato; prova di recupero nei tre modi; file qualsiasi; recupero con e senza ricetta; seed danneggiata; memoria insufficiente; « Interrompi », « Resta qui » e X; ambiente che cambia; tutti i temi; `i8st-gen`
 - [x] **8.3** Su disco solo i file scelti, come oggi
-- [ ] **8.4** `nix build .#checks.x86_64-linux.interface`; poi guardare le schermate e correggere i difetti, al massimo tre giri
+- [x] **8.4** `nix build .#checks.x86_64-linux.interface`; poi guardare le schermate e correggere i difetti, al massimo tre giri
 
 **Fatto quando** tutti gli scenari passano nella sandbox e le schermate reggono il confronto con il bozzetto.
 
 ### Passo 9 — Un attrezzo per una ISO live (medio)
 
-- [ ] **9.1** File `.desktop` (`it.ital8.SeedTools`) e icona SVG, una tessera con cinque punti; convalida con `desktop-file-validate`
-- [ ] **9.2** `nixosModules.default`: `programs.ital8-seed-tools.enable` e `.users`; porta il programma, i permessi per TPM e generatore hardware, le chiavette
+- [x] **9.1** File `.desktop` (`it.ital8.SeedTools`) e icona SVG, una tessera con cinque punti; convalida con `desktop-file-validate`
+- [x] **9.2** `nixosModules.default`: `programs.ital8-seed-tools.enable` e `.users`; porta il programma, i permessi per TPM e generatore hardware, le chiavette
 - [ ] **9.3** `nix/live.nix` usa quel modulo; accesso automatico su tty1, programma all'avvio, poi terminale con la guida; il comando `i8st` lo riapre
 - [ ] **9.4** Prova `vm-live` adeguata: niente schermo intero, pulsante principale nel colore del tema, parole lette per posizione, uscita al terminale, spegnimento con `poweroff`
 - [ ] **9.5** `nix build .#checks.x86_64-linux.vm-live` verde

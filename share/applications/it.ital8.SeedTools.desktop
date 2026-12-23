@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Ital8SeedTools
+GenericName=BIP39 seed phrases
+GenericName[it]=Seed phrase BIP39
+Comment=Generate, protect and recover BIP39 seed phrases offline
+Comment[it]=Genera, protegge e recupera seed phrase BIP39, senza rete
+Exec=ital8-seed-tools
+Icon=it.ital8.SeedTools
+Terminal=false
+Categories=Utility;
+Keywords=bitcoin;seed;BIP39;backup;wallet;
+Keywords[it]=bitcoin;seed;BIP39;backup;wallet;cifratura;recupero;
+StartupWMClass=it.ital8.SeedTools

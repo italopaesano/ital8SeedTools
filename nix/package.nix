@@ -1,4 +1,4 @@
-{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
@@ -18,7 +18,7 @@ python3Packages.buildPythonApplication {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../SPEC.md ../src ../tests ../vectors ../docs ];
+    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../SPEC.md ../src ../tests ../vectors ../docs ../share ];
   };
 
   # The source commit and the hash of flake.lock end up in every file produced.
@@ -27,9 +27,15 @@ python3Packages.buildPythonApplication {
   '';
 
   build-system = [ python3Packages.hatchling ];
-  nativeBuildInputs = [ wrapGAppsHook4 gobject-introspection ];
+  nativeBuildInputs = [ wrapGAppsHook4 gobject-introspection desktop-file-utils ];
   buildInputs = [ gtk4 ];
   dependencies = with python3Packages; [ argon2-cffi cryptography mnemonic pillow py7zr pygobject3 pyzipper segno ];
+
+  # Entry in the menu of the desktop, with its icon.
+  postInstall = ''
+    cp -r share/. $out/share/
+    desktop-file-validate $out/share/applications/*.desktop
+  '';
 
   # One wrapper for Python and GTK together, instead of two nested ones.
   dontWrapGApps = true;

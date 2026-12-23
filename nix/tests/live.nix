@@ -1,5 +1,5 @@
 # The real image, started from a USB stick on a UEFI machine: whole cycle with mouse and
-# keyboard, reading the screen as a person would, down to turning the computer off.
+# keyboard, reading the screen as a person would, down to the terminal and the last command.
 { nixpkgs, pkgs, package, iso, memory ? 4096 }:
 
 let
@@ -127,7 +127,7 @@ pkgs.testers.runNixOSTest {
         time.sleep(0.5)
 
     def click(word, timeout=30):
-        """Click a word of the page, never of the header or of the status line."""
+        """Click a word of the page or of the bar, never of the header or of the line at the bottom."""
         end = time.monotonic() + timeout
         while True:
             for text, x, y in tokens():
@@ -137,21 +137,32 @@ pkgs.testers.runNixOSTest {
                 machine.screenshot("not-clickable")
                 raise TimeoutError(f"nothing to click called {word!r}: {[t[0] for t in tokens()]}")
 
+    BAR = 700  # the buttons are below this line
+    ACCENT = "#e2ad48"  # of the theme « Tavolo »
+
     def go_on(timeout=30):
-        """Press the main button of the page: its only large blue area."""
+        """Press the main button: the only large area of its colour in the bar."""
         end = time.monotonic() + timeout
         while True:
             with machine._managed_screenshot() as shot:
-                areas = run("magick", shot, "-alpha", "off", "-fuzz", "4%", "-fill", "black", "+opaque", "#1f5c8a", "-fill", "white",
-                            "-opaque", "#1f5c8a", "-define", "connected-components:verbose=true", "-connected-components", "8", "null:").decode()
+                areas = run("magick", shot, "-alpha", "off", "-crop", f"{WIDTH}x{HEIGHT - BAR}+0+{BAR}", "+repage", "-fuzz", "8%",
+                            "-fill", "black", "+opaque", ACCENT, "-fill", "white", "-opaque", ACCENT,
+                            "-define", "connected-components:verbose=true", "-connected-components", "8", "null:").decode()
             found = [[int(n) for n in m] for m in re.findall(r"(\d+)x(\d+)\+(\d+)\+(\d+) \S+ \d+ .*(?:white|255)", areas)]
-            if buttons := [b for b in found if b[0] > 60 and b[1] > 30]:
+            if buttons := [b for b in found if b[0] > 60 and b[1] > 25]:
                 width, height, x, y = max(buttons)
-                return click_at(x + width / 2, y + height / 2)
+                return click_at(x + width / 2, BAR + y + height / 2)
             if time.monotonic() > end:
                 machine.screenshot("no-button")
                 raise TimeoutError("the main button is missing or not active")
             time.sleep(0.5)
+
+    # The board of 960 x 540 is scaled to the space between the header and the bar.
+    TOP, SCALE = 51, 1.2185
+    LEFT = (WIDTH - 960 * SCALE) / 2
+
+    def on_board(x, y):
+        return LEFT + x * SCALE, TOP + y * SCALE
 
     def write(text, *keys):
         machine.send_chars(text, delay=0.03)
@@ -162,16 +173,19 @@ pkgs.testers.runNixOSTest {
     WORDS = json.loads(run("${python}/bin/python3", "-c", "import json; from ital8_seed_tools import extract; print(json.dumps(extract.wordlist()))"))
 
     def read_words(count):
-        """The numbered words: each number is followed, on the same line, by its word."""
-        found = {}
-        for text, x, y in (seen := tokens()):
-            if match := re.fullmatch(r"(\d{1,2})[.,:]?", text):
-                right = [t for t in seen if abs(t[2] - y) < 12 and 0 < t[1] - x < 130 and re.fullmatch(r"[a-z]{3,8}", t[0])]
-                if right:
-                    word = min(right, key=lambda t: t[1])[0]
-                    found.setdefault(int(match[1]), difflib.get_close_matches(word, WORDS, 1, 0.6)[0])
-        assert sorted(found) == list(range(1, count + 1)), (found, seen)
-        return [found[number] for number in sorted(found)]
+        """The words by position, column after column: single digits cannot be read reliably."""
+        columns = {8: 2, 12: 3}[count]
+        left, top = on_board(48, 150)
+        width, bottom = 864 * SCALE / columns, on_board(0, 500)[1]
+        found = []
+        for text, x, y in tokens():
+            if re.fullmatch(r"[a-z]{3,8}", text) and top < y < bottom and x > left:
+                close = difflib.get_close_matches(text, WORDS, 1, 0.6)
+                if close and not any(abs(x - a) < 40 and abs(y - b) < 20 for a, b, _ in found):  # read twice
+                    found.append((x, y, close[0]))
+        found.sort(key=lambda word: (int((word[0] - left) / width), word[1]))
+        assert len(found) == count, found
+        return [word for _, _, word in found]
 
     def scan_seedqr():
         with machine._managed_screenshot() as shot:
@@ -184,7 +198,7 @@ pkgs.testers.runNixOSTest {
     # --- the machine -------------------------------------------------------------
 
     machine.start()
-    machine.wait_for_unit("cage-tty1.service")
+    machine.wait_for_unit("multi-user.target")
     if machine.execute("test -e /dev/tpmrm0")[0] != 0:
         # On a busy computer the simulated chip can be slower than its driver tolerates.
         print("NOTE: the simulated TPM did not answer in time, connecting it again")
@@ -208,60 +222,66 @@ pkgs.testers.runNixOSTest {
 
     with subtest("every check passes"):
         see("tutti i controlli superati")
-        machine.screenshot("01-controlli")
-        go_on()
+        machine.screenshot("01-inizio")
 
-    with subtest("a new seed, with full assurance"):
-        see("Cosa vuoi fare")
+    with subtest("a new seed, with enough real dice"):
         click("Genera")
-        see("Quante parole")
-        write("", "tab", "ret")
-        see("Scrivi una frase")
-        write("uno due tre quattro", "ret")
-        see("Clicca le caselle")
+        see("Come nasce la tua chiave")
+        machine.screenshot("02-perche")
+        go_on()
+        see("Batti i tasti a caso")
+        write("gatto verde slkdj wqoei zmxnc", "ret", "tab")
+        machine.screenshot("03-tasti")
+        go_on()
+        see("Tocca le caselle")
         for index in range(13):
-            click_at(470 + index * 7 % 5 * 85, 250 + index * 3 % 5 * 85)
-        machine.screenshot("02-griglia")
-        write("", "ret")
+            click_at(*on_board(82 + index * 7 % 5 * 51.5, 134 + index * 3 % 5 * 51.5))
+        machine.screenshot("04-caselle")
+        go_on()
         see("Lancia i dadi")
-        write("", "ret")
-        see("Lanci di dado")
         write("123456" * 8 + "12")
-        see("Livello di garanzia: completo")
-        machine.screenshot("03-garanzia")
-        write("", "ret")
-        see("Le parole della seed")
+        machine.screenshot("05-dadi")
+        go_on()
+        see("Bastano i tuoi dadi")
+        see("Tasti: tu · Caselle: tu · Dadi: tu")
+        click("Scopri")
+        see("Si ricoprono da sole")
+        machine.screenshot("06-parole")
+        shown = read_words(12)
         click("SeedQR")
         digits = scan_seedqr()
         assert re.fullmatch(r"\d{48}", digits), digits
-        machine.screenshot("04-seedqr")
         seed = json.loads(run("${python}/bin/python3", "${verify}", "-", "-", digits))
-        go_on()
-        page = " ".join(see("Controllo della trascrizione"))
-        asked = list(dict.fromkeys(int(n) for n in re.findall(r"Parola (\d+)", page)))
-        assert len(asked) == 3, page
-        for number in asked:
-            write(seed["words"][number - 1], "tab")
-        write("", "ret")
+        assert shown == seed["words"], (shown, seed["words"])
+        see(seed["fingerprint"])
+        click("Copri")
+        click("Controlla")
+        click("Tutte")
+        see("Controllo della trascrizione")
+        for word in shown:
+            write(word, "ret")
+        see("La trascrizione è giusta")
 
     with subtest("three layers, tested and saved on two sticks"):
         plug("backup")
         plug("recipe")
-        see("Vuoi proteggere subito")
-        write("", "ret")
-        see("Scegli gli strati")
-        write("", "tab", "spc", "tab", "spc", "tab", "tab", "ret")
-        see("La password dello strato interno")
-        click("Mostra")
+        go_on()
+        see("Scegli le protezioni")
+        write("", "tab", "spc", "tab", "spc")
+        machine.screenshot("07-protezioni")
+        go_on()
+        see("La password del backup")
+        click("Scopri")
+        see("Si ricoprono da sole")
         password = read_words(8)
-        machine.screenshot("05-password")
+        machine.screenshot("08-password")
         go_on()
         see("Scegli l'immagine", timeout=180)
         see("RICETTA")
         assert "INTERNO" not in " ".join(t[0] for t in tokens())
         click("BACKUP")
         click("copertura.png")
-        machine.screenshot("06-immagine")
+        machine.screenshot("09-immagine")
         go_on()
         see("Password dell'immagine")
         write("nascosta", "ret")
@@ -278,7 +298,7 @@ pkgs.testers.runNixOSTest {
         see("Dove salvo il backup", timeout=180)
         click("BACKUP")
         see("copertura.png")
-        machine.screenshot("07-salva")
+        machine.screenshot("10-salva")
         go_on()
         see("La ricetta")
         go_on()
@@ -286,11 +306,11 @@ pkgs.testers.runNixOSTest {
         click("RICETTA")
         time.sleep(1)
         go_on()
-        see("Livello di garanzia")
-        machine.screenshot("08-fatto")
+        see(f"Fingerprint della seed, da annotare {seed['fingerprint']}")
+        machine.screenshot("11-fatto")
 
     with subtest("recovery from the two sticks"):
-        click("operazione")
+        go_on()
         see("Cosa vuoi fare")
         click("Recupera")
         see("Scegli il backup")
@@ -308,23 +328,31 @@ pkgs.testers.runNixOSTest {
         see("Digita le 8 parole")
         write(" ".join(password), "ret")
         see("Il backup si è aperto", timeout=180)
+        click("Scopri")
         click("SeedQR")
         assert scan_seedqr() == digits
-        machine.screenshot("09-recuperata")
+        machine.screenshot("12-recuperata")
         go_on()
         see("Fatto")
 
-    with subtest("the terminal behind the program, with the offline wallet"):
+    with subtest("another terminal, with the offline wallet, while the program is open"):
         machine.send_key("ctrl-alt-f2")
-        see("terminale per il recupero manuale")
+        see("riapre il programma")
         write("wallet", "ret")
         see("Welcome to Sparrow", timeout=180)  # the guide in the terminal names it too
-        machine.screenshot("10-wallet")
+        machine.screenshot("13-wallet")
         machine.send_key("ctrl-alt-f1")
-
-    with subtest("turning off from the program"):
         see("Fatto")
-        go_on()
+
+    with subtest("leaving the program leads to the terminal, and back"):
+        click("Esci")
+        see("riapre il programma")
+        machine.screenshot("14-terminale")
+        write("i8st", "ret")
+        see("Cosa vuoi fare")
+        click("Esci")
+        see("riapre il programma")
+        write("poweroff", "ret")
         machine.wait_for_shutdown()
 
     with subtest("the files open on another computer, and the disks were not touched"):
