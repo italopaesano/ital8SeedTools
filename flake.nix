@@ -19,6 +19,7 @@
         default = package;
         # Bootable image, with its SHA-256 to note down (R-AMB-9).
         live = live.image;
+        bozzetto = import ./nix/sketch.nix { inherit pkgs package; };
       };
 
       devShells.${system}.default = import ./nix/shell.nix { inherit pkgs package; };
