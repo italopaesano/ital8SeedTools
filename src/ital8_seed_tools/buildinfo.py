@@ -4,7 +4,7 @@ import json
 from importlib.resources import files
 
 NAME = "ital8-seed-tools"
-VERSION = "0.9.0"
+VERSION = "0.0.1"
 FORMAT_VERSION = 1
 
 
