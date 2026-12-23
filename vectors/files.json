@@ -1,0 +1,52 @@
+{
+ "ENV-1": {
+  "payload": "000102030405060708090a0b0c0d0e0f",
+  "salt": "000102030405060708090a0b0c0d0e0f",
+  "created": "2026-12-19T00:00:00Z",
+  "program": {
+   "commit": "0000000000000000000000000000000000000000",
+   "name": "ital8-seed-tools",
+   "version": "0.0.0"
+  },
+  "kdf": "argon2id",
+  "params": {
+   "memory_kib": 8192,
+   "passes": 1,
+   "lanes": 1,
+   "version": 19
+  },
+  "header_length": 338,
+  "envelope": "49385354000001527b2263726561746564223a22323032362d31322d31395430303a30303a30305a222c22666f726d6174223a312c226b6466223a226172676f6e326964222c226b65795f656e636f64696e67223a226865782d6c6f776572222c22706172616d73223a7b226c616e6573223a312c226d656d6f72795f6b6962223a383139322c22706173736573223a312c2276657273696f6e223a31397d2c227061796c6f61645f6c656e677468223a31362c2270726f6772616d223a7b22636f6d6d6974223a2230303030303030303030303030303030303030303030303030303030303030303030303030303030222c226e616d65223a226974616c382d736565642d746f6f6c73222c2276657273696f6e223a22302e302e30227d2c2273616c74223a223030303130323033303430353036303730383039306130623063306430653066222c2274797065223a22777261702d63227d000102030405060708090a0b0c0d0e0f",
+  "sha256": "78c340e9dadc047a63a79a7d01059e40b26268e9b95c9fb7dd0c2d5c3400c15b"
+ },
+ "SEEDJSON-1": {
+  "words": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+  "json": "{\"created\":\"2026-12-19T00:00:00Z\",\"fingerprint\":\"0d9250da\",\"format\":1,\"program\":{\"commit\":\"0000000000000000000000000000000000000000\",\"name\":\"ital8-seed-tools\",\"version\":\"0.0.0\"},\"word_count\":24,\"wordlist\":\"bip39-english\",\"words\":[\"legal\",\"winner\",\"thank\",\"year\",\"wave\",\"sausage\",\"worth\",\"useful\",\"legal\",\"winner\",\"thank\",\"year\",\"wave\",\"sausage\",\"worth\",\"useful\",\"legal\",\"winner\",\"thank\",\"year\",\"wave\",\"sausage\",\"worth\",\"title\"]}",
+  "sha256": "28e868f9af01136a7a9a148e85b0b124d4ef6ba9a225941cf3e5e9d82da00eb4",
+  "fingerprint": "0d9250da"
+ },
+ "WRAP-1": {
+  "file": "wrap-1.7z",
+  "password": "abandon ability able about above absent absorb abstract",
+  "entry": "seed.json",
+  "sha256": "28e868f9af01136a7a9a148e85b0b124d4ef6ba9a225941cf3e5e9d82da00eb4"
+ },
+ "PACK-1": {
+  "file": "pack-1.7z",
+  "password": "perché così",
+  "entry": "prova.txt",
+  "sha256": "fe9c832b322e55911a3a4842c8596680ec03343c6b90fc5fe34130b248894ce2",
+  "nfkd_rejected": true
+ },
+ "PACK-2": {
+  "file": "pack-2.zip",
+  "password": "perché così",
+  "entry": "prova.txt",
+  "sha256": "fe9c832b322e55911a3a4842c8596680ec03343c6b90fc5fe34130b248894ce2",
+  "nfkd_rejected": true
+ },
+ "RECIPE-1": {
+  "json": "{\"created\":\"2026-12-19T00:00:00Z\",\"layers\":[{\"file\":\"backup.7z\",\"sha256\":\"0708a35fa74e75380e54ba1e11ae9f4995f52176a7046bd1d8c2464b41723262\",\"type\":\"7z-outer\"},{\"file\":\"foto.png\",\"kdf\":\"argon2id\",\"method\":\"lsb-perm\",\"method_version\":1,\"params\":{\"lanes\":4,\"memory_kib\":65536,\"passes\":3,\"version\":19},\"sha256\":\"a5268586849472cc156290887241e745d9dcdc7bbbe8d1c0b97c3a0c622d3e3d\",\"type\":\"png-lsb-perm\"},{\"file\":\"busta.i8st\",\"kdf\":\"argon2id\",\"params\":{\"lanes\":1,\"memory_kib\":8192,\"passes\":1,\"version\":19},\"sha256\":\"4c503ca67761e5c4aaecfe996244c25d8c0b40902d1085c85b4468bd567548c6\",\"type\":\"envelope\"},{\"sha256\":\"b37c928614b2754acf2f7ad273e7b2e400b8445a656d2b57f777dafe8d113c3e\",\"type\":\"7z-inner\"},{\"type\":\"seed-json\"}],\"program\":{\"commit\":\"0000000000000000000000000000000000000000\",\"flake_lock_sha256\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"name\":\"ital8-seed-tools\",\"version\":\"0.0.0\"},\"recipe\":1}",
+  "sha256": "69cf5b7e68401f631d861d1d88b686fff5e14873c4d27bc3149473c522631da3"
+ }
+}

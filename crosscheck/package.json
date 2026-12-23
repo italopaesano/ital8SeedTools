@@ -1,0 +1,16 @@
+{
+  "name": "ital8-seed-tools-crosscheck",
+  "version": "1.0.0",
+  "description": "Implementation B of the ital8 seed tools format v1: written from the documents alone, to check them and to confirm the test vectors",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24.7"
+  },
+  "scripts": {
+    "vectors": "node vectors.mjs"
+  },
+  "dependencies": {
+    "@scure/bip39": "2.5.0"
+  }
+}

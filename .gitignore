@@ -5,3 +5,4 @@
 /result*
 __pycache__/
 /src/ital8_seed_tools/_build.json
+/crosscheck/node_modules/

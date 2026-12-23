@@ -1,0 +1,58 @@
+{
+ "salt": "000102030405060708090a0b0c0d0e0f",
+ "vectors": {
+  "KDF-A-FAST": {
+   "kdf": "argon2id",
+   "params": {
+    "memory_kib": 8192,
+    "passes": 1,
+    "lanes": 1,
+    "version": 19
+   },
+   "password": "abandon ability able about above absent absorb abstract",
+   "key": "81e41a3ee5a3dfd954cd94b2ca4f0b718fb54f3a4e4b00e075371493c3d8e161"
+  },
+  "KDF-A-DEF": {
+   "kdf": "argon2id",
+   "params": {
+    "memory_kib": 2097152,
+    "passes": 1,
+    "lanes": 4,
+    "version": 19
+   },
+   "password": "abandon ability able about above absent absorb abstract",
+   "key": "2b0e6c9b77d5e6a991c2a24eae85e7291535b108d91f0d7485b6e469023cb350"
+  },
+  "KDF-S-FAST": {
+   "kdf": "scrypt",
+   "params": {
+    "log2_n": 10,
+    "r": 8,
+    "p": 1
+   },
+   "password": "abandon ability able about above absent absorb abstract",
+   "key": "3a5c0e6dffabe4a4655ff1625a262d90a8c1f11b83453671259208d750cefe83"
+  },
+  "KDF-S-DEF": {
+   "kdf": "scrypt",
+   "params": {
+    "log2_n": 21,
+    "r": 8,
+    "p": 1
+   },
+   "password": "abandon ability able about above absent absorb abstract",
+   "key": "149085c5e7b2cc640d00afc6d147b9af59afb8d02d748403ddc1e3f48939bf81"
+  },
+  "KDF-A-NFKD": {
+   "kdf": "argon2id",
+   "params": {
+    "memory_kib": 8192,
+    "passes": 1,
+    "lanes": 1,
+    "version": 19
+   },
+   "password": "perché così",
+   "key": "1ed9669c16bd5a99e9c57818bc75b185765b06765b23c57147b0b3dc36bab552"
+  }
+ }
+}
