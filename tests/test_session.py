@@ -48,7 +48,7 @@ def test_played_by_hand(records):
     assert labels(records) == ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-tpm",
                                "F3-dadi", "F3-dadi-virtuali", "G3-tpm"]
     assert set(session.played.values()) == {"user"}
-    assert session.trust(24) == assurance.Trust("dice", 0)
+    assert session.trust(24) == assurance.Trust("dice", 0, "tpm")
     # The independent replay of the same records gives the same words.
     again = replay({"kind": "seed", "records": list(records)})
     assert again["words24"].split() == session.words(24) and again["words12"].split() == session.words(12)
@@ -65,7 +65,7 @@ def test_everything_skipped(records):
                                "F2-moto-saltato", "G2-tpm", "F3-dadi-saltato", "F3-dadi-virtuali-saltato", "G3-tpm"]
     assert [r["data"] == "" for r in records] == ["saltato" in label for label in labels(records)]
     assert set(session.played.values()) == {"skipped"}
-    assert session.trust(12) == assurance.Trust("two-generators", 50)
+    assert session.trust(12) == assurance.Trust("two-generators", 50, "tpm")
     assert len(session.words(24)) == 24
 
 

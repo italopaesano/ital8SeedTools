@@ -173,14 +173,14 @@
 
 ### Passo 10 — Documenti (medio)
 
-- [ ] **10.1** `SPEC.md` 1.4: requisiti dell'appendice C e decisioni D46–D57
-- [ ] **10.2** Manifesto, corollario C13: « **Prova di recupero** proposta subito dopo la creazione, completa o parziale, ed esercitazioni periodiche »
-- [ ] **10.3** `README.md` (uso, temi, modulo per una ISO), `docs/CHANGELOG.md` 0.0.2, `docs/ROADMAP.md`
-- [ ] **10.4** Via `sketch/`, `nix/sketch.nix` e gli script `dev/vecchio_*`
+- [x] **10.1** `SPEC.md` 1.4: requisiti dell'appendice C e decisioni D46–D57
+- [x] **10.2** Manifesto, corollario C13: « **Prova di recupero** proposta subito dopo la creazione, completa o parziale, ed esercitazioni periodiche »
+- [x] **10.3** `README.md` (uso, temi, modulo per una ISO), `docs/CHANGELOG.md` 0.0.2, `docs/ROADMAP.md`
+- [x] **10.4** Via `sketch/`, `nix/sketch.nix` e gli script `dev/vecchio_*`
 
 ### Passo 11 — Chiusura (medio)
 
-- [ ] **11.1** Versione 0.0.2 in `buildinfo.py`
+- [x] **11.1** Versione 0.0.2 in `buildinfo.py`
 - [ ] **11.2** Rilettura di sicurezza delle sole differenze da `main`: segreti nei messaggi, scritture su disco, uscite, appunti, tempi delle parole scoperte; più `dev/mutate.py` sui moduli nuovi
 - [ ] **11.3** `nix flake check` per intero, in sottofondo (circa 8 minuti)
 - [ ] **11.4** `nix build -o result .#live`, con il suo SHA-256

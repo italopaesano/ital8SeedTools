@@ -7,9 +7,8 @@ from gi.repository import Gdk, Gtk
 
 from ..messages import text
 from . import board
-from .themes import Theme
-from .themes import piece as piece_colours
-from .widgets import HORIZONTAL, VERTICAL, box, label, narrow, piece, sentence
+from .themes import Theme, piece
+from .widgets import HORIZONTAL, VERTICAL, bar_button, box, label, narrow, sentence
 
 PAGE_WIDTH = 880
 
@@ -36,7 +35,7 @@ class Page(Gtk.Box):
         return self.get_root().theme
 
     def action(self, value: str, run: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
-        result = piece(value, run, kind, note)
+        result = bar_button(value, run, kind, note)
         self.actions.append(result)
         return result
 
@@ -109,7 +108,7 @@ class BusyPage(FormPage):
         now = time.monotonic() * self.TILES_PER_SECOND % self.TILES
         for index in range(self.TILES):
             pressed = max(0.0, 1 - 2 * abs(now - index - 0.5))
-            board.tile(c, 2 + index * 38, 4, 30, 28, piece_colours(*self.theme.machine), self.theme, depth=7, radius=7, pressed=pressed)
+            board.tile(c, 2 + index * 38, 4, 30, 28, piece(*self.theme.machine), self.theme, depth=7, radius=7, pressed=pressed)
 
     def shown(self) -> None:
         """Nothing to press."""

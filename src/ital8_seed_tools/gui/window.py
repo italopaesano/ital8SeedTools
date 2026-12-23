@@ -13,7 +13,7 @@ from .flow import Path, Progress, Runner
 from .games import Match, WhyPage
 from .page import Page, modifiers
 from .themes import THEMES, css
-from .widgets import HORIZONTAL, VERTICAL, box, button, caption, clear, label, menu, piece
+from .widgets import HORIZONTAL, VERTICAL, bar_button, box, button, caption, clear, label, menu
 from .words import Note, WordsPage
 
 CHECK_SECONDS = 5
@@ -175,7 +175,7 @@ class Window(Gtk.ApplicationWindow):
         clear(self._bar)
         page = self._shown
         if page.leave:
-            self._bar.append(piece(text(f"gui.leave.{page.leave}"), self.close, "stop"))
+            self._bar.append(bar_button(text(f"gui.leave.{page.leave}"), self.close, "stop"))
         self._bar.append(Gtk.Box(hexpand=True))
         self._bar.append(page.actions)
         self.set_default_widget(page.default)
@@ -195,7 +195,7 @@ class Window(Gtk.ApplicationWindow):
         words.set_valign(Gtk.Align.CENTER)
         self._question = words
         self._bar.append(words)
-        buttons = [piece(name, lambda act=act: answer(act), kind) for name, act, kind in answers]
+        buttons = [bar_button(name, lambda act=act: answer(act), kind) for name, act, kind in answers]
         for item in buttons:
             self._bar.append(item)
         self.set_default_widget(None)

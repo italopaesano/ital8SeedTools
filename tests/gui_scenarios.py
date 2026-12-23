@@ -18,7 +18,7 @@ from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.errors import I8stError
 from ital8_seed_tools.generation import Generation, new_grid
-from ital8_seed_tools.gui import app, files, flows, games, home, page, protection, themes, window, words
+from ital8_seed_tools.gui import app, dice, files, flows, games, home, page, protection, themes, window, words
 
 from gi.repository import Gtk
 
@@ -161,6 +161,9 @@ def save_files(r: Robot, extension: str) -> None:
     r.shot("salva")
     r.click("Salva")
     confirm_if_asked(r, "La ricetta")
+    r.click("Interrompi")
+    assert "I file già salvati restano." in r.texts()
+    r.click("Resta qui")
     if r.exists("Scrivi anche"):
         r.click("Scrivi anche il fingerprint")
     r.shot("ricetta")
@@ -266,6 +269,24 @@ def skipped(r: Robot) -> None:
     assert len(seedfile.parse(opened.content).words) == 12
     r.click("Un'altra operazione")
     r.wait("Cosa vuoi fare?")
+
+
+def passing_by(r: Robot) -> None:
+    """Keys released and movements made on the way to the buttons do not count as playing."""
+    begin(r, "Genera una nuova seed")
+    r.wait("Come nasce la tua chiave")
+    r.hold("Return", 0.45)  # pressed here, released on the page of the keys
+    r.wait("Batti i tasti a caso")
+    r.click("Avanti")
+    r.wait("Tocca le caselle")
+    for x, y in ((100, 150), (200, 250), (500, 200)):
+        r.point_at(*r.on_board(x, y))
+    r.click("Avanti")
+    r.wait("Lancia i dadi")
+    r.click("Avanti")
+    r.wait("Le tue parole")
+    assert "Giochi saltati" in r.texts()
+    r.shot("saltati")
 
 
 def played_by_the_computer(r: Robot) -> None:
@@ -569,6 +590,7 @@ def secrets_cannot_be_copied(r: Robot) -> None:
     r.type("aban")
     r.press("ctrl+a", "ctrl+c", "End", "ctrl+v")
     r.press("shift+Insert")
+    time.sleep(1)  # a paste takes a moment to arrive
     assert r.fields() == ["aban"], r.fields()
 
 
@@ -624,7 +646,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         return result
 
     def virtual_dice():
-        result = games.DicePage(match)
+        result = dice.DicePage(match)
         result._choose(1)
         return result
 
@@ -633,10 +655,10 @@ def every_page_in_every_theme(r: Robot) -> None:
         "perche": lambda: games.WhyPage(match),
         "tasti": lambda: played(games.KeysPage, *[lambda p: p._drop("W", 1)] * 70),
         "caselle": lambda: played(games.GridPage, *[lambda p: p._touch(3)] * 6),
-        "dadi": lambda: games.DicePage(match),
+        "dadi": lambda: dice.DicePage(match),
         "dadi-virtuali": virtual_dice,
-        "dadi-vuoti": lambda: games.DicePage(games.Match()),
-        "dadi-password": lambda: games.DicePage(games.Match(), enough=35),
+        "dadi-vuoti": lambda: dice.DicePage(games.Match()),
+        "dadi-password": lambda: dice.DicePage(games.Match(), enough=35),
         "parole-12": lambda: seed(12),
         "parole-24": lambda: seed(24, "uncover"),
         "seedqr": lambda: seed(24, "uncover", "_turn_qr"),
@@ -725,7 +747,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, played_by_the_computer, protect_words, protect_and_recover_file, recover_seed, damaged_seed,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, protect_words, protect_and_recover_file, recover_seed, damaged_seed,
              too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied, words_cover_by_themselves,
              environment_changes, every_page_in_every_theme, theme_menu, *COMMANDS]
 

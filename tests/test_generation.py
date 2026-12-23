@@ -116,13 +116,18 @@ def test_enough_rolls_is_the_smallest_number_that_reaches_the_target():
         assert (rolls - 1) * math.log2(6) < bits <= rolls * math.log2(6)
 
 
-@pytest.mark.parametrize("sources, rolls, whom, missing", [
-    (["hwrng", "hwrng"], 100, "dice", 0),
-    (["kernel", "kernel"], 101, "dice", 0),
-    (["tpm", "tpm"], 99, "two-generators", 1),
-    (["kernel", "tpm"], 0, "two-generators", 100),
-    (["tpm", "kernel"], 0, "two-generators", 100),
-    (["kernel", "kernel"], 3, "computer", 97),
+@pytest.mark.parametrize("sources, rolls, whom, missing, second", [
+    (["hwrng", "hwrng"], 100, "dice", 0, "hwrng"),
+    (["kernel", "kernel"], 101, "dice", 0, ""),
+    (["tpm", "tpm"], 99, "two-generators", 1, "tpm"),
+    (["kernel", "tpm"], 0, "two-generators", 100, "tpm"),
+    (["hwrng", "kernel"], 0, "two-generators", 100, "hwrng"),
+    (["kernel", "kernel"], 3, "computer", 97, ""),
 ])
-def test_trust(sources, rolls, whom, missing):
-    assert assurance.assess(24, sources, rolls) == assurance.Trust(whom, missing)
+def test_trust(sources, rolls, whom, missing, second):
+    assert assurance.assess(24, sources, rolls) == assurance.Trust(whom, missing, second)
+
+
+def test_the_second_generator_is_named():
+    assert "(TPM)" in assurance.assess(12, ["tpm", "tpm"], 0).explain()[1]  # R-G-3
+    assert "50 lanci" in assurance.assess(12, ["kernel", "kernel"], 0).explain()[1]

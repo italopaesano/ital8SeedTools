@@ -138,24 +138,27 @@ pkgs.testers.runNixOSTest {
                 raise TimeoutError(f"nothing to click called {word!r}: {[t[0] for t in tokens()]}")
 
     BAR = 700  # the buttons are below this line
-    ACCENT = "#e2ad48"  # of the theme « Tavolo »
+    MAIN, STOP = "#e2ad48", "#c8614f"  # colours of the theme « Tavolo »
 
-    def go_on(timeout=30):
-        """Press the main button: the only large area of its colour in the bar."""
+    def press(colour, timeout=30):
+        """Press the only large area of this colour in the bar: its text is hard to read."""
         end = time.monotonic() + timeout
         while True:
             with machine._managed_screenshot() as shot:
                 areas = run("magick", shot, "-alpha", "off", "-crop", f"{WIDTH}x{HEIGHT - BAR}+0+{BAR}", "+repage", "-fuzz", "8%",
-                            "-fill", "black", "+opaque", ACCENT, "-fill", "white", "-opaque", ACCENT,
+                            "-fill", "black", "+opaque", colour, "-fill", "white", "-opaque", colour,
                             "-define", "connected-components:verbose=true", "-connected-components", "8", "null:").decode()
             found = [[int(n) for n in m] for m in re.findall(r"(\d+)x(\d+)\+(\d+)\+(\d+) \S+ \d+ .*(?:white|255)", areas)]
-            if buttons := [b for b in found if b[0] > 60 and b[1] > 25]:
+            if buttons := [b for b in found if b[0] > 50 and b[1] > 25]:
                 width, height, x, y = max(buttons)
                 return click_at(x + width / 2, BAR + y + height / 2)
             if time.monotonic() > end:
                 machine.screenshot("no-button")
-                raise TimeoutError("the main button is missing or not active")
+                raise TimeoutError(f"no button of colour {colour}, or not active")
             time.sleep(0.5)
+
+    def go_on():
+        press(MAIN)
 
     # The board of 960 x 540 is scaled to the space between the header and the bar.
     TOP, SCALE = 51, 1.2185
@@ -345,12 +348,12 @@ pkgs.testers.runNixOSTest {
         see("Fatto")
 
     with subtest("leaving the program leads to the terminal, and back"):
-        click("Esci")
+        press(STOP)
         see("riapre il programma")
         machine.screenshot("14-terminale")
         write("i8st", "ret")
         see("Cosa vuoi fare")
-        click("Esci")
+        press(STOP)
         see("riapre il programma")
         write("poweroff", "ret")
         machine.wait_for_shutdown()

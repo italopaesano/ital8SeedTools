@@ -187,9 +187,12 @@ class Robot:
             return self._centre(next(w for w in descendants(self.main) if isinstance(w, Gtk.Button) and w.has_css_class("close")))
         self.click_at(*on_screen(place))
 
-    def click_at(self, x: int, y: int) -> None:
+    def point_at(self, x: int, y: int) -> None:
         tool("mousemove", x, y)
         time.sleep(0.03)
+
+    def click_at(self, x: int, y: int) -> None:
+        self.point_at(x, y)
         tool("click", 1)
         time.sleep(0.08)
 
@@ -211,6 +214,12 @@ class Robot:
     def press(self, *keys: str) -> None:
         tool("key", "--delay", 40, *keys)
         time.sleep(0.1)
+
+    def hold(self, key: str, seconds: float) -> None:
+        """Keep a key down: a button is activated a quarter of a second after the key."""
+        tool("keydown", key)
+        time.sleep(seconds)
+        tool("keyup", key)
 
     def fields(self) -> list[str]:
         return on_screen(lambda: [w.get_text() for w in descendants(self._page()) if isinstance(w, Gtk.Text)])

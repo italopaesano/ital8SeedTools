@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.3 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.4 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -51,7 +51,7 @@ Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare for
 Tre livelli, tutti sullo stesso nucleo.
 
 - **Libreria `ital8_seed_tools`**, senza dipendenze da GTK. Contiene tutta la logica crittografica e di formato. Ogni modulo del nucleo resta sotto le 200 righe (C1).
-- **Interfaccia GTK4**, comando `ital8-seed-tools`: l'ingresso principale. Chiama la libreria direttamente, non i comandi.
+- **Interfaccia GTK4**, comando `ital8-seed-tools`: l'ingresso principale, anche dal menu delle applicazioni. Chiama la libreria direttamente, non i comandi.
 - **Comandi da terminale** `i8st-*`: involucri sottili sulla libreria, per usi componibili (C16).
 
 ### 3.1 Moduli della libreria
@@ -94,6 +94,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 - **R-DEP-1.** Python 3.11 o successivo (`tomllib`, `hashlib`, `hmac`, `secrets`, `os.getrandom` sono nella libreria standard).
 - **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21; ChaCha20; curva secp256k1 per il fingerprint, D35), `Pillow` (PNG), `segno` (SeedQR), `pyzipper` (zip cifrato, D31).
 - **R-DEP-3.** `hashlib.scrypt` non si usa: non accetta un limite di memoria di 2^31 byte o più, quindi non calcola i parametri predefiniti (verificato il 19/12/2026).
+- **R-DEP-5.** I caratteri dei temi, Rubik e Libre Baskerville (licenza OFL), stanno in una cartella di sola lettura che solo il programma guarda; se manca, si usano quelli del sistema.
 - **R-DEP-4.** Nessun programma esterno viene avviato durante il funzionamento normale: nessuna password passa mai a un altro processo (C6).
 
 ## 4. Ambiente di esecuzione
@@ -106,7 +107,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
   3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live);
   4. generatore registrato in `/dev/hwrng` (`/sys/class/misc/hw_random/rng_current` diverso da `none`);
   5. presenza e accessibilità di `/dev/tpmrm0`.
-- **R-AMB-2.** Ogni controllo fallito produce un avviso con conferma esplicita (D6). Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. Il riepilogo dei controlli resta visibile in tutta la sessione.
+- **R-AMB-2.** Se qualche controllo fallisce, il programma lo dice alla prima azione e chiede una sola conferma (D6): dentro la finestra nell'interfaccia, sul terminale nei comandi. Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. L'esito resta visibile in fondo alla finestra per tutta la sessione e si aggiorna da solo.
 
 ### 4.2 Regole su disco, memoria e segreti
 
@@ -116,13 +117,14 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 ### 4.3 Accesso ai generatori hardware (D5)
 
-- **R-AMB-6.** Il programma gira come utente normale, mai come root. `/dev/hwrng` è leggibile dal gruppo `i8st-rng` tramite regola udev; `/dev/tpmrm0` dal gruppo `tss`. Sul sistema live l'utente appartiene a entrambi; su un sistema installato è l'amministratore a decidere.
+- **R-AMB-6.** Il programma gira come utente normale, mai come root. `/dev/hwrng` è leggibile dal gruppo `i8st-rng` tramite regola udev; `/dev/tpmrm0` dal gruppo `tss`. Sul sistema live l'utente appartiene a entrambi; su un altro sistema NixOS ci pensa il modulo del progetto, per gli utenti che gli si indicano (R-AMB-10); altrove decide l'amministratore.
 
 ### 4.4 Immagine live NixOS
 
-- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma; tastiera italiana; firmware delle sole schede video; driver Wi-Fi e Bluetooth bloccati; un terminale (Ctrl+Alt+F2) con gli strumenti della procedura manuale e un wallet offline (D44). Servono 3 GB di memoria con i parametri predefiniti (misurato il 23/12/2026); con meno, il programma lo dichiara e propone parametri più leggeri.
+- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); alla chiusura, un terminale con la guida, da cui il comando `i8st` riapre il programma (D51); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma; tastiera italiana; firmware delle sole schede video; driver Wi-Fi e Bluetooth bloccati; gli strumenti della procedura manuale e un wallet offline (D44), anche da un secondo terminale (Ctrl+Alt+F2) mentre il programma è aperto. Servono 3 GB di memoria con i parametri predefiniti (misurato il 23/12/2026); con meno, il programma lo dichiara e propone parametri più leggeri.
 - **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta live protetta da scrittura, nessuna periferica oltre a questa e alle chiavette di destinazione di backup e ricetta.
 - **R-AMB-9.** L'hash SHA-256 dell'immagine si annota quando la si costruisce e si confronta prima di ogni uso.
+- **R-AMB-10.** Il programma deve poter essere uno degli attrezzi di un altro sistema live (D57): il modulo NixOS `programs.ital8-seed-tools` porta programma, permessi e montaggio delle chiavette, e il pacchetto contiene voce di menu e icona. Con un desktop, uscendo si torna lì.
 
 ## 5. Impostazioni
 
@@ -133,6 +135,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 | Chiave | Tipo | Predefinito | Effetto |
 | --- | --- | --- | --- |
+| `gui.theme` | `tavolo`, `tavolo-chiaro`, `scacchi`, `scacchi-chiaro` | `tavolo` | Tema all'apertura dell'interfaccia (R-GUI-7) |
 | `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine di copertura, in aggiunta al limite dell'1 % del formato (D24) |
 
 - **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
@@ -259,11 +262,11 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per la password interna. I da
 
 ### 6.7 Presentazione e controllo
 
-- **R-EST-1.** Il pulsante «Mostra» fa scegliere tra le parole numerate in caratteri grandi e un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. La visualizzazione si nasconde da sola dopo 120 secondi, o subito con un pulsante, e si può richiamare finché la sessione è aperta (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
-- **R-EST-2.** Dopo la conferma «ho trascritto», il programma chiede 3 parole in posizioni scelte con byte del kernel.
-- **R-EST-3.** Un errore riporta alla schermata delle parole; il controllo non si salta.
-- **R-EST-4.** A fine sessione si sovrascrivono i `bytearray` dei segreti e compare l'invito a spegnere.
-- **R-EST-5.** A fine sessione compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato senza passphrase (D3, D35).
+- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Si ricoprono da sole dopo 120 secondi, o subito con un pulsante, e si possono rivedere finché la sessione è aperta (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
+- **R-EST-2.** Il controllo della trascrizione è facoltativo (D50): tre parole in posizioni scelte con byte del kernel, oppure tutte. L'esito dice quali parole non coincidono.
+- **R-EST-3.** Dal controllo si torna sempre alle parole, che si possono rivedere e ricontrollare quante volte si vuole.
+- **R-EST-4.** Quando si esce o si finisce si sovrascrivono i `bytearray` dei segreti. La pagina finale ricorda che solo lo spegnimento cancella tutta la memoria; il programma non spegne il computer (D51).
+- **R-EST-5.** Insieme alle parole, e nella pagina finale, compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato senza passphrase (D3, D35).
 
 ## 7. Strati di protezione
 
@@ -276,7 +279,7 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 - **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate; i valori usati finiscono sempre nell'intestazione (C12) e restano entro i limiti della Format Specification §4 (D42).
 - **R-WRAP-2.** La chiave (32 byte) diventa la password del 7z come 64 caratteri esadecimali minuscoli.
 - **R-WRAP-3.** Il 7z si scrive con `py7zr` in memoria: AES-256, intestazione cifrata, una sola voce, compressione LZMA2.
-- **R-WRAP-4.** Prima di consegnare il risultato, il comando lo decifra e confronta il contenuto con l'originale (C13).
+- **R-WRAP-4.** Prima di consegnare il risultato, il programma lo decifra e confronta il contenuto con l'originale (C13). Lo stesso vale per l'immagine e per il contenitore, nell'interfaccia e nei comandi.
 
 #### 7.1.1 Password dello strato interno
 
@@ -314,7 +317,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 ### 7.5 Prova di recupero immediata (C13)
 
-- **R-PROVA-1.** Dopo aver costruito la catena in memoria e prima di scrivere i file, il programma chiede di ridigitare tutte le password dalla trascrizione, toglie gli strati e confronta il risultato con l'originale. Questo verifica insieme il formato e la trascrizione.
+- **R-PROVA-1.** Dopo aver costruito la catena in memoria e prima di scrivere i file, il programma propone di ridigitare le password dalla trascrizione, in tre modi (D50): completa, quella consigliata, cioè tutte le password, con cui toglie gli strati e confronta il risultato con l'originale; solo le 8 parole, confrontate con quelle generate; nessuna. Saltare la prova lascia incerta solo la trascrizione, non il formato: ogni strato, appena costruito, viene comunque riaperto e confrontato (R-WRAP-4).
 - **R-PROVA-2.** Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
 
 ## 8. Comandi da terminale
@@ -343,7 +346,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 | Comando | Ingresso | Uscita | Opzioni principali |
 | --- | --- | --- | --- |
-| `i8st-gen` | Interfaccia GTK per le fasi | `seed.json` (solo verso un altro comando) | `--parole 12/24` |
+| `i8st-gen` | Interfaccia GTK per i giochi | `seed.json` (solo verso un altro comando), senza mostrare le parole | `--parole 12/24`; se manca, si sceglie alla fine |
 | `i8st-show` | `seed.json` | Parole o SeedQR sul terminale | `--qr` |
 | `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, `--parametro NOME=VALORE` per la KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta`, `--fingerprint` e `--luogo` per i campi facoltativi della ricetta |
 | `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
@@ -356,23 +359,25 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 ## 9. Interfaccia GTK4
 
-Si specificano stati, dati raccolti ed errori, non la grafica: l'aspetto si decide durante l'implementazione.
+Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiuta a capire.
 
-- **R-GUI-1.** Una sola finestra a schermo intero. All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file esistente», «Recupera».
-- **R-GUI-2.** Si avanza solo in avanti, salvo il ritorno di R-EST-3 e l'annullamento, che cancella i segreti della sessione.
-- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla.
+- **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup».
+- **R-GUI-2.** Si avanza solo in avanti, salvo il ritorno ai dadi (R-F3-3) e dal controllo alle parole (R-EST-3). Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti. Uscire cancella i segreti e chiude il programma (D34, D51).
+- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare.
 
 | Percorso | Schermate, in ordine |
 | --- | --- |
-| Genera | Avvio (controlli, sorgente G2/G3, 12/24) → F1 → F2 → F3 → Riepilogo crediti → Parole (Mostra) → Controllo trascrizione → Protezione (facoltativa) → Fine |
+| Genera | Avvio → Come nasce la chiave (R-GUI-8) → Tasti → Caselle → Dadi → Parole, con 12 o 24, SeedQR, controllo e ritorno ai dadi → Protezione (facoltativa) → Fine |
 | Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Protezione → Fine |
-| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole (Mostra), oppure salvataggio del file (R-GUI-5) → Fine |
+| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole, oppure salvataggio del file (R-GUI-5) → Fine |
 
-Sotto-schermate di Protezione: password interna generata (mostra e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → prova di recupero immediata (7.5) → destinazione del backup → destinazione della ricetta. Ogni strato si può saltare. I file si scrivono solo dopo la prova, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta degli strati, senza perdere la sessione.
+Sotto-schermate di Protezione: scelta degli strati → password interna generata (scopri e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → prova di recupero, se voluta (7.5) → destinazione del backup → destinazione della ricetta. Ogni strato si può saltare. I file si scrivono solo dopo quel passaggio, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta degli strati, senza perdere la sessione.
 
-- **R-GUI-4.** La schermata Fine mostra fingerprint e livello di garanzia, sovrascrive i segreti e invita a spegnere.
+- **R-GUI-4.** La pagina Fine mostra fingerprint e file scritti, ricorda di spegnere il computer (R-EST-4) e offre «Esci» o un'altra operazione.
 - **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
 - **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
+- **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). I giochi si muovono; le pagine delle parole, della protezione e del recupero stanno ferme.
+- **R-GUI-8.** Prima dei giochi, e durante i giochi dietro «Perché?», una pagina spiega in poche righe scopo e logica (D56): il generatore del computer dà già la massima forza; può però essere difettoso senza che nessuno se ne accorga; i giochi coprono quel rischio e non possono indebolire la chiave; sono facoltativi, e abbastanza dadi veri bastano da soli.
 
 ## 10. Ricetta
 
@@ -389,7 +394,7 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-VER-1.** Versioni semantiche per il programma; un numero intero separato per ogni struttura del formato.
 - **R-VER-2.** Ogni busta, `seed.json` e ricetta registrano versione e commit del programma. Se i sorgenti avevano modifiche non registrate, il commit è seguito da `-dirty`; fuori dal flake vale `unknown`.
 - **R-VER-3.** Ogni nuova versione legge tutti i formati precedenti.
-- **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
+- **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze, modulo per altri sistemi NixOS (R-AMB-10) e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
 - **R-VER-5.** Un pacchetto Python per altre distribuzioni è facoltativo.
 - **R-VER-6.** Orizzonte di 10 anni (C17): `i8st-check --eta` segnala gli strati da ricifrare.
 
@@ -402,7 +407,9 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Nessun segreto su riga di comando, ambiente o file | R-CLI-2, R-DEP-4 |
 | Nessuna scrittura su disco oltre ai file d'uscita scelti | R-AMB-3 |
 | Nessun segreto negli appunti o su un terminale non voluto | R-GUI-3, R-CLI-3, R-EST-1 |
-| Segreti sovrascritti e spegnimento finale | R-AMB-5, R-AMB-5a, R-EST-4 |
+| Segreti sovrascritti, e invito a spegnere | R-AMB-5, R-AMB-5a, R-EST-4 |
+| Una seed già vista non può cambiare | R-F3-3 |
+| La stima incoraggia, non garantisce | R-STIMA-1 |
 | Nessun generatore non crittografico | R-G-1, R-F2-1, R-F3-1 |
 | Nessun percorso per sostituire le fonti nel programma di produzione | R-TEST-5 |
 
@@ -427,7 +434,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Gruppo di requisiti | Principi | Test |
 | --- | --- | --- |
 | Generazione (R-GEN, R-F1–F3, R-G, R-TPM, R-ACC, R-EST) | Principio fondamentale, P1–P3, C3, C4 | R-TEST-1–5, 11, 12 |
-| Crediti e livelli (R-CON) | C3, non misurabilità | Revisione; R-TEST-9 |
+| Fiducia e stima (R-CON, R-STIMA) | C3, non misurabilità | Revisione; R-TEST-9 |
 | Strato interno e password (R-WRAP, R-PWD) | C9, C12, C13, C14 | R-TEST-7, 8, 9 |
 | Steganografia e contenitore (R-STEGO, R-PACK) | C10 | R-TEST-9, 10 |
 | Recupero e ricetta (R-REC, R-PROVA, R-RIC) | C11, C13, C18 | R-TEST-6, 9, 10 |
@@ -441,9 +448,9 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D1 Steganografia | PNG, metodo proprio sui pixel | Decisa |
 | D2 Destinatario della procedura | Tecnico che non conosce il progetto | Decisa |
 | D3 Fingerprint | Sì; per il calcolo vedi D35 | Decisa |
-| D4 Griglia di F2 | 5 × 5, almeno 12 clic | Decisa |
+| D4 Griglia di F2 | 5 × 5; il minimo di 12 clic è caduto con D53 | Decisa |
 | D5 Accesso ai generatori hardware | Gruppi `i8st-rng` e `tss`, mai root | Decisa |
-| D6 Controlli d'ambiente falliti | Sempre avviso con conferma | Decisa |
+| D6 Controlli d'ambiente falliti | Avviso con una sola conferma, alla prima azione (R-AMB-2) | Decisa |
 | D7 Scomparsa della visualizzazione | 120 secondi, o subito con un pulsante | Decisa |
 | D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
 | D9 Lingua della specifica del formato | Inglese | Decisa |
@@ -471,18 +478,33 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D31 Zip cifrato | `pyzipper`, solo AES-256; disponibile in nixpkgs | Decisa |
 | D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
 | D33 Testi per l'utente | In italiano, raccolti nel modulo `messages` | Decisa |
-| D34 Annullamento nell'interfaccia | Definitivo: cancella i segreti della sessione (R-GUI-2) | Decisa |
+| D34 Uscita a metà percorso | Definitiva: cancella i segreti della sessione e chiude il programma (R-GUI-2) | Decisa |
 | D35 Calcolo del fingerprint | Con `cryptography` e la libreria standard, senza `embit`, che non è in nixpkgs (verificato il 23/12/2026) | Decisa |
 | D36 Password interna nei comandi | Generata, mostrata solo sul terminale di controllo e ridigitata (R-PWD-4) | Decisa |
 | D37 Comandi in catena | Tutto l'ingresso si legge prima di chiedere qualcosa (R-CLI-8) | Decisa |
 | D38 File qualsiasi | Il recupero si ferma dopo lo strato interno; tipo `file` nella ricetta; schermata di salvataggio (R-REC-5, R-GUI-5) | Decisa |
 | D39 Versione principale dei documenti | Il repository; i documenti online non si aggiornano più | Decisa |
-| D40 Ambiente grafico dell'immagine live | `cage`: una sola finestra a schermo intero, senza desktop | Decisa |
-| D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `errors`, `archive`, `png`, `outfile`, `cli`, `gui` | Decisa, da rivedere |
+| D40 Ambiente grafico dell'immagine live | `cage`: la sola finestra del programma, senza desktop; dopo, il terminale (D51) | Decisa |
+| D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `errors`, `archive`, `png`, `outfile`, `estimate`, `cli`, `gui` | Decisa, da rivedere |
 | D42 Limiti ai parametri delle KDF | 4 GiB, 64 passate, 64 corsie, `p` 64: un'intestazione alterata non deve bloccare la macchina | Decisa, da rivedere |
 | D43 Scritture dei comandi | Nessuna seed in chiaro su file; nessun file esistente sovrascritto (R-CLI-3, R-CLI-9) | Decisa, da rivedere |
 | D44 Wallet offline del kit | Sparrow: mostra il fingerprint appena si inseriscono le parole, ed è più leggero di Electrum (1,3 GiB contro 2,3) | Decisa, da rivedere |
-| D45 Ordine dei salvataggi | Prova di recupero, poi backup, poi ricetta | Decisa, da rivedere |
+| D45 Ordine dei salvataggi | Prova di recupero, se voluta, poi backup, poi ricetta | Decisa, da rivedere |
+| D46 Finestra | Normale, non a schermo intero; uscita sempre visibile e X funzionante | Decisa |
+| D47 Primo gioco | Tasti battuti a caso, meglio di una frase; più a lungo, meglio è | Decisa |
+| D48 Stima dell'entropia | Mostrata durante i giochi, disegnata in modo diverso dai lanci di dado contati; non alza la garanzia (R-STIMA-1) | Decisa |
+| D49 Numero di parole | Si sceglie alla fine, e si può cambiare (R-GEN-1) | Decisa |
+| D50 Controllo delle parole e prova di recupero | Facoltativi: nessuno, parziale o completo; il programma rilegge comunque ciò che costruisce | Decisa |
+| D51 Fine del programma | Si esce e basta: al desktop o, se non c'è, al terminale. Nessun pulsante per spegnere | Decisa |
+| D52 Quantità di dadi | Quanti se ne vogliono: fino a 99 virtuali e 999 veri, anche insieme | Decisa |
+| D53 Giochi facoltativi | «Fallo tu» su ognuno, «Dammi subito le parole» all'inizio; è scritto che è meglio se gioca l'utente | Decisa |
+| D54 Giudizio finale | Di chi ci si fida, senza livelli e senza conferme (R-CON-1, R-CON-2) | Decisa |
+| D55 Stile | Gioco da tavolo, con i temi Tavolo e Scacchi, scuri e chiari; sobrie le pagine di parole, protezione e recupero | Decisa |
+| D56 Spiegazione | Breve, prima di cominciare e dietro «Perché?» (R-GUI-8) | Decisa |
+| D57 Uso in un'altra ISO | Voce di menu, icona e modulo NixOS (R-AMB-10) | Decisa |
+| D58 Etichette della generazione | `v2` per la seed, insieme ai dieci record; il formato dei file resta 1 e i backup già fatti si aprono | Decisa, da rivedere |
+| D59 Tema iniziale | Tavolo, scuro; non segue il sistema, perché non tutti i desktop comunicano la preferenza a GTK | Decisa, da rivedere |
+| D60 Movimenti del puntatore | Contano dal primo clic: prima il puntatore può solo passare di lì (R-F2-2) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -492,3 +514,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.1 (bozza) | 19/12/2026 | Le cinque scelte di dettaglio confermate e registrate come D30–D34; verificata la presenza di `pyzipper` in nixpkgs |
 | 1.2 (bozza) | 23/12/2026 | Decisioni D35–D43, nate dalle prove sulle librerie vere; chiariti la numerazione delle celle, i record della sola password, il campo `commit`, le periferiche di R-AMB-8; link interni al repository |
 | 1.3 (bozza) | 23/12/2026 | Allineate al programma: D44, D45, R-GUI-6, moduli aggiunti, opzioni dei comandi, memoria minima misurata; correzioni nate dalla seconda implementazione (normalizzazione delle password, record della sola password, seed che non supera i controlli) |
+| 1.4 (bozza) | 23/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D60), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |

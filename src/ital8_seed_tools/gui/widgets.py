@@ -25,8 +25,8 @@ def button(value: str, action: Callable[[], None], *classes: str) -> Gtk.Button:
     return result
 
 
-def piece(value: str, action: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
-    """A thick button for the bar, like a piece of the game; `kind` is main, quiet or stop."""
+def bar_button(value: str, action: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
+    """A thick button, like a piece of the game; `kind` is main, quiet or stop."""
     names = box(VERTICAL, Gtk.Label(label=value), spacing=0)
     if note:
         names.append(Gtk.Label(label=note, css_classes=["small"]))
@@ -36,7 +36,7 @@ def piece(value: str, action: Callable[[], None], kind: str = "quiet", note: str
 
 
 def rename(target: Gtk.Button, value: str) -> None:
-    """Changes the first line of a button made by `piece`."""
+    """Changes the first line of a button of the bar."""
     target.get_child().get_first_child().set_label(value)
 
 

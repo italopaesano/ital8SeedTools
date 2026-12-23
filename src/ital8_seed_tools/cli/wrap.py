@@ -37,9 +37,8 @@ def _parameters(kdf_name: str, given: list[str]) -> dict:
 def _new_password(terminal: Terminal, with_dice: bool) -> str:
     rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORDS]) if with_dice else []
     generated = password.generate(rolls)
-    trust = generated.trust
     terminal.say(text("cli.source", source=text(f"source.{generated.source}")))
-    terminal.say(f"{text(f'trust.{trust.whom}')} {text(f'trust.{trust.whom}-detail', count=trust.missing_rolls)}")
+    terminal.say(" ".join(generated.trust.explain()))
     expected = password.join(generated.words)
     for _ in range(ATTEMPTS):
         terminal.show_briefly(f"{text('cli.write-down')}\n\n{numbered(generated.words)}")

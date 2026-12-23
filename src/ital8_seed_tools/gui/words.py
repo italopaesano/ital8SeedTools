@@ -18,7 +18,7 @@ from . import board
 from .page import FormPage
 from .table import BoardPage
 from .themes import Theme
-from .widgets import HORIZONTAL, box, button, caption, clear, label, menu, piece, rename, switch, text_entry
+from .widgets import HORIZONTAL, bar_button, box, button, caption, clear, label, menu, rename, switch, text_entry
 
 SHOW_SECONDS = 120
 CHECKED_WORDS = 3
@@ -152,8 +152,7 @@ def trust_note(session: Generation, count: int) -> Note:
         text(f"gui.played.{game}-{player}") for game, player in games.items())
     enough = assurance.ENOUGH_ROLLS[count]
     rolls = text("gui.played.enough" if trust.whom == assurance.DICE else "gui.played.rolls", done=session.real_rolls, enough=enough)
-    return Note(text(f"trust.{trust.whom}"), text(f"trust.{trust.whom}-detail", count=trust.missing_rolls),
-                "good" if trust.whom == assurance.DICE else "accent", (who, rolls))
+    return Note(*trust.explain(), "good" if trust.whom == assurance.DICE else "accent", (who, rolls))
 
 
 class SeedPage(WordsPage):
@@ -171,7 +170,7 @@ class SeedPage(WordsPage):
         self._fingerprint = ""
         lengths = list(extract.WORD_COUNTS)
         self.actions.prepend(switch([text(f"gui.lanes.{n}") for n in lengths], lengths.index(count), lambda i: self._choose(lengths[i])))
-        self._back = piece(text("gui.words.dice"), lambda: self.finish("dice"))
+        self._back = bar_button(text("gui.words.dice"), lambda: self.finish("dice"))
         self.actions.prepend(self._back)
         self._check = menu(text("gui.words.check"), [
             (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),

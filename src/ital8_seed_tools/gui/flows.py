@@ -10,9 +10,10 @@ from ..chain import Builder, Container, Hiding, Inner
 from ..errors import CorruptError, I8stError, UsageError
 from ..messages import text
 from . import removable
+from .dice import DicePage
 from .files import OpenPage, SavePage, human_size
 from .flow import Background, Path, Progress
-from .games import DicePage, GridPage, KeysPage, Match, WhyPage
+from .games import GridPage, KeysPage, Match, WhyPage
 from .page import ChoicePage, ConfirmPage
 from .protection import (FULL, INNER, SHOW_AGAIN, SKIP, ContainerPage, FinishPage, LayerPasswordPage,
                          NewPasswordPage, OptionsPage, RecipePage, RecoveryTestPage)
@@ -98,7 +99,7 @@ def choose_words(session: generation.Generation, match: Match) -> Step:
 def length_page(session: generation.Generation) -> ChoicePage:
     """For `i8st-gen`, that passes the words to another command without showing them."""
     page = ChoicePage(text("gui.length.title"), text("gui.length.intro"), [
-        (str(count), text(f"gui.lanes.{count}"), f"{text(f'gui.length.{count}')} {text(f'trust.{session.trust(count).whom}')}")
+        (str(count), text(f"gui.lanes.{count}"), f"{text(f'gui.length.{count}')} {session.trust(count).explain()[0]}")
         for count in extract.WORD_COUNTS])
     page.step = "words"
     return page

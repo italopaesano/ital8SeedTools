@@ -9,6 +9,8 @@ here (R-STIMA-1).
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from .messages import text
+
 DICE, TWO_GENERATORS, COMPUTER = "dice", "two-generators", "computer"
 
 # Words -> real rolls, worth log2(6) bits each, that reach the target alone:
@@ -20,6 +22,12 @@ ENOUGH_ROLLS = {12: 50, 24: 100, 8: 35}
 class Trust:
     whom: str
     missing_rolls: int  # real rolls still needed to depend on the dice alone
+    second: str = ""  # the hardware generator that was read, if any (R-G-3)
+
+    def explain(self) -> tuple[str, str]:
+        """A statement, and the reason of it."""
+        source = text(f"source.short.{self.second}") if self.second else ""
+        return text(f"trust.{self.whom}"), text(f"trust.{self.whom}-detail", count=self.missing_rolls, source=source)
 
 
 def assess(word_count: int, hardware_sources: Iterable[str], real_rolls: int) -> Trust:
@@ -29,7 +37,5 @@ def assess(word_count: int, hardware_sources: Iterable[str], real_rolls: int) ->
     by the kernel, so it is not a real roll.
     """
     missing = max(ENOUGH_ROLLS[word_count] - real_rolls, 0)
-    if not missing:
-        return Trust(DICE, 0)
-    second = any(source != "kernel" for source in hardware_sources)
-    return Trust(TWO_GENERATORS if second else COMPUTER, missing)
+    second = next((source for source in hardware_sources if source != "kernel"), "")
+    return Trust(DICE if not missing else TWO_GENERATORS if second else COMPUTER, missing, second)

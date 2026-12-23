@@ -120,7 +120,7 @@ La numerazione prosegue quella della Parte I (C1–C8).
 - **C10. Ogni strato dichiara ruolo e credito**; gli strati a credito zero non si contano come sicurezza.
 - **C11. Recupero senza il programma**: strumenti standard, procedura scritta e vettori di prova.
 - **C12. Parametri sempre espliciti** nelle intestazioni, mai impliciti.
-- **C13. Prova di recupero** subito dopo la creazione ed esercitazioni periodiche.
+- **C13. Prova di recupero** proposta subito dopo la creazione, completa o parziale, ed esercitazioni periodiche.
 - **C14. Password solo da parole BIP39 inglesi**, generate con l’accumulatore e mai passate sulla riga di comando.
 - **C15. Ogni uscita porta la versione** del formato e del programma, con il commit del codice sorgente.
 - **C16. Strumenti piccoli e componibili**: la varianza è un ostacolo, non sicurezza.

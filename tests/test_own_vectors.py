@@ -47,11 +47,19 @@ def test_self_test(test):
     assert test()
 
 
-def test_self_test_notices_a_wrong_value(monkeypatch, tmp_path):
-    for file in own_vectors.VECTORS.iterdir():
-        (tmp_path / file.name).write_bytes(file.read_bytes())
-    data = json.loads((tmp_path / "stego.json").read_text("utf-8"))
-    data["ORDER-2"][-1] += 1
-    (tmp_path / "stego.json").write_text(json.dumps(data), "utf-8")
+@pytest.mark.parametrize("file, change, group", [
+    ("stego.json", lambda data: data["ORDER-2"].append(0), "steganography"),
+    ("files.json", lambda data: data["SEEDJSON-1"].update(sha256="00"), "file_formats"),
+    ("gen.json", lambda data: data["vectors"]["GEN-ACC-1"].update(words24="abandon"), "generation"),
+    ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"].update(words12="abandon"), "generation"),
+    ("gen.json", lambda data: data["vectors"]["GEN-PWD-2"].update(words="abandon"), "generation"),
+    ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"]["states"].append("00"), "generation"),
+])
+def test_self_test_notices_a_wrong_value(monkeypatch, tmp_path, file, change, group):
+    for source in own_vectors.VECTORS.iterdir():
+        (tmp_path / source.name).write_bytes(source.read_bytes())
+    data = json.loads((tmp_path / file).read_text("utf-8"))
+    change(data)
+    (tmp_path / file).write_text(json.dumps(data), "utf-8")
     monkeypatch.setattr(selftest, "folder", lambda: tmp_path)
-    assert not selftest.steganography() and selftest.generation()
+    assert not getattr(selftest, group)() and selftest.official()

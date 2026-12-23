@@ -81,16 +81,19 @@ png = "immagine"
 envelope = "strato interno"
 
 [source]
-kernel-first = "Kernel, fonte primaria"
 hwrng = "generatore hardware (/dev/hwrng)"
 tpm = "TPM letto direttamente (firmware chiuso, sullo stesso chip della CPU)"
 kernel = "kernel di riserva, che non aggiunge nulla alla prima lettura"
+
+[source.short]
+hwrng = "/dev/hwrng"
+tpm = "TPM"
 
 [trust]
 dice = "Bastano i tuoi dadi."
 dice-detail = "La chiave resterebbe forte anche con un generatore difettoso."
 two-generators = "Ti fidi di due generatori."
-two-generators-detail = "Quello del sistema e quello del chip: dovrebbero sbagliare tutti e due."
+two-generators-detail = "Quello del sistema e quello del chip ({source}): dovrebbero sbagliare tutti e due."
 computer = "Ti fidi del generatore del computer."
 computer-detail = "Per non dipenderne mancano {count} lanci di dado vero."
 
