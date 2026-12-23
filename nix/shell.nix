@@ -15,7 +15,10 @@ pkgs.mkShell {
     pkgs.xdotool
     pkgs.imagemagick
   ];
-  env.BIP39_VECTORS = package.BIP39_VECTORS;
+  env = {
+    inherit (package) BIP39_VECTORS;
+    I8ST_FONTS = package.fonts;
+  };
   shellHook = ''
     export PYTHONPATH="$PWD/src"
     export PYTHONDONTWRITEBYTECODE=1

@@ -384,7 +384,7 @@ file-text = "Qualsiasi file, con gli stessi strati."
 choose = "Scegli il file da proteggere"
 
 [gui.options]
-title = "Come proteggerla"
+title = "Scegli le protezioni"
 intro = "Solo la cifratura porta sicurezza. Le altre due scoraggiano e ingannano."
 inner = "Cifratura, con una password di 8 parole generata dal programma"
 hide = "Immagine: nasconde il backup in una foto o in un disegno PNG"

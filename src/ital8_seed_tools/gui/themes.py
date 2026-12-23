@@ -116,7 +116,7 @@ popover listview, popover row {{ background: transparent; color: inherit; }}
 
 .question {{ font-size: 17px; font-weight: 700; }}
 .environment {{ font-size: 12.5px; color: {theme.muted}; padding: 0 30px 9px 30px; }}
-.environment.failed {{ color: {theme.accent[0]}; }}
+.environment.failed {{ color: {theme.accent[0] if theme.dark else theme.stop[0]}; }}
 
 .board {{ background: {theme.board}; border-radius: 22px; box-shadow: 0 5px 0 {theme.edge}; margin: 8px 28px 14px 28px; padding: 26px 32px 22px 32px; }}
 .title {{ font-family: "{theme.title_font}", sans-serif; font-size: {size}px; font-weight: {weight}; }}
@@ -137,8 +137,10 @@ checkbutton check, checkbutton radio {{ min-width: 20px; min-height: 20px; margi
 checkbutton check:checked, checkbutton radio:checked {{ background: {theme.accent[0]}; color: {theme.ink}; border-color: {theme.accent[0]}; }}
 checkbutton:disabled {{ opacity: 0.45; }}
 dropdown > button {{ border: none; box-shadow: none; background: {theme.hollow}; color: inherit; border-radius: 9px; padding: 6px 12px; font-weight: 500; }}
-expander-widget > box > title, expander title {{ font-weight: 600; }}
+expander-widget title {{ font-weight: 600; margin-bottom: 8px; }}
+expander-widget title > expander {{ margin-right: 8px; }}
 .list {{ background: transparent; color: inherit; }}
+.list.card {{ background: {theme.hollow}; padding: 8px; }}
 .list row {{ border-radius: 8px; padding: 7px 12px; color: inherit; }}
 .list row:hover {{ background: {veil(0.05)}; }}
 .list row:selected {{ background: {theme.accent[0]}; color: {theme.ink}; }}

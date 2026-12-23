@@ -70,7 +70,7 @@ class Window(Gtk.ApplicationWindow):
         self._recall = button(text("gui.words.recall"), self._show_words_again, "round")
         looks = menu(text("gui.theme.title"), [(text(f"gui.theme.{name}"), lambda name=name: self._dress(name)) for name in THEMES])
         header = Gtk.HeaderBar(title_widget=self._steps)
-        header.pack_start(caption("Ital8SeedTools", "name"))
+        header.pack_start(caption("Ital8SeedTools", "name", shrinks=True))
         for widget in (looks, self._why, self._recall):
             widget.set_valign(Gtk.Align.CENTER)
             header.pack_end(widget)
@@ -81,8 +81,7 @@ class Window(Gtk.ApplicationWindow):
         self._bar.set_margin_end(30)
         self._bar.set_margin_bottom(12)
         self._bar.set_size_request(-1, 52)
-        self._environment = caption("", "environment")
-        self._environment.set_ellipsize(3)  # at the end
+        self._environment = caption("", "environment", shrinks=True)
         self.set_child(box(VERTICAL, self._holder, self._bar, self._environment, spacing=0))
 
     def _dress(self, name: str) -> None:
@@ -205,7 +204,7 @@ class Window(Gtk.ApplicationWindow):
     def _cover(self, page: Page) -> None:
         """Another page above the current one, which stays as it is."""
         self._page.pause()
-        page.leave = None
+        page.leave, page.step = None, self._page.step
         page.on_done = lambda _: self._place(self._page)
         self._place(page)
 

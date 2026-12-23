@@ -40,7 +40,7 @@ class Note:
 
 def draw_words(c, theme: Theme, count: int, words: list[str] | None) -> None:
     """Numbered tiles, read down each column; covered when there are no words to show."""
-    rows, height, gap, size = (4, 62, 18, 23) if count <= 12 else (6, 47, 11, 18.5)
+    rows, height, gap, size = (4, 62, 18, 23) if count <= 12 else (6, 46, 10, 18.5)
     columns = max(1, math.ceil(count / rows))
     width = (864 - 14 * (columns - 1)) / columns
     for index in range(count):
@@ -217,12 +217,12 @@ class CheckPage(FormPage):
         self._words, self._positions = words, sources.positions(len(words), count)
         self._entries = [text_entry() for _ in self._positions]
         rows = 6 if count > 12 else 4
-        grid = Gtk.Grid(column_spacing=22, row_spacing=10, halign=Gtk.Align.START)
+        grid = Gtk.Grid(column_spacing=18, row_spacing=6 if count > 12 else 10, halign=Gtk.Align.START)
         for index, (position, entry) in enumerate(zip(self._positions, self._entries)):
-            entry.set_width_chars(10)
+            entry.set_width_chars(8)  # the longest words of the list
             entry.connect("activate", lambda _, index=index: self._entered(index))
-            number = caption(text("gui.check.word", number=position + 1) if count == CHECKED_WORDS else f"{position + 1}.",
-                             "strong", width=-1 if count > CHECKED_WORDS else 90)
+            some = count == CHECKED_WORDS
+            number = caption(text("gui.check.word", number=position + 1) if some else f"{position + 1}.", "strong", width=90 if some else 24)
             grid.attach(box(HORIZONTAL, number, entry), index // rows, index % rows, 1, 1)
         self.add(grid)
         self.action(text("gui.check.back"), lambda: self.finish(None))

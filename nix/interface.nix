@@ -9,6 +9,7 @@ pkgs.runCommand "ital8-seed-tools-interface" {
   nativeBuildInputs = [ python pkgs.gobject-introspection pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.strace ];
   buildInputs = [ pkgs.gtk4 ];
   FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
+  I8ST_FONTS = package.fonts;
   I8ST_VIRTUAL_SCREEN = "1";
 } ''
   cp -r ${../tests} tests && cp -r ${../vectors} vectors && export HOME=$PWD

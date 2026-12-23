@@ -38,7 +38,8 @@ class Browser(Gtk.Box):
         self._has_disks = removable.available()
         self._sticks: list[removable.Stick] | None = None
         self.folder = os.path.expanduser("~")
-        self._places = Gtk.ListBox(css_classes=["list", "card"], width_request=220, activate_on_single_click=True, valign=Gtk.Align.START)
+        self._places = Gtk.ListBox(css_classes=["list", "card"], width_request=220, activate_on_single_click=True,
+                                   selection_mode=Gtk.SelectionMode.NONE, valign=Gtk.Align.START)
         self._places.connect("row-activated", lambda _, row: self._open_place(row.get_index()))
         self._entries = Gtk.ListBox(css_classes=["list"], activate_on_single_click=True)
         self._entries.connect("row-activated", lambda _, row: self._activated(row.get_index()))

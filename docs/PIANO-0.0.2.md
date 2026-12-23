@@ -111,51 +111,51 @@
 
 ### Passo 4 — Base grafica (grande)
 
-- [ ] **4.1** Dal bozzetto: `gui/themes.py` (temi e CSS) e `gui/board.py` (disegni). Caratteri nel pacchetto, in sola lettura; senza caratteri il programma parte lo stesso
-- [ ] **4.2** `gui/table.py`: il piano di gioco e la classe delle scene
-- [ ] **4.3** `gui/page.py` e `gui/widgets.py`: le pagine normali stanno nello stesso pannello; i pulsanti vanno nella barra in basso
-- [ ] **4.4** `gui/window.py`: finestra 1010×700, minimo 820×600, passi in alto, « Tema », « Perché? », domanda di uscita dentro la barra, riga dell'ambiente
-- [ ] **4.5** Uscita da ogni pagina e in ogni momento, anche mentre il computer lavora: si cancellano i segreti e si chiude
-- [ ] **4.6** Prova che disegna ogni pagina in ogni tema a 1010×700 e a 820×600, senza errori e con tutti i pulsanti dentro la finestra
+- [x] **4.1** Dal bozzetto: `gui/themes.py` (temi e CSS) e `gui/board.py` (disegni). Caratteri nel pacchetto, in sola lettura; senza caratteri il programma parte lo stesso
+- [x] **4.2** `gui/table.py`: il piano di gioco e la classe delle scene
+- [x] **4.3** `gui/page.py` e `gui/widgets.py`: le pagine normali stanno nello stesso pannello; i pulsanti vanno nella barra in basso
+- [x] **4.4** `gui/window.py`: finestra 1010×700, minimo 820×600, passi in alto, « Tema », « Perché? », domanda di uscita dentro la barra, riga dell'ambiente
+- [x] **4.5** Uscita da ogni pagina e in ogni momento, anche mentre il computer lavora: si cancellano i segreti e si chiude
+- [x] **4.6** Prova che disegna ogni pagina in ogni tema a 1010×700 e a 820×600, senza errori e con tutti i pulsanti dentro la finestra
 
 **Fatto quando** la finestra si apre, cambia tema e si chiude da qualunque punto.
 **Se non va:** se a 820×600 la barra non ci sta, « Controlla » e « SeedQR » passano in un menu « Altro ».
 
 ### Passo 5 — I giochi (grande)
 
-- [ ] **5.1** Pagina iniziale con i tre percorsi e, se serve, l'avviso sull'ambiente; pagina « Come nasce la tua chiave »
-- [ ] **5.2** Tasti: ogni pressione e ogni rilascio, Invio e Tab compresi; si avanza solo con il mouse
-- [ ] **5.3** Caselle: clic, movimenti, scia
-- [ ] **5.4** Dadi veri (pulsanti e tasti 1–6) e virtuali (fino a 99), anche mescolati
-- [ ] **5.5** « Fallo tu », « Avanti » senza aver giocato, « Dammi subito le parole »
-- [ ] **5.6** Il percorso in `flows.py`, leggibile dall'alto in basso; `human.py` si elimina
+- [x] **5.1** Pagina iniziale con i tre percorsi e, se serve, l'avviso sull'ambiente; pagina « Come nasce la tua chiave »
+- [x] **5.2** Tasti: ogni pressione e ogni rilascio, Invio e Tab compresi; si avanza solo con il mouse
+- [x] **5.3** Caselle: clic, movimenti, scia
+- [x] **5.4** Dadi veri (pulsanti e tasti 1–6) e virtuali (fino a 99), anche mescolati
+- [x] **5.5** « Fallo tu », « Avanti » senza aver giocato, « Dammi subito le parole »
+- [x] **5.6** Il percorso in `flows.py`, leggibile dall'alto in basso; `human.py` si elimina
 
 **Fatto quando** si arriva alle parole giocando tutto, saltando tutto e facendo giocare il computer, e i record dicono come è andata.
 
 ### Passo 6 — Le parole (medio)
 
-- [ ] **6.1** Pagina sobria: 12 o 24, coperte finché non si scoprono, si ricoprono da sole dopo 120 secondi, SeedQR
-- [ ] **6.2** Controllo facoltativo: tre parole a caso oppure tutte
-- [ ] **6.3** « Torna ai dadi » solo finché le parole non sono state scoperte
-- [ ] **6.4** Di chi ti fidi, quanti dadi mancano, chi ha giocato ogni passo
+- [x] **6.1** Pagina sobria: 12 o 24, coperte finché non si scoprono, si ricoprono da sole dopo 120 secondi, SeedQR
+- [x] **6.2** Controllo facoltativo: tre parole a caso oppure tutte
+- [x] **6.3** « Torna ai dadi » solo finché le parole non sono state scoperte
+- [x] **6.4** Di chi ti fidi, quanti dadi mancano, chi ha giocato ogni passo
 
 **Fatto quando** passando da 12 a 24 e tornando indietro le parole restano le stesse di prima.
 
 ### Passo 7 — Protezione, recupero, fine (medio)
 
-- [ ] **7.1** Pagine di protezione con lo stile sobrio, stessi comportamenti di oggi
-- [ ] **7.2** Prova di recupero: completa (proposta), solo le 8 parole, o salta. Il programma rilegge **sempre** da solo ciò che ha costruito
-- [ ] **7.3** Recupero con lo stile sobrio
-- [ ] **7.4** Fine: « Esci » e « Un'altra operazione ». Il codice che spegne il computer si elimina
-- [ ] **7.5** `i8st-gen`: stessi giochi, scelta tra 12 e 24, poi le parole passano al comando successivo senza comparire
+- [x] **7.1** Pagine di protezione con lo stile sobrio, stessi comportamenti di oggi
+- [x] **7.2** Prova di recupero: completa (proposta), solo le 8 parole, o salta. Il programma rilegge **sempre** da solo ciò che ha costruito
+- [x] **7.3** Recupero con lo stile sobrio
+- [x] **7.4** Fine: « Esci » e « Un'altra operazione ». Il codice che spegne il computer si elimina
+- [x] **7.5** `i8st-gen`: stessi giochi, scelta tra 12 e 24, poi le parole passano al comando successivo senza comparire
 
 **Fatto quando** i tre percorsi arrivano in fondo senza pagine del vecchio stile.
 
 ### Passo 8 — Prove dell'interfaccia (grande)
 
-- [ ] **8.1** Il robot legge anche i testi disegnati
-- [ ] **8.2** Scenari: a mano; tutto saltato; « Fallo tu »; ritorno ai dadi; controllo parziale, completo e sbagliato; prova di recupero nei tre modi; file qualsiasi; recupero con e senza ricetta; seed danneggiata; memoria insufficiente; « Interrompi », « Resta qui » e X; ambiente che cambia; tutti i temi; `i8st-gen`
-- [ ] **8.3** Su disco solo i file scelti, come oggi
+- [x] **8.1** Il robot legge anche i testi disegnati
+- [x] **8.2** Scenari: a mano; tutto saltato; « Fallo tu »; ritorno ai dadi; controllo parziale, completo e sbagliato; prova di recupero nei tre modi; file qualsiasi; recupero con e senza ricetta; seed danneggiata; memoria insufficiente; « Interrompi », « Resta qui » e X; ambiente che cambia; tutti i temi; `i8st-gen`
+- [x] **8.3** Su disco solo i file scelti, come oggi
 - [ ] **8.4** `nix build .#checks.x86_64-linux.interface`; poi guardare le schermate e correggere i difetti, al massimo tre giri
 
 **Fatto quando** tutti gli scenari passano nella sandbox e le schermate reggono il confronto con il bozzetto.

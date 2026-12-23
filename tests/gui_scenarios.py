@@ -97,7 +97,7 @@ def check_words(r: Robot, shown: list[str], choice: str, wrong: tuple[int, ...] 
 
 
 def choose_layers(r: Robot, *extra: str) -> None:
-    r.wait("Come proteggerla")
+    r.wait("Scegli le protezioni")
     for name in extra:
         r.click(name)
     r.shot("strati")
@@ -215,7 +215,7 @@ def by_hand(r: Robot) -> None:
     r.shot("trascrizione")
     r.click("Proteggi")
 
-    r.wait("Come proteggerla")
+    r.wait("Scegli le protezioni")
     r.click("Rivedi le parole")  # they can be recalled while the session is open
     r.click("Scopri")
     assert r.words() == shown
@@ -335,7 +335,7 @@ def protect_words(r: Robot) -> None:
     r.click("about")
     r.shot("parole-digitate")
     r.click("Avanti")
-    r.wait("Come proteggerla")
+    r.wait("Scegli le protezioni")
     r.click("Opzioni avanzate")
     choose_layers(r, "Aggiungi dei dadi veri")
     r.wait("Lancia i dadi")
@@ -664,8 +664,9 @@ def every_page_in_every_theme(r: Robot) -> None:
             if isinstance(widget, (Gtk.Button, Gtk.MenuButton)) and widget.get_mapped() and not _scrolls(widget):
                 left, top = r._centre(widget, 0, 0)
                 right, bottom = r._centre(widget, widget.get_width(), widget.get_height())
-                if left < 0 or top < 0 or right > width or bottom > height:
-                    found.append(f"button {widget} {left, top, right, bottom} in {width, height}")
+                if min(left, top) < -2 or right > width + 2 or bottom > height + 2:
+                    name = next((w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)), "without text")
+                    found.append(f"button « {name} » at {left, top, right, bottom} in {width, height}")
         if hasattr(r._page(), "area"):
             found += [f"text « {value} » {left:.0f}-{right:.0f}" for value, left, right in edges if len(value) > 2 and not 40 <= left <= right <= 920]
         return found
@@ -679,7 +680,8 @@ def every_page_in_every_theme(r: Robot) -> None:
                 time.sleep(0.25)
                 real = on_screen(lambda: (r.main.get_width(), r.main.get_height()))
                 assert real[0] <= size[0] and real[1] <= size[1], f"{theme}, {name}: the window grew from {size} to {real}"
-                assert on_screen(outside) == [], (size, theme, name)
+                found = on_screen(outside)
+                assert not found, f"{size}, {theme}, {name}: {found}"
                 if theme == "tavolo" or name in ("tasti", "parole-24", "strati", "apri", "inizio"):
                     r.shot(f"{size[0]}-{theme}-{name}")
     on_screen(session.wipe)

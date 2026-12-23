@@ -13,9 +13,10 @@ def label(value: str, *classes: str) -> Gtk.Label:
     return Gtk.Label(label=value, wrap=True, xalign=0, max_width_chars=LINE_LENGTH, css_classes=list(classes))
 
 
-def caption(value: str, *classes: str, width: int = -1) -> Gtk.Label:
-    """A short text on one line, next to something else."""
-    return Gtk.Label(label=value, xalign=0, width_request=width, css_classes=list(classes))
+def caption(value: str, *classes: str, width: int = -1, shrinks: bool = False) -> Gtk.Label:
+    """A short text on one line, next to something else; `shrinks` cuts its end when there is no room."""
+    ellipsize = Pango.EllipsizeMode.END if shrinks else Pango.EllipsizeMode.NONE
+    return Gtk.Label(label=value, xalign=0, width_request=width, ellipsize=ellipsize, css_classes=list(classes))
 
 
 def button(value: str, action: Callable[[], None], *classes: str) -> Gtk.Button:
@@ -61,27 +62,33 @@ def menu(name: str, items: list[tuple[str, Callable[[], None]]], *classes: str) 
     return Gtk.MenuButton(label=name, popover=popover, valign=Gtk.Align.CENTER, css_classes=list(classes))
 
 
-class Clamp(Gtk.Widget):
-    """Centres its only child and never makes it wider than `limit`."""
+class _Narrow(Gtk.LayoutManager):
+    """Centres the only child and never makes it wider than `limit`."""
 
-    def __init__(self, child: Gtk.Widget, limit: int) -> None:
+    def __init__(self, limit: int) -> None:
         super().__init__()
-        self._child, self._limit = child, limit
-        child.set_parent(self)
+        self._limit = limit
 
-    def do_get_request_mode(self) -> Gtk.SizeRequestMode:
+    def do_get_request_mode(self, _: Gtk.Widget) -> Gtk.SizeRequestMode:
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
 
-    def do_measure(self, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
+    def do_measure(self, widget: Gtk.Widget, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
         if orientation == VERTICAL and other > self._limit:
             other = self._limit
-        return self._child.measure(orientation, other)
+        return widget.get_first_child().measure(orientation, other)
 
-    def do_size_allocate(self, width: int, height: int, _: int) -> None:
+    def do_allocate(self, widget: Gtk.Widget, width: int, height: int, _: int) -> None:
         place = Gdk.Rectangle()
         place.width, place.height = min(width, self._limit), height
         place.x = (width - place.width) // 2
-        self._child.size_allocate(place, -1)
+        widget.get_first_child().size_allocate(place, -1)
+
+
+def narrow(child: Gtk.Widget, limit: int) -> Gtk.Box:
+    """On a wide window, lines and fields do not stretch from side to side."""
+    result = box(HORIZONTAL, child)
+    result.set_layout_manager(_Narrow(limit))
+    return result
 
 
 def box(orientation: Gtk.Orientation, *children: Gtk.Widget, spacing: int = 12, classes: tuple = ()) -> Gtk.Box:
@@ -127,16 +134,15 @@ def clear(container: Gtk.Widget) -> None:
         container.remove(child)
 
 
-def rows(pairs: list[tuple[str, str]]) -> Gtk.Box:
+def rows(pairs: list[tuple[str, str]]) -> Gtk.Grid:
     """Name on the left, value on the right."""
-    result = Gtk.Box(orientation=VERTICAL, spacing=10, css_classes=["card"])
-    for name, value in pairs:
-        first, second = label(name), label(value)
-        first.set_hexpand(True)
-        first.set_max_width_chars(44)
-        second.set_max_width_chars(48)
+    result = Gtk.Grid(row_spacing=10, column_spacing=28, css_classes=["card"])
+    for index, (name, value) in enumerate(pairs):
+        second = label(value, "strong")
+        second.set_hexpand(True)
         second.set_wrap_mode(Pango.WrapMode.WORD_CHAR)  # paths have no spaces
-        result.append(box(HORIZONTAL, first, second, spacing=28))
+        result.attach(caption(name, "note"), 0, index, 1, 1)
+        result.attach(second, 1, index, 1, 1)
     return result
 
 

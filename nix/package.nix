@@ -1,8 +1,15 @@
-{ lib, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
   version = lib.head (builtins.match ''.*VERSION = "([^"]+)".*'' buildinfo);
+
+  # The type of the themes, in a data folder that only this program reads: nothing gets installed.
+  fonts = runCommand "ital8-seed-tools-fonts" { } ''
+    mkdir -p $out/fonts
+    ln -s ${rubik}/share/fonts $out/fonts/rubik
+    ln -s ${libre-baskerville}/share/fonts $out/fonts/libre-baskerville
+  '';
 in
 python3Packages.buildPythonApplication {
   pname = "ital8-seed-tools";
@@ -27,7 +34,7 @@ python3Packages.buildPythonApplication {
   # One wrapper for Python and GTK together, instead of two nested ones.
   dontWrapGApps = true;
   preFixup = ''
-    makeWrapperArgs+=("''${gappsWrapperArgs[@]}")
+    makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --set I8ST_FONTS ${fonts})
   '';
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook _7zz openssl strace bash ];
@@ -35,6 +42,7 @@ python3Packages.buildPythonApplication {
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 
   pythonImportsCheck = [ "ital8_seed_tools" ];
+  passthru = { inherit fonts; };
 
   meta = {
     description = "Genera, protegge e recupera seed phrase BIP39 offline";

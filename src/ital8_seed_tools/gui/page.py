@@ -1,12 +1,15 @@
 """A page of a path: it is shown, collects something, and finishes once with a result."""
 
+import time
 from collections.abc import Callable
 
 from gi.repository import Gdk, Gtk
 
 from ..messages import text
+from . import board
 from .themes import Theme
-from .widgets import HORIZONTAL, VERTICAL, Clamp, box, label, piece, sentence
+from .themes import piece as piece_colours
+from .widgets import HORIZONTAL, VERTICAL, box, label, narrow, piece, sentence
 
 PAGE_WIDTH = 880
 
@@ -75,7 +78,7 @@ class FormPage(Page):
         column.append(self.body)
         column.append(self._problem)
         self.append(Gtk.ScrolledWindow(
-            child=Clamp(column, PAGE_WIDTH), hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True, vexpand=True, css_classes=["board"]))
+            child=narrow(column, PAGE_WIDTH), hscrollbar_policy=Gtk.PolicyType.NEVER, hexpand=True, vexpand=True, css_classes=["board"]))
         self.problem(problem)
 
     def add(self, *widgets: Gtk.Widget) -> None:
@@ -88,11 +91,23 @@ class FormPage(Page):
 
 
 class BusyPage(FormPage):
+    """The computer is working: its tiles go down one after the other."""
+
     allows_recall = False
+    TILES, TILES_PER_SECOND = 5, 3
 
     def __init__(self, message: str) -> None:
         super().__init__(message)
-        self.add(Gtk.Spinner(spinning=True, width_request=44, height_request=44, halign=Gtk.Align.START))
+        area = Gtk.DrawingArea(width_request=200, height_request=44, halign=Gtk.Align.START)
+        area.set_draw_func(self._draw)
+        area.add_tick_callback(lambda *_: area.queue_draw() or True)
+        self.add(area)
+
+    def _draw(self, _: Gtk.DrawingArea, c, width: int, height: int) -> None:
+        now = time.monotonic() * self.TILES_PER_SECOND % self.TILES
+        for index in range(self.TILES):
+            pressed = max(0.0, 1 - 2 * abs(now - index - 0.5))
+            board.tile(c, 2 + index * 38, 4, 30, 28, piece_colours(*self.theme.machine), self.theme, depth=7, radius=7, pressed=pressed)
 
     def shown(self) -> None:
         """Nothing to press."""
