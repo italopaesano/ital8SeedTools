@@ -9,7 +9,7 @@
 3. **A fine passo** `dev/salva.sh "titolo" "descrizione"`: prove veloci, hash, commit, caricamento. Così un'interruzione non fa perdere più di un passo.
 4. **Non chiedere.** Se manca una decisione, vale la più prudente e reversibile; si annota in « Decisioni prese strada facendo ».
 5. **Se una voce non riesce** dopo tre tentativi diversi, si usa il « Se non va » del passo. Se nemmeno quello basta: `dev/piano.py bloccato N.N "motivo"` e si passa alla prima voce che non ne dipende.
-6. **Se finiscono i crediti** o la sessione si interrompe: alla ripresa si rilegge questo file, si guarda `git log -3` e si riparte da `dev/piano.py prossimo`.
+6. **Se finiscono i crediti** o la sessione si interrompe: alla ripresa si rilegge questo file, si guarda `git log -3` e si riparte da `dev/piano.py prossimo`. Con una partenza a ora stabilita c'è anche una sveglia di riserva, circa cinque ore dopo: se le voci sono tutte chiuse non fa nulla.
 7. **Mai**: seed vere, pubblicazioni, modifiche fuori da questa cartella, etichette di versione su GitHub, `git stash`.
 8. **Economia.** Niente agenti oltre a quello del passo 2. `nix flake check` per intero solo al passo 11. Le schermate si guardano a gruppi.
 
@@ -48,7 +48,9 @@
 | Uscendo si torna al terminale? | Sì: accesso automatico, `cage`, chiusura, poi il terminale risponde | Passo 9 |
 | Il lettore dello schermo legge i nuovi temi? | Le parole sì, i numeri da 1 a 9 no | Nella prova live le parole si leggono per posizione, non per numero |
 | Il PC può restare sveglio? | Sì, `systemd-inhibit` funziona da utente normale | Voce 0.2 |
-| Spazio su disco | 117 GB liberi | Basta |
+| I comandi chiedono conferma? | No, la sessione è in modalità automatica | La notte non si ferma su una richiesta di permesso |
+| Quando si azzera il limite di utilizzo? | Alle 00:40 (notte tra il 23 e il 24/12) | Partenza consigliata alle 00:45, con sveglia di riserva alle 05:50 |
+| Spazio su disco | 116 GB liberi | Basta |
 
 **Impatto.** Cambiano circa 25 file. Il nucleo che tocca i file (busta, strati, steganografia, ricetta) **non cambia**. Il rischio maggiore è l'interfaccia: circa 1.000 righe da riscrivere e tutte le sue prove.
 
@@ -70,7 +72,7 @@
 ### Passo 0 — Avvio (piccolo)
 
 - [ ] **0.1** Leggere tutto questo file, `dev/piano.py stato`, `git log --oneline -3`
-- [ ] **0.2** Tenere sveglio il PC: `systemd-inhibit --what=idle:sleep --why="Ital8SeedTools 0.0.2" sleep 10h`, in sottofondo
+- [ ] **0.2** Tenere sveglio il PC: `setsid nohup systemd-inhibit --what=idle:sleep --why="Ital8SeedTools 0.0.2" sleep 14h >/dev/null 2>&1 &`. Con una partenza a ora stabilita va fatto **subito**, appena il maintainer dice sì, altrimenti il PC può addormentarsi prima
 - [ ] **0.3** Prove di partenza verdi: `nix develop --command pytest -n 6 -W ignore`
 
 **Se non va:** se le prove di partenza sono rosse, prima si capisce perché; nessun altro passo comincia.
