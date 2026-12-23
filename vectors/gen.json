@@ -2,8 +2,6 @@
  "vectors": {
   "GEN-ACC-1": {
    "kind": "seed",
-   "word_count": 24,
-   "expand": "seed",
    "records": [
     {
      "label": "F1-testo",
@@ -34,7 +32,11 @@
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-     "label": "F3-dadi-completi",
+     "label": "F3-dadi",
+     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+     "label": "F3-dadi-virtuali",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
@@ -43,81 +45,87 @@
     }
    ],
    "states": [
-    "35cc01e5e1e362f5b90912a4efbf3fe916f12b2f3942ee95fa19a5b6874ad458",
-    "92502abd9b0545a1f35f474f5ca1f76d012b68420cb17758218205d869c4ddcd",
-    "7c2b23c8f983a3a1856140b494cdcda5fbf2bfddca734fe77c9421bb7870cebd",
-    "5eb0658201c91893f3b28303a7080d182ec617cfb5206adddbaa5524375431cc",
-    "b3253f242b5a44c1e6e395b0105b661e8ceb5e8bd61b0139d9de160041b9db2a",
-    "9b6c2769fe2943c7c487ec4cd52fe6d7aa99d001aef36ab84cbf9fa073fd57df",
-    "e55d477a6d1b933b5a8bfbb4bdcadbd7e41a18d358140db4d5f0e9d208895426",
-    "63105beb7d9fda0bbae0767d5b0f3b768458a8cdc1fc578ca69d78803b052102",
-    "334aa6da1d1c1fffbf21882f52093f6d4b34c304fe8e45b2dca3e4093dddecec",
-    "09135b639bab7a2a894569f0abc1c5ca0f447333a4961c29f663fe5fa6dba5c1"
+    "ee02df824a1fbf77ff32f277e9c7d3d2521da890c48d52193753e33f367af3c3",
+    "53d9add14c5cd21b8eaa25c288bf7962a635a9342282027bd26dbcb2b2f7be39",
+    "f7690844052d7a6d21cbff6484864cf843e6ffc5e96b3d92f188293d48d80394",
+    "b78d5a9bff31170c793f2db5dfcf7a6802d81b468c6c008a87ebd8cb9e99ca9f",
+    "c0c20e4e34103ac8452602bc7afd0086a2d3417ef0bcf121ef8d10fc34419a9d",
+    "fb8587994afa39b7e5ac648a0f1d658fb387e868337d5f9b7204017532e88154",
+    "129cb89a672c9a2457080bc552f1b514fc7cd01ace49db44b7bac476b8a7ad16",
+    "f14571dd6f83532fed9fe386a5b4a9e5b596d566a0e3c26abe4ba3b855950589",
+    "5052a4cc5877a53e6e1be273d9945374849ee99b0b4c22c8ec4fbf7d639693e9",
+    "1cb3e1eba7934a6ac7d8b544fe139ba2c675b987bc144c06e533eff05789145e",
+    "4755019d931dea8bef94b93e5f8a1fc6a1d94cb2cd70ebe30afd80acbe791a3b"
    ],
-   "okm": "ca69d01c8ed99589f1b2f8da1e0ec487eab8475a29b4b6c4b1d27e4e482d5997",
-   "words": "skill excess already buffalo off shaft short gallery sure vacant raise average process casual hamster custom replace cereal innocent wish tonight birth green unit"
+   "entropy12": "13928e8c7d47cbd5a99c18243ecd976b",
+   "words12": "bean nerve perfect whisper lake turn please loan category wait grape strong",
+   "entropy24": "430b0ad04b5892c70beef38f82126ce6bf141dc2acb6057e7bb191ec8bfaacc7",
+   "words24": "drink flame reduce note matrix glory cook taxi moon awesome open sniff vanish auction apple nothing air video unaware cat silly wool reason truly"
   },
   "GEN-ACC-2": {
    "kind": "seed",
-   "word_count": 12,
-   "expand": "seed",
    "records": [
     {
-     "label": "F1-testo",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+     "label": "F1-testo-saltato",
+     "data": ""
     },
     {
-     "label": "F1-tasti",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+     "label": "F1-tasti-saltato",
+     "data": ""
     },
     {
      "label": "G1-kernel",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-     "label": "F2-griglia",
+     "label": "F2-griglia-saltato",
+     "data": ""
+    },
+    {
+     "label": "F2-clic-saltato",
+     "data": ""
+    },
+    {
+     "label": "F2-moto-saltato",
+     "data": ""
+    },
+    {
+     "label": "G2-kernel",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-     "label": "F2-clic",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+     "label": "F3-dadi-saltato",
+     "data": ""
     },
     {
-     "label": "F2-moto",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+     "label": "F3-dadi-virtuali-saltato",
+     "data": ""
     },
     {
-     "label": "G2-hwrng",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-    },
-    {
-     "label": "F3-dadi-completi",
-     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-    },
-    {
-     "label": "G3-hwrng",
+     "label": "G3-kernel",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     }
    ],
    "states": [
-    "a2f3c6e16273e35404d786e0e85b7a8e34a4e3d07d86463cff12d04a03d3a575",
-    "f492eebbcfbec2055a0cc29959055d5963c3583b9e16aef954b5955cb55f1050",
-    "c716d7e3589f5c5d27a959e184d1e563c5c582db51a38b379c9659cb163db21a",
-    "4d5d947405eeca10cb1f0dfd54f66f879c9f55836861a959eb28ff2df8dfb3cc",
-    "aaab741f195ad420b8fb9b64560bfed018c2535b595d37ea584a9be74f7c17c2",
-    "da6b3d3dcd6ad6388b82d80a78473c1d4c75b52a0259a10e9b5e28bd6f85dfe3",
-    "aad9d53cabf6443f2aa9ccb5645008b2607a2ede0733770eadda5f2871d7ec20",
-    "5ceca99a23f781a86b5c94de6de50b2983b70cc9fb0cef9690c9bb47456619c4",
-    "b9fa313261fb1d12731db34108ac7b5ca924a9f876342211b3b0eab4db77b8c2",
-    "b1216799ca9470a81358d15e63a1ea7e8d8963d6a09cbdb42383829f646ac5b1"
+    "ee02df824a1fbf77ff32f277e9c7d3d2521da890c48d52193753e33f367af3c3",
+    "6895bcc871b90817fd7ace17e5e1585296ee3af156d19b07c58f6915820bda7c",
+    "dc5c85cde36ca18ad36f32ed2008e9364a6a63f4a87c4fab1a6a634e487f1622",
+    "7e39f47ee58d9523ea9af613c0f9205080b77ed7c0479f1188ce872dd9dcb67e",
+    "52ca29badf1a05dd76d9f0b629ee2126b484a1b73b3adf60a906a50118543d32",
+    "1beba9c6a35fb7057b71e06406d2143119c3ad5ce3df538ecf87315dfdee40ef",
+    "13366226dada5a7a1d8893da18ba986d630b116bd5ddf2a47218e2533ccf9114",
+    "7b586c5da2e6607a3e051ab4fbfb1fe764c020447fb92d3956c00f3ac6eef619",
+    "21dab876506c6461cab958f3cdbeb1c7b24070ac1bd9d6ef432ad075d9d8dd91",
+    "e58917d9aaf021c9783140222f76cf11f8bfdcc09c3173ee454c1d8746301a9c",
+    "51b198f43ae4760890f58a3ffdea8be48ad73dd38404a645b5bd09b03a19ca76"
    ],
-   "okm16": "4f430f22cf96fe79bdb57d9eceed87b4",
-   "words": "exercise blur silly palace husband devote walnut quick paddle jazz giggle hazard"
+   "entropy12": "757ac986dfdb424dc3e28ed5cd40b864",
+   "words12": "install stone giant sausage reflect cheap auto fade still head come silly",
+   "entropy24": "651480716c55bc0ba586fdad4bc290fb381d882907a2f72baa8ae03723ea31b8",
+   "words24": "govern piano brisk suffer forward alarm noodle text pull fun picnic wait limb series piano violin warm front pencil scatter impulse vital shoulder boy"
   },
   "GEN-PWD-1": {
    "kind": "seed",
-   "word_count": 24,
-   "expand": "password",
    "records": [
     {
      "label": "F1-testo",
@@ -148,7 +156,11 @@
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-     "label": "F3-dadi-completi",
+     "label": "F3-dadi",
+     "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+    },
+    {
+     "label": "F3-dadi-virtuali",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
@@ -156,25 +168,24 @@
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     }
    ],
-   "okm": "6fbe30ff7462324520027f",
-   "words": "hurry various divert trip case card length exit",
    "states": [
-    "35cc01e5e1e362f5b90912a4efbf3fe916f12b2f3942ee95fa19a5b6874ad458",
-    "92502abd9b0545a1f35f474f5ca1f76d012b68420cb17758218205d869c4ddcd",
-    "7c2b23c8f983a3a1856140b494cdcda5fbf2bfddca734fe77c9421bb7870cebd",
-    "5eb0658201c91893f3b28303a7080d182ec617cfb5206adddbaa5524375431cc",
-    "b3253f242b5a44c1e6e395b0105b661e8ceb5e8bd61b0139d9de160041b9db2a",
-    "9b6c2769fe2943c7c487ec4cd52fe6d7aa99d001aef36ab84cbf9fa073fd57df",
-    "e55d477a6d1b933b5a8bfbb4bdcadbd7e41a18d358140db4d5f0e9d208895426",
-    "63105beb7d9fda0bbae0767d5b0f3b768458a8cdc1fc578ca69d78803b052102",
-    "334aa6da1d1c1fffbf21882f52093f6d4b34c304fe8e45b2dca3e4093dddecec",
-    "09135b639bab7a2a894569f0abc1c5ca0f447333a4961c29f663fe5fa6dba5c1"
-   ]
+    "ee02df824a1fbf77ff32f277e9c7d3d2521da890c48d52193753e33f367af3c3",
+    "53d9add14c5cd21b8eaa25c288bf7962a635a9342282027bd26dbcb2b2f7be39",
+    "f7690844052d7a6d21cbff6484864cf843e6ffc5e96b3d92f188293d48d80394",
+    "b78d5a9bff31170c793f2db5dfcf7a6802d81b468c6c008a87ebd8cb9e99ca9f",
+    "c0c20e4e34103ac8452602bc7afd0086a2d3417ef0bcf121ef8d10fc34419a9d",
+    "fb8587994afa39b7e5ac648a0f1d658fb387e868337d5f9b7204017532e88154",
+    "129cb89a672c9a2457080bc552f1b514fc7cd01ace49db44b7bac476b8a7ad16",
+    "f14571dd6f83532fed9fe386a5b4a9e5b596d566a0e3c26abe4ba3b855950589",
+    "5052a4cc5877a53e6e1be273d9945374849ee99b0b4c22c8ec4fbf7d639693e9",
+    "1cb3e1eba7934a6ac7d8b544fe139ba2c675b987bc144c06e533eff05789145e",
+    "4755019d931dea8bef94b93e5f8a1fc6a1d94cb2cd70ebe30afd80acbe791a3b"
+   ],
+   "okm": "7f4e574a5be29d46c0accd",
+   "words": "leg increase spoon result clap pet actor often"
   },
   "GEN-PWD-2": {
    "kind": "password",
-   "word_count": 8,
-   "expand": "password",
    "records": [
     {
      "label": "G1-kernel",
@@ -185,7 +196,7 @@
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     },
     {
-     "label": "F3-dadi-completi",
+     "label": "F3-dadi",
      "data": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
     }
    ],
@@ -193,10 +204,10 @@
     "a46adb294a517509b124bfb8b6b24fa172c6b5d2db4bdcd8ee79b491f7227f51",
     "0134c606484e19a8e675a1b5d999f84c6a8e98780e01b23abc75dae8f7fa1756",
     "7b6cdc9a072af970935ba3ab32812543e61a35eb57f7934dcc36335086466bda",
-    "a81057c6a9eb40ac6ca17c756b32424cd5775553cad4680a4aea2fba86f4492d"
+    "04e0a9148d28c040cd56dafd2f6e00d00b5661558ced19ea1a1de0d500a7c16d"
    ],
-   "okm": "9cc4b346c1c24332ece3da",
-   "words": "orphan cereal spider logic category offer receive kitten"
+   "okm": "5dc22709cc52d323e02ef5",
+   "words": "fruit bachelor second obvious coffee music level team"
   }
  }
 }

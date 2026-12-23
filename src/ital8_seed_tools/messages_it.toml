@@ -225,6 +225,14 @@ recall = "Rivedi le parole"
 testing = "Provo a recuperare tutto con le password digitate…"
 unexpected = "Errore imprevisto ({kind}). I segreti della sessione sono stati cancellati."
 
+[gui.lanes]
+12 = "12 parole"
+24 = "24 parole"
+computer = "Il computer"
+user = "Tu"
+estimated = "stima: {bits} bit da tasti, clic e movimenti"
+counted = "contati: {bits} bit da dadi veri"
+
 [gui.env]
 title = "Controlli sull'ambiente"
 intro = "Il posto migliore per una seed vera è un computer scollegato da internet, avviato dalla chiavetta live."
