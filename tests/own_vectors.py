@@ -32,23 +32,31 @@ KDF = {
     "KDF-S-FAST": ("scrypt", {"log2_n": 10, "r": 8, "p": 1}),
     "KDF-S-DEF": ("scrypt", {"log2_n": 21, "r": 8, "p": 1}),
 }
-LABELS = ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-hwrng", "F3-dadi-completi", "G3-hwrng"]
+LABELS = ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-hwrng", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
+PASSWORD_LABELS = ["G1-kernel", "G2-hwrng", "F3-dadi"]
+SEED_FIELDS = ["states", "entropy12", "words12", "entropy24", "words24"]
 
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def generation() -> dict:
-    def run(kind, labels, count=0):
-        return replay({"kind": kind, "word_count": count, "records": [{"label": l, "data": DATA} for l in labels]})
+def played() -> list[dict]:
+    return [{"label": label, "data": DATA} for label in LABELS]
 
-    long, short = run("seed", LABELS, 24), run("seed", LABELS, 12)
-    reduced = run("password", ["G1-kernel", "G2-hwrng", "F3-dadi-completi"])
+
+def skipped() -> list[dict]:
+    return [{"label": label + "-saltato", "data": ""} if label.startswith("F") else {"label": label[:3] + "kernel", "data": DATA}
+            for label in LABELS]
+
+
+def generation() -> dict:
+    by_hand, nothing = (replay({"kind": "seed", "records": records}) for records in (played(), skipped()))
+    reduced = replay({"kind": "password", "records": [{"label": label, "data": DATA} for label in PASSWORD_LABELS]})
     return {
-        "GEN-ACC-1": {"states": long["states"], "okm": long["okm"], "words": long["words"]},
-        "GEN-ACC-2": {"states": short["states"], "okm16": short["okm"][:32], "words": short["words"]},
-        "GEN-PWD-1": {"okm": long["password_okm"], "words": long["password"]},
+        "GEN-ACC-1": {field: by_hand[field] for field in SEED_FIELDS},
+        "GEN-ACC-2": {field: nothing[field] for field in SEED_FIELDS},
+        "GEN-PWD-1": {"okm": by_hand["password_okm"], "words": by_hand["password"]},
         "GEN-PWD-2": {"states": reduced["states"], "okm": reduced["password_okm"], "words": reduced["password"]},
     }
 
@@ -154,7 +162,7 @@ def accepted() -> dict:
 def everything_keys() -> dict:
     """The fields that both implementations print, vector by vector; None for a bare list."""
     layout = {
-        "GEN-ACC-1": "states okm words", "GEN-ACC-2": "states okm16 words", "GEN-PWD-1": "okm words",
+        "GEN-ACC-1": " ".join(SEED_FIELDS), "GEN-ACC-2": " ".join(SEED_FIELDS), "GEN-PWD-1": "okm words",
         "GEN-PWD-2": "states okm words", "KDF": " ".join([*KDF, "KDF-A-NFKD"]), "ENV-1": "header_length envelope sha256",
         "SEEDJSON-1": "json sha256 fingerprint", "WRAP-1": "entry sha256", "PACK-1": "entry sha256 nfkd_rejected",
         "PACK-2": "entry sha256 nfkd_rejected", "RECIPE-1": "json sha256",

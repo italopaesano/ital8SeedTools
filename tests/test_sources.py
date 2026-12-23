@@ -151,6 +151,17 @@ def test_bad_settings_are_ignored_with_a_warning(config, content, warnings):
     assert loaded == settings.Settings() and len(found) == warnings
 
 
+def test_theme(config):
+    user, _ = config
+    for name in settings.THEMES:
+        user.write_text(f'[gui]\ntheme = "{name}"\n[stego]\nmin_pixels = 7\n')
+        assert settings.load() == (settings.Settings(7, name), [])
+    for wrong in ('"dama"', "3", "[]"):
+        user.write_text(f"[gui]\ntheme = {wrong}\n")
+        loaded, warnings = settings.load()
+        assert loaded.theme == "tavolo" and "gui.theme" in warnings[0] and len(warnings) == 1
+
+
 def test_settings_paths(monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", "/x")
     assert [str(p) for p in settings.paths()] == [

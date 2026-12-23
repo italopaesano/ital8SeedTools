@@ -201,6 +201,6 @@ Each structure carries its own integer version, and a new version is issued only
 
 Each section has test vectors with known inputs and outputs, published as a separate set so that any reimplementation can be checked against them.
 
-Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation labels (HMAC key and HKDF info), which start with `ital8-seed-tools/v1/`; the KDFs of sections 5 and 7 use no label. The `program.name` value belongs to the project’s own program: other writers MUST use their own name, and readers MUST NOT check it.
+Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe` and the `program.name` value `ital8-seed-tools`. The KDFs of sections 5 and 7 use no label. The labels of the generation (HMAC key and HKDF info) are not part of this format, because no file contains them: section 2 of the [program specification](../SPEC.md) lists them. The `program.name` value belongs to the project’s own program: other writers MUST use their own name, and readers MUST NOT check it.
 
 The vector set is published in [Test Vectors v1](05%20Test%20Vectors%20v1.md); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.

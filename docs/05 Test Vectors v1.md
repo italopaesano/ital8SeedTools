@@ -43,63 +43,12 @@ Named inputs reused by several vectors. They are test values only and MUST never
 
 These exercise the accumulator and the final extraction described in the [program specification](../SPEC.md).
 
-- **GEN-ACC-1.** Word count 24. Records: the nine records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng`, `F3-dadi-completi` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₉` (32 bytes each), the 32-byte HKDF-Expand output and the 24 words.
+- **GEN-ACC-1.** Every game played by the user. Records: the ten records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₁₀` (32 bytes each), then the entropy and the words, for 12 words and for 24, all `PENDING`.
+- **GEN-ACC-2.** Every game skipped, and no hardware generator: the seven labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`, with the same 32 bytes as in GEN-ACC-1. Expected: as for GEN-ACC-1, all `PENDING`.
+- **GEN-PWD-1.** Inner password of a generation session: the 11-byte expansion of `acc₁₀` of GEN-ACC-1 and the 8 words, all `PENDING`.
+- **GEN-PWD-2.** Inner password for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.
 
-  ```text
-  acc₀ = 35cc01e5e1e362f5b90912a4efbf3fe916f12b2f3942ee95fa19a5b6874ad458
-  acc₁ = 92502abd9b0545a1f35f474f5ca1f76d012b68420cb17758218205d869c4ddcd
-  acc₂ = 7c2b23c8f983a3a1856140b494cdcda5fbf2bfddca734fe77c9421bb7870cebd
-  acc₃ = 5eb0658201c91893f3b28303a7080d182ec617cfb5206adddbaa5524375431cc
-  acc₄ = b3253f242b5a44c1e6e395b0105b661e8ceb5e8bd61b0139d9de160041b9db2a
-  acc₅ = 9b6c2769fe2943c7c487ec4cd52fe6d7aa99d001aef36ab84cbf9fa073fd57df
-  acc₆ = e55d477a6d1b933b5a8bfbb4bdcadbd7e41a18d358140db4d5f0e9d208895426
-  acc₇ = 63105beb7d9fda0bbae0767d5b0f3b768458a8cdc1fc578ca69d78803b052102
-  acc₈ = 334aa6da1d1c1fffbf21882f52093f6d4b34c304fe8e45b2dca3e4093dddecec
-  acc₉ = 09135b639bab7a2a894569f0abc1c5ca0f447333a4961c29f663fe5fa6dba5c1
-  okm  = ca69d01c8ed99589f1b2f8da1e0ec487eab8475a29b4b6c4b1d27e4e482d5997
-  words = skill excess already buffalo off shaft short gallery sure vacant raise average
-          process casual hamster custom replace cereal innocent wish tonight birth green
-          unit
-  ```
-
-- **GEN-ACC-2.** As GEN-ACC-1 with word count 12. Expected: its own `acc₀` … `acc₉`, all different from those of GEN-ACC-1 because the word count enters `acc₀`, the first 16 bytes of the output and the 12 words.
-
-  ```text
-  acc₀ = a2f3c6e16273e35404d786e0e85b7a8e34a4e3d07d86463cff12d04a03d3a575
-  acc₁ = f492eebbcfbec2055a0cc29959055d5963c3583b9e16aef954b5955cb55f1050
-  acc₂ = c716d7e3589f5c5d27a959e184d1e563c5c582db51a38b379c9659cb163db21a
-  acc₃ = 4d5d947405eeca10cb1f0dfd54f66f879c9f55836861a959eb28ff2df8dfb3cc
-  acc₄ = aaab741f195ad420b8fb9b64560bfed018c2535b595d37ea584a9be74f7c17c2
-  acc₅ = da6b3d3dcd6ad6388b82d80a78473c1d4c75b52a0259a10e9b5e28bd6f85dfe3
-  acc₆ = aad9d53cabf6443f2aa9ccb5645008b2607a2ede0733770eadda5f2871d7ec20
-  acc₇ = 5ceca99a23f781a86b5c94de6de50b2983b70cc9fb0cef9690c9bb47456619c4
-  acc₈ = b9fa313261fb1d12731db34108ac7b5ca924a9f876342211b3b0eab4db77b8c2
-  acc₉ = b1216799ca9470a81358d15e63a1ea7e8d8963d6a09cbdb42383829f646ac5b1
-  okm₁₆ = 4f430f22cf96fe79bdb57d9eceed87b4
-  words = exercise blur silly palace husband devote walnut quick paddle jazz giggle
-          hazard
-  ```
-
-- **GEN-PWD-1.** Inner password of a generation session: the 11-byte expansion of `acc₉` of GEN-ACC-1 and the 8 words.
-
-  ```text
-  okm  = 6fbe30ff7462324520027f
-  words = hurry various divert trip case card length exit
-  ```
-
-- **GEN-PWD-2.** Inner password for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi-completi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words.
-
-  ```text
-  acc₀ = a46adb294a517509b124bfb8b6b24fa172c6b5d2db4bdcd8ee79b491f7227f51
-  acc₁ = 0134c606484e19a8e675a1b5d999f84c6a8e98780e01b23abc75dae8f7fa1756
-  acc₂ = 7b6cdc9a072af970935ba3ab32812543e61a35eb57f7934dcc36335086466bda
-  acc₃ = a81057c6a9eb40ac6ca17c756b32424cd5775553cad4680a4aea2fba86f4492d
-  okm  = 9cc4b346c1c24332ece3da
-  words = orphan cereal spider logic category offer receive kitten
-  ```
-
-
-Labels used: `ital8-seed-tools/v1/init` for acc₀ and `ital8-seed-tools/v1/bip39` for the expansion, `ital8-seed-tools/v1/password-init` and `ital8-seed-tools/v1/password` for the inner password, fixed on 2026-12-19.
+Labels used: `ital8-seed-tools/v2/init` for acc₀ and `ital8-seed-tools/v2/bip39/12` and `ital8-seed-tools/v2/bip39/24` for the expansions, fixed on 2026-12-23; `ital8-seed-tools/v1/password-init` and `ital8-seed-tools/v1/password` for the inner password, fixed on 2026-12-19.
 
 ## 5. KDF vectors
 
@@ -186,5 +135,5 @@ The vectors live in two forms that must stay aligned: files for programs, this d
 
 - **Machine-readable:** one JSON file per group in the repository (`vectors/ext.json`, `gen.json`, `kdf.json`, `files.json`, `stego.json`), plus the binary files `wrap-1.7z`, `pack-1.7z` and `pack-2.zip`.
 - **Human-readable:** this document. Section 7 is printed and kept in the recovery kit with the manual procedure.
-- **Versions:** vectors follow the format version; a new format version brings a new vector set, and earlier sets are kept.
-- **Fixed names:** GEN, ENV-1, SEEDJSON-1 and RECIPE-1 use the names fixed on 2026-12-19 (format specification, section 11).
+- **Versions:** vectors follow the format version; a new format version brings a new vector set, and earlier sets are kept. The generation vectors are the exception: no file depends on them, so they follow the program, and version 0.0.2 replaced them.
+- **Fixed names:** ENV-1, SEEDJSON-1 and RECIPE-1 use the names fixed on 2026-12-19 (format specification, section 11); GEN uses the labels listed in section 4.

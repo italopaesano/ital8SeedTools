@@ -17,13 +17,7 @@ QUICK = "--parametro memory_kib=8192 --parametro lanes=1"
 STEGO, CONTAINER = "nascosta è qui", "debole"
 
 # Questions of each command, with their answers.
-LEVEL = [(r"Continuare lo stesso\? \[s/N\] $", "s\n")]
-
-
-def generated(times=1):
-    return [*LEVEL, (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")]
-
-
+GENERATED = [(r"Ti fidi d[\s\S]*Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")]
 NEW_STEGO = [(r"Password della steganografia: $", STEGO + "\n"), (r"Ripeti la password: $", STEGO + "\n")]
 NEW_CONTAINER = [(r"Password del contenitore: $", CONTAINER + "\n"), (r"Ripeti la password: $", CONTAINER + "\n")]
 OPEN_CONTAINER = [(r"Password del contenitore .*: $", CONTAINER + "\n")]
@@ -65,7 +59,7 @@ def shell(programs, tmp_path):
 def test_whole_chain_in_a_pipeline(shell):
     """Questions come one at a time, in order, even if the commands start together (D37)."""
     made = shell(f"i8st-wrap {QUICK} --ricetta r.md seed.json | i8st-hide --copertura copertura.png --ricetta r.md"
-                 " | i8st-pack --nome vacanza.png --ricetta r.md -o backup.7z", [*generated(), *NEW_STEGO, *NEW_CONTAINER])
+                 " | i8st-pack --nome vacanza.png --ricetta r.md -o backup.7z", [*GENERATED, *NEW_STEGO, *NEW_CONTAINER])
     assert made.code == 0, made.screen[-800:]
     password = shown_words(made.screen)
     parsed = recipe.parse((shell.folder / "r.md").read_bytes())
@@ -84,7 +78,7 @@ def test_whole_chain_in_a_pipeline(shell):
 
 PIECES = {
     # command -> (script, answers); each reads standard input and writes standard output
-    "wrap": (f"i8st-wrap {QUICK} --nome dati", generated()),
+    "wrap": (f"i8st-wrap {QUICK} --nome dati", GENERATED),
     "hide": ("i8st-hide --copertura copertura.png", NEW_STEGO),
     "pack": ("i8st-pack --nome foto.png --formato zip", NEW_CONTAINER),
     "reveal": ("i8st-reveal", REVEAL),
@@ -117,7 +111,7 @@ def test_every_pair_of_commands(shell, first, second, undo):
 def test_any_file(shell):
     content = b"PK\x03\x04" + noise(500)
     (shell.folder / "archivio.zip").write_bytes(content)
-    made = shell(f"i8st-wrap {QUICK} archivio.zip -o busta.i8st", generated())
+    made = shell(f"i8st-wrap {QUICK} archivio.zip -o busta.i8st", GENERATED)
     assert made.code == 0
     opened = shell("i8st-unwrap busta.i8st -o copia", open_inner(shown_words(made.screen)))
     assert opened.code == 0 and "nome originale del file: archivio.zip" in opened.screen
@@ -127,21 +121,16 @@ def test_any_file(shell):
 def test_dice(shell):
     answers = [(rf"Lancio {n} di 35", str(n % 6 + 1)) for n in range(35)]
     made = shell(f"i8st-wrap --dadi {QUICK} seed.json -o b", [
-        *answers, (r"garanzia della password: completo[\s\S]*Premi un tasto", " "),
+        *answers, (r"Bastano i tuoi dadi[\s\S]*Premi un tasto", " "),
         (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")])
     assert made.code == 0
 
 
 def test_transcription_errors_show_the_words_again(shell):
     made = shell(f"i8st-wrap {QUICK} seed.json -o b", [
-        *LEVEL, (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", "sbagliata\n"),
+        (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", "sbagliata\n"),
         (r"non coincidono[\s\S]*Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: f"  {shown_words(s).upper()} \n")])
     assert made.code == 0
-
-
-def test_refusing_the_level_of_assurance(shell):
-    result = shell(f"i8st-wrap {QUICK} seed.json -o b", [(r"Continuare lo stesso\? \[s/N\] $", "n\n")])
-    assert result.code == 4 and not (shell.folder / "b").exists()
 
 
 def test_words_leave_no_trace_in_the_scrollback(shell):
@@ -319,7 +308,7 @@ def test_nothing_else_is_written(shell):
     calls = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
     made = shell(f"PATH={traceable}:$PATH strace -f -qq -e trace={calls} -o traccia bash -c 'i8st-wrap {QUICK} --ricetta r.md seed.json"
                  " | i8st-hide --copertura copertura.png --ricetta r.md | i8st-pack --nome v.png -o backup.7z'",
-                 [*generated(), *NEW_STEGO, *NEW_CONTAINER])
+                 [*GENERATED, *NEW_STEGO, *NEW_CONTAINER])
     assert made.code == 0, made.screen[-800:]
     trace = (shell.folder / "traccia").read_text()
     writes = [line for line in trace.splitlines()

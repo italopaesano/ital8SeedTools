@@ -4,7 +4,7 @@ import os
 
 from .. import assurance, chain, kdf, outfile, password, recipe, seedfile, wrap
 from ..archive import Entry, check_name
-from ..errors import I8stError, RefusedError, UsageError
+from ..errors import I8stError, UsageError
 from ..messages import text
 from .common import base_name, check_output, confirm_environment, parser, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, numbered
@@ -35,15 +35,11 @@ def _parameters(kdf_name: str, given: list[str]) -> dict:
 
 
 def _new_password(terminal: Terminal, with_dice: bool) -> str:
-    rolls = terminal.dice(assurance.full_rolls(password.WORDS)) if with_dice else []
+    rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORDS]) if with_dice else []
     generated = password.generate(rolls)
-    level = generated.assurance.level
+    trust = generated.trust
     terminal.say(text("cli.source", source=text(f"source.{generated.source}")))
-    terminal.say(text("cli.level", level=text(f"level.{level}")))
-    if level != assurance.COMPLETE:
-        missing = ", ".join(text(f"missing.{item}") for item in generated.assurance.missing)
-        if not terminal.confirm(text("cli.below-complete", missing=missing)):
-            raise RefusedError("assurance")
+    terminal.say(f"{text(f'trust.{trust.whom}')} {text(f'trust.{trust.whom}-detail', count=trust.missing_rolls)}")
     expected = password.join(generated.words)
     for _ in range(ATTEMPTS):
         terminal.show_briefly(f"{text('cli.write-down')}\n\n{numbered(generated.words)}")

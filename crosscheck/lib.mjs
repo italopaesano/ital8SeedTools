@@ -23,9 +23,13 @@ export class WrongPasswordError extends Error {}
 // Fixed names (Format 11, SPEC 2) and leading bytes (Format 3)
 // ---------------------------------------------------------------------------------------------
 
+/**
+ * Labels of the generation. No file contains them, so they are numbered apart from the format: "v2"
+ * does not mean a second version of the files (SPEC 2).
+ */
 export const LABELS = {
-  seedInit: 'ital8-seed-tools/v1/init',
-  seedExpand: 'ital8-seed-tools/v1/bip39',
+  seedInit: 'ital8-seed-tools/v2/init',
+  seedExpand: { 12: 'ital8-seed-tools/v2/bip39/12', 24: 'ital8-seed-tools/v2/bip39/24' },
   passwordInit: 'ital8-seed-tools/v1/password-init',
   passwordExpand: 'ital8-seed-tools/v1/password',
 };
@@ -80,9 +84,12 @@ export function encodeRecord(label, data) {
   return Buffer.concat([Buffer.from([labelBytes.length]), labelBytes, uint64(data.length), data]);
 }
 
-/** Every state, acc0 included. `initNumber` is the single byte that goes into acc0. */
-export function accumulatorStates(initLabel, initNumber, records) {
-  const states = [hmacSha256(initLabel, Buffer.from([initNumber]))];
+/**
+ * Every state, acc0 included. `initMessage` is the message of acc0: empty in a generation session,
+ * the byte 08 when only an inner password is needed (SPEC 7.1.1).
+ */
+export function accumulatorStates(initLabel, initMessage, records) {
+  const states = [hmacSha256(initLabel, initMessage)];
   for (const { label, data } of records) {
     states.push(hmacSha256(states.at(-1), encodeRecord(label, data)));
   }
@@ -105,12 +112,14 @@ export function hkdfExpand(prk, info, length) {
   return output.subarray(0, length);
 }
 
-/** `okm` is always 32 bytes: 24 words use all of it, 12 words the first 16 bytes. */
+/**
+ * Each length has its own label, so that knowing one seed says nothing about the other: this is why
+ * the number of words can be chosen last, and changed (SPEC 6.5, R-EST-0).
+ */
 export function extractSeed(finalState, wordCount) {
   if (wordCount !== 12 && wordCount !== 24) throw new Error('a seed has 12 or 24 words');
-  const okm = hkdfExpand(finalState, LABELS.seedExpand, 32);
-  const entropy = wordCount === 24 ? okm : okm.subarray(0, 16);
-  return { okm, entropy, words: wordsFromEntropy(entropy) };
+  const entropy = hkdfExpand(finalState, LABELS.seedExpand[wordCount], wordCount === 12 ? 16 : 32);
+  return { entropy, words: wordsFromEntropy(entropy) };
 }
 
 /** BIP39 mnemonic, checksum included, in English words joined by single spaces. */

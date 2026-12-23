@@ -9,9 +9,20 @@ from .buildinfo import NAME
 from .messages import text
 
 
+THEMES = ("tavolo", "tavolo-chiaro", "scacchi", "scacchi-chiaro")
+
+
 @dataclass(frozen=True)
 class Settings:
     min_pixels: int = 0
+    theme: str = THEMES[0]
+
+
+# Key in the file -> field, and which values are valid (R-SET-4).
+_KEYS = {
+    "stego.min_pixels": ("min_pixels", lambda value: type(value) is int and value >= 0),
+    "gui.theme": ("theme", lambda value: value in THEMES),
+}
 
 
 def paths() -> list[Path]:
@@ -33,17 +44,17 @@ def load() -> tuple[Settings, list[str]]:
 
 
 def _interpret(data: dict, path: Path) -> tuple[Settings, list[str]]:
-    warnings, min_pixels = [], 0
-    stego = data.pop("stego", {})
-    unknown = [str(key) for key in data]
-    if isinstance(stego, dict):
-        value = stego.pop("min_pixels", 0)
-        unknown += [f"stego.{key}" for key in stego]
-        if type(value) is int and value >= 0:
-            min_pixels = value
+    given: dict[str, object] = {}
+    for section, content in data.items():
+        given |= {f"{section}.{key}": value for key, value in content.items()} if isinstance(content, dict) else {section: content}
+    values, warnings = {}, []
+    for key, value in given.items():
+        if key not in _KEYS:
+            warnings.append(text("settings.unknown", key=key, path=path))
+            continue
+        field, valid = _KEYS[key]
+        if valid(value):
+            values[field] = value
         else:
-            warnings.append(text("settings.invalid", key="stego.min_pixels", path=path))
-    else:
-        unknown.append("stego")
-    warnings += [text("settings.unknown", key=key, path=path) for key in unknown]
-    return Settings(min_pixels), warnings
+            warnings.append(text("settings.invalid", key=key, path=path))
+    return Settings(**values), warnings

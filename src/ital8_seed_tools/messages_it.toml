@@ -1,7 +1,6 @@
 # Testi per l'utente (D33). Una traduzione è un altro file con le stesse chiavi.
 
 [error]
-assurance = "operazione annullata: livello di garanzia non confermato"
 checksum = "le parole non sono una seed valida: il controllo BIP39 non torna"
 empty-input = "nessun dato in ingresso: il comando precedente si è fermato?"
 entry-name = "nome non valido: serve un semplice nome di file, senza barre"
@@ -87,6 +86,14 @@ hwrng = "generatore hardware (/dev/hwrng)"
 tpm = "TPM letto direttamente (firmware chiuso, sullo stesso chip della CPU)"
 kernel = "kernel di riserva, che non aggiunge nulla alla prima lettura"
 
+[trust]
+dice = "Bastano i tuoi dadi."
+dice-detail = "La chiave resterebbe forte anche con un generatore difettoso."
+two-generators = "Ti fidi di due generatori."
+two-generators-detail = "Quello del sistema e quello del chip: dovrebbero sbagliare tutti e due."
+computer = "Ti fidi del generatore del computer."
+computer-detail = "Per non dipenderne mancano {count} lanci di dado vero."
+
 [level]
 complete = "completo"
 intermediate = "intermedio"
@@ -108,7 +115,6 @@ question = "Continuare lo stesso?"
 
 [cli]
 again = "Ripeti la password"
-below-complete = "Manca: {missing}. Continuare lo stesso?"
 broken-pipe = "il comando successivo ha chiuso il collegamento"
 dice = "Lancio {done} di {count}: premi il numero uscito (1-6) "
 different = "Le due digitazioni non coincidono."
@@ -118,7 +124,6 @@ fingerprint = "Fingerprint: {fingerprint}"
 found = "Trovato: {layer}"
 hide = "Premi un tasto per nascondere. Si nasconde da solo dopo {seconds} secondi."
 interrupted = "interrotto"
-level = "Livello di garanzia della password: {level}"
 lost-metadata = "metadati dell'immagine non copiati: {names}"
 new-container-password = "Password del contenitore"
 new-stego-password = "Password della steganografia"

@@ -41,24 +41,46 @@ assert.equal(hex(Buffer.from(PW_ACCENTS.normalize('NFKD'))), '706572636865cc8120
 // Generation (section 4)
 // ---------------------------------------------------------------------------------------------
 
-const SESSION_RECORDS = [
-  'F1-testo', 'F1-tasti', 'G1-kernel', 'F2-griglia', 'F2-clic', 'F2-moto', 'G2-hwrng', 'F3-dadi-completi', 'G3-hwrng',
-];
-const PASSWORD_RECORDS = ['G1-kernel', 'G2-hwrng', 'F3-dadi-completi'];
+const EMPTY = Buffer.alloc(0);
 
+/** The ten records of SPEC 6.4, in order; `source` is the generator read for G2 and G3. */
+const sessionRecords = (source) => [
+  'F1-testo', 'F1-tasti', 'G1-kernel',
+  'F2-griglia', 'F2-clic', 'F2-moto', `G2-${source}`,
+  'F3-dadi', 'F3-dadi-virtuali', `G3-${source}`,
+];
+const PASSWORD_RECORDS = ['G1-kernel', 'G2-hwrng', 'F3-dadi'];
+
+/** The same data everywhere: these vectors test the chain, not the layout of each record. */
 const withCountingData = (labels) => labels.map((label) => ({ label, data: countingBytes(32) }));
 
+/** The records of a skipped game stay in the chain, empty, and their labels say why (SPEC 6.4). */
+const withGamesSkipped = (records) => records.map((record) => (
+  record.label.startsWith('F') ? { label: `${record.label}-saltato`, data: EMPTY } : record
+));
+
+/** Every state, then the two seeds that the last one gives. */
+function sessionVector(states) {
+  const seed12 = extractSeed(states.at(-1), 12);
+  const seed24 = extractSeed(states.at(-1), 24);
+  return {
+    states: states.map(hex),
+    entropy12: hex(seed12.entropy),
+    words12: seed12.words,
+    entropy24: hex(seed24.entropy),
+    words24: seed24.words,
+  };
+}
+
 function generationVectors() {
-  const states24 = accumulatorStates(LABELS.seedInit, 24, withCountingData(SESSION_RECORDS));
-  const states12 = accumulatorStates(LABELS.seedInit, 12, withCountingData(SESSION_RECORDS));
-  const statesPassword = accumulatorStates(LABELS.passwordInit, 8, withCountingData(PASSWORD_RECORDS));
-  const seed24 = extractSeed(states24.at(-1), 24);
-  const seed12 = extractSeed(states12.at(-1), 12);
-  const sessionPassword = extractInnerPassword(states24.at(-1));
+  const statesPlayed = accumulatorStates(LABELS.seedInit, EMPTY, withCountingData(sessionRecords('hwrng')));
+  const statesSkipped = accumulatorStates(LABELS.seedInit, EMPTY, withGamesSkipped(withCountingData(sessionRecords('kernel'))));
+  const statesPassword = accumulatorStates(LABELS.passwordInit, Buffer.from([8]), withCountingData(PASSWORD_RECORDS));
+  const sessionPassword = extractInnerPassword(statesPlayed.at(-1));
   const reducedPassword = extractInnerPassword(statesPassword.at(-1));
   return {
-    'GEN-ACC-1': { states: states24.map(hex), okm: hex(seed24.okm), words: seed24.words },
-    'GEN-ACC-2': { states: states12.map(hex), okm16: hex(seed12.entropy), words: seed12.words },
+    'GEN-ACC-1': sessionVector(statesPlayed),
+    'GEN-ACC-2': sessionVector(statesSkipped),
     'GEN-PWD-1': { okm: hex(sessionPassword.okm), words: sessionPassword.words },
     'GEN-PWD-2': { states: statesPassword.map(hex), okm: hex(reducedPassword.okm), words: reducedPassword.words },
   };

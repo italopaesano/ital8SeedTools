@@ -22,8 +22,7 @@ def _load(name: str) -> dict:
 
 
 def _states(case: dict) -> list[str]:
-    chain = (accumulator.Accumulator.for_seed(case["word_count"]) if case["kind"] == "seed"
-             else accumulator.Accumulator.for_password())
+    chain = accumulator.Accumulator.for_seed() if case["kind"] == "seed" else accumulator.Accumulator.for_password()
     states = [chain.state.hex()]
     for record in case["records"]:
         chain.absorb(record["label"], bytes.fromhex(record["data"]))
@@ -45,8 +44,11 @@ def generation() -> bool:
     for case in _load("gen.json")["vectors"].values():
         states = _states(case)
         last = bytes.fromhex(states[-1])
-        words = extract.words_from_state(last, case["word_count"]) if case["expand"] == "seed" else password.words_from_state(last)
-        if case["states"] != states or case["words"] != " ".join(words):
+        if "words" in case:
+            right = case["words"] == " ".join(password.words_from_state(last))
+        else:
+            right = all(case[f"words{count}"] == " ".join(extract.words_from_state(last, count)) for count in extract.WORD_COUNTS)
+        if not right or case["states"] != states:
             return False
     return True
 
