@@ -1,0 +1,58 @@
+"""The only place that writes files: never over an existing one, always read back (R-PROVA-2)."""
+
+import hashlib
+import os
+
+from .errors import I8stError, UsageError, VerifyError
+
+
+def _write_and_compare(descriptor: int, data: bytes) -> None:
+    view = memoryview(data)
+    while view:
+        view = view[os.write(descriptor, view) :]
+    os.ftruncate(descriptor, len(data))
+    os.fsync(descriptor)
+    # Drop the cached pages, so that the comparison reads the device.
+    os.posix_fadvise(descriptor, 0, 0, os.POSIX_FADV_DONTNEED)
+    os.lseek(descriptor, 0, os.SEEK_SET)
+    digest = hashlib.sha256()
+    while block := os.read(descriptor, 1 << 20):
+        digest.update(block)
+    if digest.digest() != hashlib.sha256(data).digest():
+        raise VerifyError("read-back")
+
+
+def create(path: str, data: bytes) -> None:
+    try:
+        descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
+    except FileExistsError:
+        raise UsageError("file-exists", path=path) from None
+    except OSError as error:
+        raise I8stError("write", path=path, reason=error.strerror) from None
+    try:
+        _write_and_compare(descriptor, data)
+    except BaseException as error:
+        os.unlink(path)  # nothing half-written is left behind
+        if isinstance(error, OSError):
+            raise I8stError("write", path=path, reason=error.strerror) from None
+        raise
+    finally:
+        os.close(descriptor)
+
+
+def update(path: str, data: bytes) -> None:
+    """Rewrite in place an existing recipe, the only file the program changes."""
+    try:
+        descriptor = os.open(path, os.O_RDWR | os.O_CLOEXEC)
+        try:
+            _write_and_compare(descriptor, data)
+        finally:
+            os.close(descriptor)
+    except OSError as error:
+        raise I8stError("write", path=path, reason=error.strerror) from None
+
+
+def same_device(first: str, second: str) -> bool:
+    """Whether two destinations are on the same device (R-RIC-1)."""
+    folders = (os.path.dirname(os.path.abspath(path)) for path in (first, second))
+    return len({os.stat(folder).st_dev for folder in folders}) == 1

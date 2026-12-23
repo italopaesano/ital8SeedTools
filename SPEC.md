@@ -79,6 +79,10 @@ Tre livelli, tutti sullo stesso nucleo.
 | `chain` | Costruzione, prova e apertura della catena di strati (sezioni 7.4 e 7.5) |
 | `canonical_json` | JSON canonico (Format §2) |
 | `buildinfo` | Versione, commit e hash di `flake.lock` fissati alla costruzione |
+| `errors` | Errori previsti e loro codice d'uscita (R-CLI-6) |
+| `archive` | Archivi cifrati 7z e zip con una sola voce, in memoria |
+| `png` | Controllo delle immagini di copertura e copia dei metadati |
+| `outfile` | L'unico punto che scrive file: mai su uno esistente, sempre riletti (R-PROVA-2) |
 | `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
 
 I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo della tabella importa l'uno o l'altra.
@@ -279,7 +283,7 @@ Formato: Format Specification §7, con le precisazioni seguenti.
 
 - **R-STEGO-1.** Il flusso di ChaCha20 si legge a gruppi di 4 byte come interi a 32 bit big-endian, come ogni altro intero del formato (D23).
 - **R-STEGO-2.** Immagini accettate: PNG a 8 bit per canale, RGB o RGBA; tavolozza, scala di grigi e 16 bit si rifiutano. Tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita non è interlacciata.
-- **R-STEGO-3.** Lettura e scrittura con Pillow, senza conversioni di colore. Profilo colore e metadati dell'originale si copiano invariati per quanto Pillow lo consente; quelli non copiabili si elencano a schermo. Nessun metadato nomina il programma.
+- **R-STEGO-3.** Lettura e scrittura con Pillow, senza conversioni di colore. Profilo colore e metadati dell'originale si copiano invariati per quanto Pillow lo consente; quelli non copiabili si elencano a schermo. Nessun metadato nomina il programma. Si rifiutano anche le immagini animate, di cui resterebbe un solo fotogramma, e le RGB con un colore trasparente dichiarato (tRNS), dove un bit cambiato potrebbe diventare visibile.
 - **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra il limite dell'1 % per il carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Una busta reale pesa circa 700–750 byte, quindi servono circa 200.000 pixel.
 - **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
 - **R-STEGO-6.** L'immagine di copertura dovrebbe nascere PNG (screenshot, grafici, scansioni); lo schermo lo ricorda.
@@ -465,7 +469,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D38 File qualsiasi | Il recupero si ferma dopo lo strato interno; tipo `file` nella ricetta; schermata di salvataggio (R-REC-5, R-GUI-5) | Decisa |
 | D39 Versione principale dei documenti | Il repository; i documenti online non si aggiornano più | Decisa |
 | D40 Ambiente grafico dell'immagine live | `cage`: una sola finestra a schermo intero, senza desktop | Decisa |
-| D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `cli`, `gui` | Decisa, da rivedere |
+| D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `errors`, `archive`, `png`, `outfile`, `cli`, `gui` | Decisa, da rivedere |
 | D42 Limiti ai parametri delle KDF | 4 GiB, 64 passate, 64 corsie, `p` 64: un'intestazione alterata non deve bloccare la macchina | Decisa, da rivedere |
 | D43 Scritture dei comandi | Nessuna seed in chiaro su file; nessun file esistente sovrascritto (R-CLI-3, R-CLI-9) | Decisa, da rivedere |
 

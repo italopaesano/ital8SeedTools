@@ -1,0 +1,161 @@
+import json
+import os
+
+import pytest
+from samples import FAST, WORDS_12, noise, picture
+
+from ital8_seed_tools import chain, outfile, recipe, seedfile
+from ital8_seed_tools.archive import Entry
+from ital8_seed_tools.chain import Container, Hiding, Inner
+from ital8_seed_tools.errors import CorruptError, I8stError, UsageError
+
+SEED = Entry("seed.json", seedfile.build(WORDS_12))
+ZIP = Entry("mio.zip", b"PK\x03\x04" + noise(300))
+IMAGE = Entry("foto.png", picture(9, 9))
+PASSWORDS = {"envelope": "otto parole", "png": "nascosta", "7z": "debole", "zip": "debole"}
+INNER = Inner(PASSWORDS["envelope"], params=FAST)
+
+
+def answer(kind, error):
+    assert error is None
+    return PASSWORDS[kind]
+
+
+def layers_for(names):
+    return {
+        "inner": INNER if "inner" in names else None,
+        "hiding": Hiding(picture(700, 600), PASSWORDS["png"]) if "hiding" in names else None,
+        "container": Container("zip" if "zip" in names else "7z", "foto.png", "debole")
+        if {"7z", "zip"} & set(names) else None,
+    }
+
+
+@pytest.mark.parametrize("entry", [SEED, ZIP, IMAGE], ids=lambda e: e.name)
+@pytest.mark.parametrize("names", [("inner",), ("inner", "hiding"), ("inner", "7z"), ("inner", "hiding", "7z"),
+                                   ("inner", "hiding", "zip")], ids="+".join)
+def test_full_circle(entry, names):
+    built = chain.protect(entry, "backup", **layers_for(names))
+    text = recipe.Recipe(built.layers).to_markdown()
+    for known in (None, recipe.parse(text)):
+        opened = chain.open_chain(built.data, answer, known)
+        assert (opened.name, opened.content) == (entry.name, entry.content)
+        assert (opened.seed is not None) == (entry is SEED)
+    assert built.layers[0]["file"] == "backup"
+    assert built.layers[-1] == {"type": "seed-json" if entry is SEED else "file"}
+
+
+def test_recipe_reveals_nothing_secret():
+    built = chain.protect(ZIP, "backup.7z", **layers_for(("inner", "hiding", "7z")))
+    text = recipe.Recipe(built.layers).to_markdown().decode()
+    for secret in (*PASSWORDS.values(), ZIP.name):
+        assert secret not in text
+
+
+def test_containers_without_inner_layer_can_stop():
+    built = chain.protect(ZIP, "x.7z", container=Container("7z", "mio.zip", "debole"))
+    asked = []
+
+    def stop_at_zip(kind, _):
+        asked.append(kind)
+        return "debole" if kind == "7z" else None
+
+    opened = chain.open_chain(built.data, stop_at_zip)
+    assert opened.content == ZIP.content and opened.name == "mio.zip" and asked == ["7z", "zip"]
+    # With the recipe the end of the chain is known: no question about the zip.
+    opened = chain.open_chain(built.data, answer, recipe.Recipe(built.layers))
+    assert opened.content == ZIP.content
+
+
+def test_wrong_password_can_be_retried():
+    built = chain.protect(SEED, "x", **layers_for(("inner",)))
+    errors = []
+
+    def second_try(kind, error):
+        errors.append(error and error.key)
+        return "sbagliata" if error is None else PASSWORDS[kind]
+
+    assert chain.open_chain(built.data, second_try).seed.words == WORDS_12
+    assert errors == [None, "password-or-corrupt"]
+
+
+def test_damaged_header_is_reported_without_asking():
+    built = chain.protect(SEED, "x", **layers_for(("inner",)))
+    with pytest.raises(CorruptError):
+        chain.open_chain(built.data[:-1], lambda *_: pytest.fail("asked for a password"))
+
+
+def test_wrong_recipe():
+    one = chain.protect(SEED, "x", **layers_for(("inner", "7z")))
+    two = chain.protect(SEED, "x", **layers_for(("inner", "7z")))
+    with pytest.raises(UsageError):
+        chain.open_chain(one.data, answer, recipe.Recipe(two.layers))
+
+
+def test_recipe_with_another_layer_type():
+    built = chain.protect(SEED, "x", **layers_for(("inner",)))
+    known = recipe.Recipe([{**built.layers[0], "type": "7z-outer"}, *built.layers[1:]])
+    with pytest.raises(UsageError):
+        chain.open_chain(built.data, answer, known)
+
+
+def test_plain_seed_and_unknown_files():
+    assert chain.open_chain(SEED.content, answer).seed.words == WORDS_12
+    with pytest.raises(I8stError):
+        chain.open_chain(b"something else", answer)
+
+
+def test_no_layers():
+    with pytest.raises(UsageError):
+        chain.protect(SEED, "x")
+
+
+def test_recipe_round_trip_and_updates():
+    built = chain.protect(SEED, "busta.i8st", **layers_for(("inner",)))
+    value = recipe.Recipe(built.layers, fingerprint="73c5da0a", location="cassetto `strano`\n```")
+    again = recipe.parse(value.to_markdown())
+    assert again == value
+    again.add_outside(recipe.layer("7z-outer", b"packed", "b.7z"), built.data)
+    assert [item["type"] for item in again.layers] == ["7z-outer", "envelope", "7z-inner", "seed-json"]
+    with pytest.raises(UsageError):
+        again.add_outside(recipe.layer("7z-outer", b"y"), b"another file")
+
+
+def test_recipe_accepts_indented_json_and_refuses_damage():
+    value = recipe.Recipe([recipe.layer("7z-outer", b"x")])
+    pretty = json.dumps(json.loads(value.to_json()), indent=2)
+    assert recipe.parse(f"testo\n```ital8-seed-tools-recipe\n{pretty}\n```\n".encode()) == value
+    block = "```ital8-seed-tools-recipe\n%s\n```"
+    for bad in ("", "nessun blocco", block % "{", block % '{"recipe":1}',
+                block % '{"recipe":1,"created":"2026-12-19T00:00:00Z","program":{},"layers":[{"type":"x"}]}',
+                block % '{"recipe":1,"created":"2026-12-19T00:00:00Z","program":{},"layers":[{"type":"file"},{"type":"envelope"}]}'):
+        with pytest.raises(CorruptError):
+            recipe.parse(bad.encode())
+    with pytest.raises(I8stError):
+        recipe.parse((block % '{"recipe":2,"layers":[]}').encode())
+
+
+def test_files_are_never_overwritten(tmp_path):
+    path = str(tmp_path / "backup.7z")
+    outfile.create(path, b"one")
+    assert os.stat(path).st_mode & 0o777 == 0o600
+    with pytest.raises(UsageError):
+        outfile.create(path, b"two")
+    outfile.update(path, b"x")
+    assert open(path, "rb").read() == b"x"
+    with pytest.raises(I8stError):
+        outfile.create(str(tmp_path / "missing" / "x"), b"")
+
+
+def test_failed_writes_leave_nothing(tmp_path, monkeypatch):
+    def full(*_):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(os, "write", full)
+    with pytest.raises(I8stError):
+        outfile.create(str(tmp_path / "x"), b"data")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_same_device(tmp_path):
+    assert outfile.same_device(str(tmp_path / "a"), str(tmp_path / "b"))
+    assert not outfile.same_device(str(tmp_path / "a"), "/dev/shm/b")

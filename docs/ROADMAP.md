@@ -32,16 +32,16 @@
   - [x] Crediti e tre livelli di garanzia
   - [x] Programma di prova che ripete una generazione da record salvati, fuori dal pacchetto
 
-- [ ] **Fase 3 — Strati, catena e ricetta**
+- [x] **Fase 3 — Strati, catena e ricetta**
   *Finita quando* una seed di prova e uno zip fanno andata e ritorno identici, e `7zz` apre i nostri archivi.
   Requisiti: R-DEP-3, 4; R-AMB-3; R-WRAP; R-STEGO; R-PACK; R-PROVA; R-REC-1, 2, 5; R-RIC-2, 3, 4, 5; R-VER-3; R-TEST-7.
-  - [ ] Derivazione delle chiavi, busta e `seed.json`
-  - [ ] Strato interno 7z, ridecifrato prima di consegnarlo
-  - [ ] Steganografia, con rifiuto dei PNG a 16 bit
-  - [ ] Contenitore esterno 7z o zip
-  - [ ] Ricetta senza segreti
-  - [ ] Catena completa in memoria, per una seed e per un file qualsiasi
-  - [ ] File corrotti e password sbagliate: sempre un errore chiaro
+  - [x] Derivazione delle chiavi, busta e `seed.json`
+  - [x] Strato interno 7z, ridecifrato prima di consegnarlo
+  - [x] Steganografia, con rifiuto dei PNG a 16 bit
+  - [x] Contenitore esterno 7z o zip
+  - [x] Ricetta senza segreti
+  - [x] Catena completa in memoria, per una seed e per un file qualsiasi
+  - [x] File corrotti e password sbagliate: sempre un errore chiaro
 
 - [ ] **Fase 4 — Seconda implementazione, formato congelato**
   *Finita quando* non resta nessun `PENDING`. Da qui in poi, cambiare il formato significa fare la versione 2.

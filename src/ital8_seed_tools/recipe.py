@@ -1,0 +1,120 @@
+"""Recipe: the chain of layers, without secrets, for people and for the program (Format §9)."""
+
+import hashlib
+import re
+from dataclasses import dataclass, field
+
+from . import canonical_json, stego
+from .buildinfo import FLAKE_LOCK_SHA256, program
+from .envelope import check_format
+from .errors import CorruptError, UsageError
+from .kdf import ARGON2ID
+from .messages import text
+
+INFO_STRING = "ital8-seed-tools-recipe"
+VERSION = 1
+SEVEN_ZIP, ZIP, PNG = "7z-outer", "zip-outer", "png-lsb-perm"
+ENVELOPE, INNER, SEED, FILE = "envelope", "7z-inner", "seed-json", "file"
+TYPES = (SEVEN_ZIP, ZIP, PNG, ENVELOPE, INNER, SEED, FILE)
+CONTENTS = (SEED, FILE)
+_BLOCK = re.compile(rf"^```{INFO_STRING}[ \t]*\r?\n(.*?)\r?\n```", re.MULTILINE | re.DOTALL)
+
+
+def layer(kind: str, data: bytes | None = None, file: str | None = None, **details: object) -> dict:
+    """Describe a layer. The last one gets neither name nor hash: they could reveal it."""
+    result: dict = {"type": kind, **details}
+    if data is not None:
+        result["sha256"] = hashlib.sha256(data).hexdigest()
+    if file is not None:
+        result["file"] = file
+    return result
+
+
+def stego_layer(image: bytes, file: str | None) -> dict:
+    return layer(
+        PNG, image, file, method=stego.METHOD, method_version=stego.METHOD_VERSION,
+        kdf=ARGON2ID, params=stego.PARAMS,
+    )
+
+
+@dataclass
+class Recipe:
+    layers: list[dict]
+    created: str = field(default_factory=canonical_json.timestamp)
+    author: dict = field(default_factory=lambda: {**program(), "flake_lock_sha256": FLAKE_LOCK_SHA256})
+    fingerprint: str | None = None
+    location: str | None = None
+
+    def add_outside(self, new: dict, content: bytes) -> None:
+        """Put a layer around the chain, if `content` is really its outermost layer (R-CLI-4)."""
+        self.check_outermost(content)
+        self.layers.insert(0, new)
+
+    def check_outermost(self, data: bytes) -> None:
+        if self.layers and self.layers[0].get("sha256") != hashlib.sha256(data).hexdigest():
+            raise UsageError("recipe-mismatch")
+
+    def to_json(self) -> bytes:
+        value: dict = {
+            "recipe": VERSION, "created": self.created, "program": self.author, "layers": self.layers,
+        }
+        if self.fingerprint:
+            value["fingerprint"] = self.fingerprint
+        if self.location:
+            value["location"] = self.location
+        return canonical_json.dump(value)
+
+    def to_markdown(self) -> bytes:
+        """The readable part is generated from the same data as the block (R-RIC-3)."""
+        lines = [
+            text("recipe.title"), "",
+            text("recipe.created", created=self.created, version=self.author.get("version", "?"),
+                 commit=self.author.get("commit", "?")), "",
+            text("recipe.warning"), "",
+        ]
+        if self.fingerprint:
+            lines += [text("recipe.fingerprint", fingerprint=_code(self.fingerprint)), ""]
+        if self.location:
+            lines += [text("recipe.location", location=_code(self.location)), ""]
+        lines += [text("recipe.chain"), ""]
+        for number, item in enumerate(self.layers, 1):
+            lines.append(f"{number}. {text('recipe.layer.' + item['type'])}")
+            lines += [f"   - {detail}" for detail in _details(item)]
+        lines += ["", text("recipe.block"), "", f"```{INFO_STRING}", self.to_json().decode("utf-8"), "```", ""]
+        return "\n".join(lines).encode("utf-8")
+
+
+def _code(value: object) -> str:
+    return "`" + re.sub(r"[`\r\n]", "'", str(value)) + "`"
+
+
+def _details(item: dict) -> list[str]:
+    details = []
+    if "file" in item:
+        details.append(text("recipe.file", file=_code(item["file"])))
+    if "kdf" in item:
+        params = ", ".join(f"{name} {value}" for name, value in sorted(item["params"].items()))
+        details.append(text("recipe.kdf", kdf=item["kdf"], params=params))
+    if "sha256" in item:
+        details.append(text("recipe.sha256", sha256=_code(item["sha256"])))
+    return details
+
+
+def parse(data: bytes) -> Recipe:
+    block = _BLOCK.search(data.decode("utf-8", "replace"))
+    if block is None:
+        raise CorruptError("no-recipe")
+    value = canonical_json.load_object(block[1].encode("utf-8"))
+    check_format(value.get("recipe"), VERSION)
+    layers = value.get("layers")
+    valid = (
+        isinstance(layers, list)
+        and all(isinstance(item, dict) and item.get("type") in TYPES for item in layers)
+        and all(isinstance(item["params"], dict) for item in layers if "kdf" in item)
+        and not any(item["type"] in CONTENTS for item in layers[:-1])
+        and isinstance(value.get("program"), dict)
+    )
+    if not valid:
+        raise CorruptError("no-recipe")
+    canonical_json.parse_timestamp(value.get("created"))
+    return Recipe(layers, value["created"], value["program"], value.get("fingerprint"), value.get("location"))

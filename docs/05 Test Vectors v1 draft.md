@@ -98,6 +98,8 @@ payload:  ASCII "I8STtest" (8 bytes) → M = 32 + 64 = 96 bits
 
 **STEGO-2.** The same stego image read with the password `wrong password`: the decoded data MUST fail the success check, either through a length above the capacity or through unknown leading bytes.
 
+**STEGO-3.** The cover of STEGO-1 with an alpha channel, A = (5·x + 9·y) mod 256, colour type RGBA. Alpha is not a carrier: every value in the table above MUST be the same, and the alpha values MUST be unchanged after embedding.
+
 ## 8. Storage and versioning
 
 The vectors live in two forms that must stay aligned: files for programs, this document for people.

@@ -1,11 +1,13 @@
-"""Canonical JSON (Format §2): sorted keys, no spaces, UTF-8 without escapes."""
+"""Conventions of Format §2: canonical JSON and UTC timestamps."""
 
 import json
+from datetime import UTC, datetime
 
 from .errors import CorruptError
 
 
 def dump(value: object) -> bytes:
+    """Sorted keys, no spaces, UTF-8 without escapes."""
     return json.dumps(
         value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, allow_nan=False
     ).encode("utf-8")
@@ -24,3 +26,15 @@ def load_object(data: bytes) -> dict:
     if not isinstance(value, dict):
         raise CorruptError("json")
     return value
+
+
+def timestamp() -> str:
+    return datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_timestamp(value: object) -> datetime:
+    try:
+        moment = datetime.fromisoformat(value)
+        return moment.astimezone(UTC) if moment.tzinfo else moment.replace(tzinfo=UTC)
+    except (TypeError, ValueError, OverflowError):
+        raise CorruptError("json") from None

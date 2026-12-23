@@ -59,6 +59,11 @@ def test_word_count_changes_the_words():
     assert not set(long["words"].split()[:11]) >= set(short["words"].split()[:11])
 
 
+def test_12_words_use_the_first_16_bytes():
+    result = replay({"kind": "seed", "word_count": 12, "records": []})
+    assert result["words"].split() == extract.words_from_entropy(bytes.fromhex(result["okm"])[:16])
+
+
 def test_state_is_wiped():
     acc = Accumulator.for_seed(12)
     acc.absorb("F1-testo", b"x")

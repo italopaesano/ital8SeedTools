@@ -48,11 +48,17 @@ def used_message_keys():
             yield f"error.{key}"
 
 
-def test_every_message_exists():
-    texts = tomllib.loads((PACKAGE / "messages_it.toml").read_text("utf-8"))
-    for key in used_message_keys():
-        node = texts
-        for part in key.split("."):
-            assert part in node, key
-            node = node[part]
-        assert isinstance(node, str), key
+def leaves(node, prefix=""):
+    for key, value in node.items():
+        if isinstance(value, dict):
+            yield from leaves(value, f"{prefix}{key}.")
+        else:
+            yield prefix + key
+
+
+def test_messages_match_the_code():
+    texts = set(leaves(tomllib.loads((PACKAGE / "messages_it.toml").read_text("utf-8"))))
+    used = set(used_message_keys())
+    prefixes = tuple(key for key in used if key.endswith("."))  # e.g. text("recipe.layer." + type)
+    assert not {key for key in used if not key.endswith(".")} - texts, "missing texts"
+    assert not {key for key in texts - used if not key.startswith(prefixes)}, "unused texts"
