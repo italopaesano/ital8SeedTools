@@ -1,6 +1,6 @@
 # ital8 seed tools — Format Specification v1 (draft)
 
-Dec 19, 2026 · @Italo
+Dec 19, 2026, revised Dec 23, 2026 · @Italo
 
 This document specifies, byte by byte, the files produced by the ital8 seed tools, so that anyone can read them without the tools’ code.
 
@@ -10,7 +10,7 @@ This specification is the contract for recovery without the program (manifesto c
 
 Status: draft of format version 1. The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
 
-The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in RFC 2119. Related documents: [Manifesto Part I](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B), [Manifesto Part II](https://claude.ai/artifact/15YvCuNTiMpZypnNTWZEnn), [Program specification v0](https://claude.ai/artifact/VHNRmdbgJuMYcsSEcd241r).
+The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in RFC 2119. Related documents: [Manifesto Part I](01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md), [Manifesto Part II](02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md), [Program specification](../SPEC.md).
 
 ## 2. Conventions
 
@@ -61,7 +61,7 @@ The envelope carries the project’s own data: a cleartext header describing how
 | `format` | integer | yes | Envelope format version, currently 1 |
 | `type` | string | yes | Envelope type; currently only `wrap-c` |
 | `created` | string | yes | Creation time of this layer |
-| `program` | object | yes | `name`, `version` (semantic version) and `commit` (source commit, hex) of the writer |
+| `program` | object | yes | `name`, `version` (semantic version) and `commit` of the writer. `commit` is the source commit, 40 hex characters, followed by `-dirty` when the sources had uncommitted changes, or `unknown`; readers use it for information only |
 | `kdf` | string | yes | `argon2id` or `scrypt` |
 | `params` | object | yes | KDF parameters (section 5) |
 | `salt` | string | yes | 16 random bytes |
@@ -69,6 +69,8 @@ The envelope carries the project’s own data: a cleartext header describing how
 | `payload_length` | integer | yes | Length in bytes of the inner archive |
 
 Readers MUST reject a `format` higher than the highest they implement, MUST ignore unknown keys, and MUST check that the bytes after the header number exactly `payload_length`.
+
+KDF parameters are bounded: at most 4 GiB of memory (`memory_kib` × 1024 bytes for Argon2id, 128 × `r` × 2^`log2_n` bytes for scrypt), 64 passes, 64 lanes, and `p` at most 64. Writers MUST NOT exceed these bounds and readers MUST reject larger values, so that an altered header cannot exhaust the machine.
 
 The header is not authenticated. Altering it only makes recovery fail; it cannot weaken the inner layer, because the inner archive cannot be opened without the password. Keeping more than one copy covers this availability risk.
 
@@ -90,7 +92,11 @@ archive   = 7z, AES-256, encrypted header, password password7
 
 The output length is always 32 bytes; Argon2id uses no secret value and no associated data. Implementation note: the default scrypt parameters need 2 GiB, and some APIs cap memory lower (Python’s hashlib.scrypt refuses 2^31 bytes or more; the OpenSSL command line needs maxmem\_bytes raised). The OpenSSL command line computes Argon2id only from version 3.2, when built with Argon2.
 
-The archive uses the standard 7-Zip AES-256 method, whose own SHA-256 key derivation is applied to `password7`. Header encryption MUST be enabled, so entry names and sizes stay hidden. The archive contains exactly one entry: `seed.json` for a seed backup, or the original file name for any other file. The compression method is free; LZMA2 is recommended.
+The archive uses the standard 7-Zip AES-256 method, whose own SHA-256 key derivation is applied to `password7`. Header encryption MUST be enabled, so entry names and sizes stay hidden. The compression method is free; LZMA2 is recommended.
+
+The archive contains exactly one entry: `seed.json` for a seed backup, or the original file name for any other file. The name `seed.json` is reserved: writers MUST NOT store under it a file that is not a valid `seed.json` (section 6). An entry name is a plain file name, without path separators, and readers MUST NOT use it as a path.
+
+Recovery ends here. The entry is the content being protected, never another layer, whatever its leading bytes: a ZIP or PNG file protected by the user is delivered as it is.
 
 ## 6. seed.json
 
@@ -147,7 +153,7 @@ A standard archive with a weak password, for deterrence and to protect the cover
 
 ## 9. Recipe file
 
-Each backup gets a recipe: a Markdown file for people, with a machine-readable block that `seed-unwrap` can follow. It records what the files cannot say about themselves, above all that an image carries a payload.
+Each backup gets a recipe: a Markdown file for people, with a machine-readable block that `i8st-unwrap` can follow. It records what the files cannot say about themselves, above all that an image carries a payload.
 
 The recipe MUST NOT contain passwords, password hints, or where passwords are kept. It SHOULD be stored apart from the backup: found together, it cancels the deception layers, though not the inner layer.
 
@@ -162,7 +168,20 @@ The machine-readable part is the first fenced code block with info string `ital8
 | `fingerprint` | string | no | As in `seed.json` |
 | `location` | string | no | Where the backup is kept; highly sensitive |
 
-Layer `type` values: `7z-outer`, `zip-outer`, `png-lsb-perm`, `envelope`, `7z-inner`, `seed-json`. The human-readable part repeats the chain step by step, in the user’s language.
+Each layer type uses the following keys besides `type`; `file` is omitted when the name is not known, for example in a pipeline.
+
+| Layer `type` | Other keys |
+| --- | --- |
+| `7z-outer`, `zip-outer` | `file`, `sha256` |
+| `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (1), `kdf`, `params` |
+| `envelope` | `file`, `sha256`, `kdf`, `params` |
+| `7z-inner` | `sha256` |
+| `seed-json` | none |
+| `file` | none |
+
+The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
+
+The JSON is written as a single line in canonical form (section 2). The human-readable part repeats the chain step by step, in the user’s language, and is not specified byte by byte.
 
 ## 10. Versioning
 
@@ -178,4 +197,4 @@ Each section will receive test vectors with known inputs and outputs, published 
 
 Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation and KDF labels, which start with `ital8-seed-tools/v1/`.
 
-The vector set is published in [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.
+The vector set is published in [Test Vectors v1](05%20Test%20Vectors%20v1%20draft.md); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.

@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.1 (bozza) · 19/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.2 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -8,14 +8,15 @@ Questo documento è la base dell'implementazione: chi scrive il codice non deve 
 
 | Documento | Ruolo | Lingua |
 | --- | --- | --- |
-| [Manifesto — Parte I: Le Basi](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B) | Principi della generazione, premesse P1–P3, corollari C1–C8 | Italiano |
-| [Manifesto — Parte II](https://claude.ai/artifact/15YvCuNTiMpZypnNTWZEnn) | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
-| [Format Specification v1](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi) | Formato dei file, byte per byte | Inglese |
-| [Procedura di recupero manuale](https://claude.ai/artifact/Vpt8bLSZvMPkBb3kZMAHn1) | Recupero senza il programma | Italiano |
-| [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA) | Ingressi noti e uscite attese | Inglese |
+| [Manifesto — Parte I: Le Basi](docs/01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md) | Principi della generazione, premesse P1–P3, corollari C1–C8 | Italiano |
+| [Manifesto — Parte II](docs/02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md) | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
+| [Format Specification v1](docs/03%20Format%20Specification%20v1%20draft.md) | Formato dei file, byte per byte | Inglese |
+| [Procedura di recupero manuale](docs/04%20Procedura%20di%20recupero%20manuale%20v1%20bozza.md) | Recupero senza il programma | Italiano |
+| [Test Vectors v1](docs/05%20Test%20Vectors%20v1%20draft.md) | Ingressi noti e uscite attese | Inglese |
+| [Roadmap](docs/ROADMAP.md) | Fasi dell'implementazione e loro stato | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, conservate come storia, non vincolanti | Italiano |
 
-Precedenza: per tutto ciò che riguarda i byte dei file prevale la Format Specification; per il resto prevale questo documento. Il manifesto prevale su entrambi: un requisito che lo contraddice è un errore da correggere.
+Precedenza: per tutto ciò che riguarda i byte dei file prevale la Format Specification; per il resto prevale questo documento. Il manifesto prevale su entrambi: un requisito che lo contraddice è un errore da correggere. La versione principale di tutti i documenti è questo repository (D39).
 
 Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in italiano (D29).
 
@@ -72,13 +73,20 @@ Tre livelli, tutti sullo stesso nucleo.
 | `detect` | Riconoscimento degli strati dalla firma iniziale |
 | `settings` | Lettura di `settings.toml` (sezione 5) |
 | `envcheck` | Controlli d'ambiente (sezione 4.1) |
-| `secrets` | `bytearray` dei segreti e loro sovrascrittura |
+| `secret_buffer` | `bytearray` dei segreti e loro sovrascrittura (non `secrets`, nome già usato dalla libreria standard) |
+| `fingerprint` | Fingerprint BIP32 (D35) |
+| `assurance` | Crediti e livelli di garanzia (sezione 6.6) |
+| `chain` | Costruzione, prova e apertura della catena di strati (sezioni 7.4 e 7.5) |
+| `canonical_json` | JSON canonico (Format §2) |
+| `buildinfo` | Versione, commit e hash di `flake.lock` fissati alla costruzione |
 | `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
+
+I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo della tabella importa l'uno o l'altra.
 
 ### 3.2 Dipendenze
 
 - **R-DEP-1.** Python 3.11 o successivo (`tomllib`, `hashlib`, `hmac`, `secrets`, `os.getrandom` sono nella libreria standard).
-- **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21), `Pillow` (PNG), `segno` (SeedQR), `embit` (fingerprint), `pyzipper` (zip cifrato, D31).
+- **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21; ChaCha20; curva secp256k1 per il fingerprint, D35), `Pillow` (PNG), `segno` (SeedQR), `pyzipper` (zip cifrato, D31).
 - **R-DEP-3.** `hashlib.scrypt` non si usa: non accetta un limite di memoria di 2^31 byte o più, quindi non calcola i parametri predefiniti (verificato il 19/12/2026).
 - **R-DEP-4.** Nessun programma esterno viene avviato durante il funzionamento normale: nessuna password passa mai a un altro processo (C6).
 
@@ -96,7 +104,7 @@ Tre livelli, tutti sullo stesso nucleo.
 
 ### 4.2 Regole su disco, memoria e segreti
 
-- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`).
+- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK e Mesa scrivono da soli cache in `~/.cache`: si disattivano prima di avviare l'interfaccia (verificato il 23/12/2026).
 - **R-AMB-5.** I segreti propri del programma stanno in `bytearray` e vengono sovrascritti a fine sessione.
 - **R-AMB-5a.** Limite dichiarato: oggetti immutabili di Python e testi dei widget GTK non si possono sovrascrivere. La protezione reale è lo spegnimento del sistema live; per questo, a fine sessione, l'interfaccia invita a spegnere.
 
@@ -106,8 +114,8 @@ Tre livelli, tutti sullo stesso nucleo.
 
 ### 4.4 Immagine live NixOS
 
-- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`.
-- **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta protetta da scrittura, nessuna periferica oltre alla chiavetta.
+- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma.
+- **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta live protetta da scrittura, nessuna periferica oltre a questa e alle chiavette di destinazione di backup e ricetta.
 - **R-AMB-9.** L'hash SHA-256 dell'immagine si annota quando la si costruisce e si confronta prima di ogni uso.
 
 ## 5. Impostazioni
@@ -145,8 +153,8 @@ Tre prove umane si alternano a tre letture di generatori; ogni fase entra nell'a
 ### 6.2 Prove umane
 
 - **R-F1-1.** Campo di testo; si prosegue con almeno 3 parole separate da spazi. Incolla disattivato. Si registrano il testo finale e ogni evento di tastiera (pressione e rilascio), correzioni comprese.
-- **R-F2-1.** Griglia 5 × 5 con i numeri da 1 a 25, ciascuno con uno di 5 colori. Disposizione mescolata con byte del kernel (Fisher–Yates con campionamento a rifiuto); la disposizione non riceve credito (D4).
-- **R-F2-2.** Si prosegue dopo almeno 12 clic. Per ogni clic: cella, coordinate in pixel con decimali, tempi. Tra un clic e l'altro: ogni movimento del puntatore. Dati della fase limitati a 64 KiB; oltre, gli eventi di movimento si scartano.
+- **R-F2-1.** Griglia 5 × 5 con i numeri da 1 a 25, ciascuno con uno di 5 colori. Disposizione mescolata con byte del kernel (Fisher–Yates con campionamento a rifiuto); la disposizione non riceve credito (D4). Le celle si numerano da 0 a 24 per righe, dall'alto a sinistra; i colori da 0 a 4.
+- **R-F2-2.** Si prosegue dopo almeno 12 clic. Per ogni clic: cella, coordinate in pixel con decimali rispetto all'angolo in alto a sinistra della griglia, tempi. Tra un clic e l'altro: ogni movimento del puntatore. Dati della fase limitati a 64 KiB; oltre, gli eventi di movimento si scartano.
 - **R-F3-1.** L'utente sceglie una modalità, con il credito di ciascuna a vista:
   1. dadi fisici completi: 50 lanci per 12 parole, 100 per 24;
   2. dadi fisici rapidi: 3 lanci;
@@ -243,7 +251,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24. Cinquanta lanci danno 129,2 bit,
 - **R-EST-2.** Dopo la conferma «ho trascritto», il programma chiede 3 parole in posizioni scelte con byte del kernel.
 - **R-EST-3.** Un errore riporta alla schermata delle parole; il controllo non si salta.
 - **R-EST-4.** A fine sessione si sovrascrivono i `bytearray` dei segreti e compare l'invito a spegnere.
-- **R-EST-5.** A fine sessione compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato con `embit` senza passphrase (D3).
+- **R-EST-5.** A fine sessione compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato senza passphrase (D3, D35).
 
 ## 7. Strati di protezione
 
@@ -253,7 +261,7 @@ Ogni strato si può usare da solo o in catena (C16). Le password dei tre strati 
 
 Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
-- **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate; i valori usati finiscono sempre nell'intestazione (C12).
+- **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate; i valori usati finiscono sempre nell'intestazione (C12) e restano entro i limiti della Format Specification §4 (D42).
 - **R-WRAP-2.** La chiave (32 byte) diventa la password del 7z come 64 caratteri esadecimali minuscoli.
 - **R-WRAP-3.** Il 7z si scrive con `py7zr` in memoria: AES-256, intestazione cifrata, una sola voce, compressione LZMA2.
 - **R-WRAP-4.** Prima di consegnare il risultato, il comando lo decifra e confronta il contenuto con l'originale (C13).
@@ -262,15 +270,15 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
 - **R-PWD-1.** La password dello strato interno la genera il programma: 8 parole della lista BIP39 inglese, cioè 88 bit, senza checksum (C14).
 - **R-PWD-2.** In una sessione di generazione: `HKDF-Expand(PRK = acc₉, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola.
-- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, i record G1 e G2 (cascata di 6.3) e, se l'utente vuole, F3; poi la stessa espansione di R-PWD-2. Il livello di garanzia si mostra come in 6.6, con T = 88 bit.
-- **R-PWD-4.** Le parole si mostrano da trascrivere; la verifica avviene con la prova di recupero (7.5).
+- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente vuole, F3, con le etichette e i dati di 6.4; infine la stessa espansione di R-PWD-2. Il livello di garanzia si mostra come in 6.6, con T = 88 bit: i dadi completi sono 35 lanci (90,5 bit).
+- **R-PWD-4.** Le parole si mostrano da trascrivere; la verifica avviene con la prova di recupero (7.5). Nei comandi, `i8st-wrap` le mostra solo sul terminale di controllo, sullo schermo alternativo perché non restino nella cronologia, poi chiede di ridigitarle; se non coincidono le mostra di nuovo (D36).
 
 ### 7.2 Steganografia: lsb-perm v1
 
 Formato: Format Specification §7, con le precisazioni seguenti.
 
 - **R-STEGO-1.** Il flusso di ChaCha20 si legge a gruppi di 4 byte come interi a 32 bit big-endian, come ogni altro intero del formato (D23).
-- **R-STEGO-2.** Immagini accettate: PNG a 8 bit per canale, RGB o RGBA; tavolozza, scala di grigi e 16 bit si rifiutano. L'interlacciamento è ammesso in lettura; l'uscita non è interlacciata.
+- **R-STEGO-2.** Immagini accettate: PNG a 8 bit per canale, RGB o RGBA; tavolozza, scala di grigi e 16 bit si rifiutano. Tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita non è interlacciata.
 - **R-STEGO-3.** Lettura e scrittura con Pillow, senza conversioni di colore. Profilo colore e metadati dell'originale si copiano invariati per quanto Pillow lo consente; quelli non copiabili si elencano a schermo. Nessun metadato nomina il programma.
 - **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra il limite dell'1 % per il carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Una busta reale pesa circa 700–750 byte, quindi servono circa 200.000 pixel.
 - **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
@@ -286,10 +294,11 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 ### 7.4 Recupero
 
-- **R-REC-1.** `i8st-unwrap` e la schermata di recupero riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino a `seed.json`. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi.
-- **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` segnala un archivio non valido: il messaggio dice «password sbagliata o archivio corrotto».
+- **R-REC-1.** `i8st-unwrap` e la schermata di recupero riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino al contenuto protetto. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi.
+- **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` solleva eccezioni di tipo diverso, di solito `TypeError`, a volte `Bad7zFile` (verificato il 23/12/2026): diventano tutte lo stesso messaggio, «password sbagliata o archivio corrotto».
 - **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
 - **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
+- **R-REC-5.** Il recupero finisce con il contenuto dello strato interno, qualunque sia il suo tipo: uno zip o un PNG protetti dall'utente si consegnano così come sono (D38). Se la catena non ha uno strato interno, l'utente può fermarsi a ogni strato. Il nome scritto nell'archivio è solo un suggerimento e non si usa mai come percorso.
 
 ### 7.5 Prova di recupero immediata (C13)
 
@@ -301,10 +310,12 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 ### 8.1 Regole comuni
 
 - **R-CLI-1.** I dati entrano dall'input standard o da un file indicato come argomento; escono sull'output standard o in un file indicato con `-o`.
-- **R-CLI-2.** Le password si leggono solo dal terminale di controllo (`/dev/tty`, con `getpass`), mai da argomenti, variabili d'ambiente o file (D27). In creazione si digitano due volte. Senza terminale il comando si ferma con un errore.
-- **R-CLI-3.** Un comando che scriverebbe un segreto sull'output standard rifiuta se l'output è un terminale; fa eccezione solo `i8st-show`.
-- **R-CLI-4.** `--ricetta FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10).
+- **R-CLI-2.** Le password si leggono solo dal terminale di controllo (`/dev/tty`, con `getpass`), mai da argomenti, variabili d'ambiente o file (D27). In creazione si digitano due volte; quella dello strato interno la genera il programma (R-PWD-4). Senza terminale il comando si ferma con un errore.
+- **R-CLI-3.** Un comando che scriverebbe un segreto sull'output standard rifiuta se l'output è un terminale; fa eccezione solo `i8st-show`. Una seed in chiaro non si scrive mai su file, nemmeno con `-o` o con una redirezione: esce solo verso un altro comando (D43).
+- **R-CLI-4.** `--ricetta FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10). `i8st-wrap` inizia sempre una ricetta nuova, con `envelope`, `7z-inner` e `seed-json` o `file`, e rifiuta un file già esistente; gli altri comandi controllano che l'ingresso abbia l'hash dello strato in testa.
 - **R-CLI-5.** Ogni comando accetta `--help` e `--version`; quest'ultimo stampa versione, commit e versione del formato.
+- **R-CLI-8.** Ogni comando legge tutto l'ingresso prima di chiedere qualcosa sul terminale: così, in una catena, le domande arrivano una alla volta (D37).
+- **R-CLI-9.** Nessun comando sovrascrive un file esistente, tranne la ricetta che aggiorna (D43).
 - **R-CLI-6.** Codici d'uscita:
 
 | Codice | Significato |
@@ -322,7 +333,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 | --- | --- | --- | --- |
 | `i8st-gen` | Interfaccia GTK per le fasi | `seed.json` (solo verso un altro comando) | `--parole 12/24` |
 | `i8st-show` | `seed.json` | Parole o SeedQR sul terminale | `--qr` |
-| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, parametri della KDF, `--ricetta` |
+| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, parametri della KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta` |
 | `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
 | `i8st-reveal` | PNG | Busta | — |
 | `i8st-pack` | File | Archivio 7z o zip | `--formato 7z/zip`, `--nome`, `--ricetta` |
@@ -343,11 +354,12 @@ Si specificano stati, dati raccolti ed errori, non la grafica: l'aspetto si deci
 | --- | --- |
 | Genera | Avvio (controlli, sorgente G2/G3, 12/24) → F1 → F2 → F3 → Riepilogo crediti → Parole (Mostra) → Controllo trascrizione → Protezione (facoltativa) → Fine |
 | Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Protezione → Fine |
-| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole (Mostra) → Fine |
+| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole (Mostra), oppure salvataggio del file (R-GUI-5) → Fine |
 
 Sotto-schermate di Protezione: password interna generata (mostra e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → destinazioni (backup e ricetta) → prova di recupero immediata (7.5). Ogni strato si può saltare.
 
 - **R-GUI-4.** La schermata Fine mostra fingerprint e livello di garanzia, sovrascrive i segreti e invita a spegnere.
+- **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
 
 ## 10. Ricetta
 
@@ -356,13 +368,13 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma.
 - **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
-- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni file. Fingerprint e luogo del backup sono facoltativi.
+- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
 - **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite.
 
 ## 11. Versionamento e pacchettizzazione
 
 - **R-VER-1.** Versioni semantiche per il programma; un numero intero separato per ogni struttura del formato.
-- **R-VER-2.** Ogni busta, `seed.json` e ricetta registrano versione e commit del programma.
+- **R-VER-2.** Ogni busta, `seed.json` e ricetta registrano versione e commit del programma. Se i sorgenti avevano modifiche non registrate, il commit è seguito da `-dirty`; fuori dal flake vale `unknown`.
 - **R-VER-3.** Ogni nuova versione legge tutti i formati precedenti.
 - **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
 - **R-VER-5.** Un pacchetto Python per altre distribuzioni è facoltativo.
@@ -415,7 +427,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | --- | --- | --- |
 | D1 Steganografia | PNG, metodo proprio sui pixel | Decisa |
 | D2 Destinatario della procedura | Tecnico che non conosce il progetto | Decisa |
-| D3 Fingerprint | Sì, con `embit` | Decisa |
+| D3 Fingerprint | Sì; per il calcolo vedi D35 | Decisa |
 | D4 Griglia di F2 | 5 × 5, almeno 12 clic | Decisa |
 | D5 Accesso ai generatori hardware | Gruppi `i8st-rng` e `tss`, mai root | Decisa |
 | D6 Controlli d'ambiente falliti | Sempre avviso con conferma | Decisa |
@@ -447,6 +459,15 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
 | D33 Testi per l'utente | In italiano, raccolti nel modulo `messages` | Decisa |
 | D34 Annullamento nell'interfaccia | Definitivo: cancella i segreti della sessione (R-GUI-2) | Decisa |
+| D35 Calcolo del fingerprint | Con `cryptography` e la libreria standard, senza `embit`, che non è in nixpkgs (verificato il 23/12/2026) | Decisa |
+| D36 Password interna nei comandi | Generata, mostrata solo sul terminale di controllo e ridigitata (R-PWD-4) | Decisa |
+| D37 Comandi in catena | Tutto l'ingresso si legge prima di chiedere qualcosa (R-CLI-8) | Decisa |
+| D38 File qualsiasi | Il recupero si ferma dopo lo strato interno; tipo `file` nella ricetta; schermata di salvataggio (R-REC-5, R-GUI-5) | Decisa |
+| D39 Versione principale dei documenti | Il repository; i documenti online non si aggiornano più | Decisa |
+| D40 Ambiente grafico dell'immagine live | `cage`: una sola finestra a schermo intero, senza desktop | Decisa |
+| D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `cli`, `gui` | Decisa, da rivedere |
+| D42 Limiti ai parametri delle KDF | 4 GiB, 64 passate, 64 corsie, `p` 64: un'intestazione alterata non deve bloccare la macchina | Decisa, da rivedere |
+| D43 Scritture dei comandi | Nessuna seed in chiaro su file; nessun file esistente sovrascritto (R-CLI-3, R-CLI-9) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -454,3 +475,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | --- | --- | --- |
 | 1.0 (bozza) | 19/12/2026 | Prima stesura; decisioni D1–D29; cinque scelte di dettaglio in revisione |
 | 1.1 (bozza) | 19/12/2026 | Le cinque scelte di dettaglio confermate e registrate come D30–D34; verificata la presenza di `pyzipper` in nixpkgs |
+| 1.2 (bozza) | 23/12/2026 | Decisioni D35–D43, nate dalle prove sulle librerie vere; chiariti la numerazione delle celle, i record della sola password, il campo `commit`, le periferiche di R-AMB-8; link interni al repository |

@@ -8,9 +8,9 @@ Comandi Python separati e componibili per generare, mostrare, proteggere, nascon
 
 ## Riferimenti e requisiti generali
 
-Gli strumenti implementano la [Parte I del manifesto](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B) e la [Parte II](https://claude.ai/artifact/15YvCuNTiMpZypnNTWZEnn). Ogni requisito rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
+Gli strumenti implementano la [Parte I del manifesto](docs/01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md) e la [Parte II](docs/02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md). Ogni requisito rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
-Il formato dei file è definito nella [Specifica del formato v1](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi), in inglese e versionata separatamente: in caso di differenze, prevale quella.
+Il formato dei file è definito nella [Specifica del formato v1](docs/03%20Format%20Specification%20v1%20draft.md), in inglese e versionata separatamente: in caso di differenze, prevale quella.
 
 - **R-GEN-1.** Il numero di parole, 12 o 24, si sceglie all’inizio e non cambia durante la sessione.
 - **R-GEN-2.** Ogni fase entra nell’accumulatore come record separato, con etichetta e lunghezza (principio fondamentale, P2).
@@ -261,7 +261,7 @@ Il recupero deve funzionare anche anni dopo, con o senza il programma (C11).
 - **R-REC-3.** Procedura manuale scritta per un tecnico che non conosce il progetto, senza il programma (D2): OpenSSL 3.2 o successivo per Argon2id o scrypt, `7zz` per il 7z. La procedura include vettori di prova con valori noti.
 - **R-REC-4.** Il recupero gira nello stesso ambiente della generazione: sistema live, offline, nessun file su disco.
 
-* **R-REC-5.** La procedura manuale è un documento a parte, la [Procedura di recupero manuale](https://claude.ai/artifact/Vpt8bLSZvMPkBb3kZMAHn1), in italiano, su carta e in copia digitale nel kit. Lo strato steganografico si apre reimplementando la sezione 7 della specifica del formato, verificata prima sui vettori di prova.
+* **R-REC-5.** La procedura manuale è un documento a parte, la [Procedura di recupero manuale](docs/04%20Procedura%20di%20recupero%20manuale%20v1%20bozza.md), in italiano, su carta e in copia digitale nel kit. Lo strato steganografico si apre reimplementando la sezione 7 della specifica del formato, verificata prima sui vettori di prova.
 
 ## Ricetta del backup
 
@@ -301,7 +301,7 @@ Ogni componente del nucleo si verifica contro valori pubblicati da altri, e l’
 * **R-TEST-9.** Andata e ritorno per ogni ricetta e per ogni coppia di comandi componibili.
 * **R-TEST-10.** La procedura manuale di recupero si esegue sui vettori di prova a ogni versione.
 
-- **R-TEST-11.** I vettori sono nel documento [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA) e nei file JSON del repository. Le uscite attese dei vettori nostri si accettano solo quando due implementazioni indipendenti coincidono; fino ad allora valgono `PENDING`.
+- **R-TEST-11.** I vettori sono nel documento [Test Vectors v1](docs/05%20Test%20Vectors%20v1%20draft.md) e nei file JSON del repository. Le uscite attese dei vettori nostri si accettano solo quando due implementazioni indipendenti coincidono; fino ad allora valgono `PENDING`.
 
 ## Fuori ambito
 

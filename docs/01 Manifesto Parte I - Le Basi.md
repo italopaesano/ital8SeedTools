@@ -125,7 +125,7 @@ Dai principi precedenti discendono le regole che lo script dovrà rispettare.
 3. **Almeno due fonti forti e indipendenti**, di cui una fisica ed esterna al computer.
 4. **Un solo meccanismo di combinazione**: l’accumulatore, con codifica non ambigua di ogni fonte.
 5. **Libreria auditata solo per la conversione da entropia a parole**, per esempio @scure/bip39 in Node o python-mnemonic in Python.
-6. **Segreti solo da input standard**, mai da argomenti, e mai scritti su disco.
+6. **Segreti solo da input standard o dal terminale di controllo**, mai da argomenti, e mai scritti su disco.
 7. **Verifica in due passi**: i test vector ufficiali, poi il ripristino in una seconda implementazione indipendente, confrontando fingerprint e primo indirizzo.
 8. **Passphrase BIP39 facoltativa** come secondo fattore. Non aumenta l’entropia del seed, ma aggiunge un segreto che non sta sul foglio.
 

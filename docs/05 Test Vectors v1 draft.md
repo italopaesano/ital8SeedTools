@@ -1,8 +1,8 @@
 # ital8 seed tools — Test Vectors v1 (draft)
 
-Dec 19, 2026 · @Italo
+Dec 19, 2026, revised Dec 23, 2026 · @Italo
 
-Known inputs and expected outputs for every part of the [format specification](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi) and of the generator, so that any implementation can check itself.
+Known inputs and expected outputs for every part of the [format specification](03%20Format%20Specification%20v1%20draft.md) and of the generator, so that any implementation can check itself.
 
 ## 1. Purpose and acceptance rule
 
@@ -40,12 +40,14 @@ Named inputs reused by several vectors. They are test values only and MUST never
 
 ## 4. Generation vectors
 
-These exercise the accumulator and the final extraction described in the [program specification](https://claude.ai/artifact/VHNRmdbgJuMYcsSEcd241r).
+These exercise the accumulator and the final extraction described in the [program specification](../SPEC.md).
 
-- **GEN-ACC-1.** Word count 24. Records: the nine records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are G2-hwrng, F3-dadi-completi and G3-hwrng and with data equal to the 32 bytes `00 01 … 1f`. Expected: `acc₀` … `acc₉` (32 bytes each), the 32-byte HKDF-Expand output and the 24 words, all `PENDING`.
+- **GEN-ACC-1.** Word count 24. Records: the nine records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng`, `F3-dadi-completi` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₉` (32 bytes each), the 32-byte HKDF-Expand output and the 24 words, all `PENDING`.
 - **GEN-ACC-2.** As GEN-ACC-1 with word count 12. Expected: the same intermediate values, the first 16 bytes of the output and the 12 words, all `PENDING`.
+- **GEN-PWD-1.** Inner password of a generation session: the 11-byte expansion of `acc₉` of GEN-ACC-1 and the 8 words, all `PENDING`.
+- **GEN-PWD-2.** Inner password for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi-completi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.
 
-Labels used: `ital8-seed-tools/v1/init` for acc₀ and `ital8-seed-tools/v1/bip39` for the expansion, fixed on 2026-12-19.
+Labels used: `ital8-seed-tools/v1/init` for acc₀ and `ital8-seed-tools/v1/bip39` for the expansion, `ital8-seed-tools/v1/password-init` and `ital8-seed-tools/v1/password` for the inner password, fixed on 2026-12-19.
 
 ## 5. KDF vectors
 
@@ -66,8 +68,8 @@ Envelope, `seed.json` and recipe are deterministic and get byte-exact vectors; t
 
 - **ENV-1.** Header: `format` 1, `type` `wrap-c`, `created` `TIME_1`, `program` `PROGRAM_1`, `kdf` `argon2id` with the params of KDF-A-FAST, `salt` `SALT_1`, `key_encoding` `hex-lower`, `payload_length` 16. Payload: the 16 bytes `00 01 … 0f`. Expected: header length L, full envelope as hex and its SHA-256, all `PENDING`.
 - **SEEDJSON-1.** `format` 1, `wordlist` `bip39-english`, `word_count` 24, `words` `M24`, `created` `TIME_1`, `program` `PROGRAM_1`, `fingerprint` of `M24` without passphrase. Expected: SHA-256 of the canonical bytes and the fingerprint, both `PENDING`; the fingerprint can also be checked with any BIP32 wallet.
-- **WRAP-1.** A fixed file `wrap-1.7z` kept with the vectors: written by implementation A with the KDF-A-FAST key as password, containing SEEDJSON-1. Check: implementation B and `7zz` both extract it, and the result equals SEEDJSON-1 byte for byte.
-- **RECIPE-1.** A recipe for the full chain with fixed file names and hashes. Check: the parser yields the layer types `7z-outer`, `png-lsb-perm`, `envelope`, `7z-inner`, `seed-json`, in this order. Content `PENDING`.
+- **WRAP-1.** A fixed file `wrap-1.7z` kept with the vectors: written by implementation A with the KDF-A-FAST key as password, containing SEEDJSON-1. Check: implementation B derives the key on its own and passes it to `7zz`, which extracts the entry; the result equals SEEDJSON-1 byte for byte. Implementation B does not reimplement the 7z format, exactly like the manual procedure.
+- **RECIPE-1.** The JSON block of a recipe for the full chain: `recipe` 1, `created` `TIME_1`, `program` `PROGRAM_1` plus `flake_lock_sha256` equal to 64 zeros, no `fingerprint` and no `location`. Layers, in order: `7z-outer` with `file` `backup.7z`; `png-lsb-perm` with `file` `foto.png`, the method and the KDF of section 7 of the format specification; `envelope` with `file` `busta.i8st` and the KDF of KDF-A-FAST; `7z-inner`; `seed-json`. Every `sha256` is the SHA-256 of the ASCII layer type, for example of `7z-outer`. Expected: SHA-256 of the canonical bytes, `PENDING`. Check: from a Markdown file containing the block, the parser yields the same layer types in the same order.
 
 ## 7. Steganography vectors (printable)
 

@@ -1,0 +1,99 @@
+# ROADMAP — Ital8SeedTools
+
+> Dalle specifiche alla versione 1.0, in ordine di dipendenza. Ogni fase dichiara quando è finita e quali requisiti di [`SPEC.md`](../SPEC.md) copre. Si spunta quando è verificato, non quando è scritto.
+
+**Nessuna seed vera prima della fine della Fase 9.** Fino ad allora si usano solo seed di prova.
+
+## Verso la 1.0
+
+- [x] **Fase 0 — Specifiche 1.2**
+  Solo documenti: le decisioni nate dalle prove sulle librerie vere. *Finita quando* le modifiche ai testi sono registrate.
+  - [x] Decisioni D35–D43 e requisiti nuovi (R-CLI-8, R-CLI-9, R-REC-5, R-GUI-5)
+  - [x] C6 allineato con D27; vecchi nomi `seed-*` e rimandi alle specifiche v0 corretti
+  - [x] R-AMB-8: ammesse le chiavette di destinazione, senza le quali non si poteva salvare nulla
+  - [x] Vettori GEN-ACC-1, WRAP-1 e RECIPE-1 resi univoci; aggiunti GEN-PWD-1 e GEN-PWD-2
+  - [x] Link interni al repository
+
+- [ ] **Fase 1 — Scheletro**
+  *Finita quando* `nix flake check` passa su una copia pulita del repository.
+  Requisiti: R-DEP-1, 2; R-AMB-5; R-VER-1, 2, 4; R-TEST-1, 2, 8.
+  - [ ] `flake.nix` con le versioni delle librerie già provate
+  - [ ] Pacchetto `ital8_seed_tools` con versione, commit e hash di `flake.lock`
+  - [ ] Moduli di base: `secret_buffer`, `messages`, `canonical_json`, `buildinfo`
+  - [ ] Vettori ufficiali (RFC e BIP39) come primi test
+  - [ ] Controlli automatici: moduli sotto le 200 righe, niente GTK nel nucleo, niente generatori non crittografici, hash dei documenti
+
+- [ ] **Fase 2 — Generazione**
+  *Finita quando* gli stessi record danno sempre le stesse parole e i valori ufficiali tornano tutti.
+  Requisiti: R-ACC; R-EST-0, 5; R-GEN-1; R-CON; R-PWD-1, 2, 3; R-TEST-3, 5.
+  - [ ] Accumulatore ed estrazione di 12 o 24 parole
+  - [ ] Password interna di 8 parole, anche per un contenuto già esistente
+  - [ ] Fingerprint confrontato con i valori ufficiali BIP32
+  - [ ] Crediti e tre livelli di garanzia
+  - [ ] Programma di prova che ripete una generazione da record salvati, fuori dal pacchetto
+
+- [ ] **Fase 3 — Strati, catena e ricetta**
+  *Finita quando* una seed di prova e uno zip fanno andata e ritorno identici, e `7zz` apre i nostri archivi.
+  Requisiti: R-DEP-3, 4; R-AMB-3; R-WRAP; R-STEGO; R-PACK; R-PROVA; R-REC-1, 2, 5; R-RIC-2, 3, 4, 5; R-VER-3; R-TEST-7.
+  - [ ] Derivazione delle chiavi, busta e `seed.json`
+  - [ ] Strato interno 7z, ridecifrato prima di consegnarlo
+  - [ ] Steganografia, con rifiuto dei PNG a 16 bit
+  - [ ] Contenitore esterno 7z o zip
+  - [ ] Ricetta senza segreti
+  - [ ] Catena completa in memoria, per una seed e per un file qualsiasi
+  - [ ] File corrotti e password sbagliate: sempre un errore chiaro
+
+- [ ] **Fase 4 — Seconda implementazione, formato congelato**
+  *Finita quando* non resta nessun `PENDING`. Da qui in poi, cambiare il formato significa fare la versione 2.
+  Requisiti: R-TEST-4, 11.
+  - [ ] Implementazione in Node scritta da un agente separato, che riceve solo i documenti
+  - [ ] Confronto: ogni differenza si risolve sul testo, corretto se è ambiguo
+  - [ ] Valori `PENDING` sostituiti, con i commit delle due implementazioni
+
+- [ ] **Fase 5 — Hardware, ambiente, impostazioni**
+  *Finita quando* ogni sorgente e ogni controllo è stato visto riuscire e fallire in macchina virtuale.
+  Requisiti: R-AMB-1, 2, 6; R-G; R-TPM; R-SET; R-TEST-12.
+  - [ ] Sorgenti in cascata: `/dev/hwrng`, TPM, kernel
+  - [ ] Lettura del TPM provata anche su risposte corte, troncate e con errore
+  - [ ] Controlli su rete, swap, dischi e generatori
+  - [ ] `settings.toml`
+  - [ ] Montaggio della chiavetta di destinazione da utente normale
+
+- [ ] **Fase 6 — Comandi da terminale**
+  *Finita quando* una seed di prova si recupera sia con i comandi sia con la sola procedura scritta.
+  Requisiti: R-CLI; R-PWD-4; R-RIC-2; R-REC-3; R-VER-6; R-TEST-9, 10, 13.
+  - [ ] `i8st-show`, `i8st-wrap`, `i8st-hide`, `i8st-reveal`, `i8st-pack`, `i8st-unwrap`, `i8st-check`
+  - [ ] Password solo dal terminale, codici d'uscita, `--ricetta`
+  - [ ] Parole mostrate senza restare nella cronologia del terminale
+  - [ ] Prove dei comandi in catena e delle scritture su disco
+  - [ ] Procedura di recupero manuale eseguita alla lettera sui file prodotti
+
+- [ ] **Fase 7 — Interfaccia**
+  *Finita quando* i tre percorsi arrivano in fondo e su disco ci sono solo i file scelti.
+  Requisiti: R-GUI; R-F1, R-F2, R-F3; R-GEN-2; R-EST-1, 2, 3, 4, 5; R-CON; R-RIC-1; R-STEGO-4, 6; R-AMB-5a; R-TEST-9, 13.
+  - [ ] Percorso «Genera», compreso `i8st-gen`
+  - [ ] Percorso «Proteggi», con prova di recupero immediata
+  - [ ] Percorso «Recupera», con salvataggio dei file qualsiasi
+  - [ ] Niente copia e incolla dei segreti, cache di GTK spente
+  - [ ] I tre percorsi eseguiti in macchina virtuale con tasti e clic simulati
+
+- [ ] **Fase 8 — Immagine live**
+  *Finita quando* l'immagine completa tutto il ciclo in macchina virtuale.
+  Requisiti: R-AMB-7, 8, 9; R-REC-4; R-VER-4.
+  - [ ] Immagine dallo stesso flake: niente rete né swap, dischi interni non montati, tastiera italiana
+  - [ ] Avvio diretto nel programma
+  - [ ] Kit di recupero: `7zz`, OpenSSL con Argon2, documenti e un wallet offline
+  - [ ] Memoria minima misurata
+
+- [ ] **Fase 9 — Collaudo e versione 1.0**
+  Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
+  Requisiti: R-TEST-6, 10.
+  - [ ] Avvio dalla chiavetta su un PC vero, con il suo TPM
+  - [ ] Seed di prova ripristinata in un altro wallet: fingerprint e primo indirizzo uguali
+  - [ ] Procedura manuale eseguita da un'altra persona
+  - [ ] Revisione di sicurezza di tutto il codice
+  - [ ] Licenza, se il repository diventa pubblico
+
+## Fuori dalla 1.0
+
+- R-VER-5, il pacchetto Python per altre distribuzioni: è facoltativo.

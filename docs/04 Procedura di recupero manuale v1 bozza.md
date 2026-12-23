@@ -11,9 +11,9 @@ Servono quattro cose e un ambiente sicuro; senza una di esse la procedura non ar
 - **Il backup**, cioè il file da aprire.
 - **La ricetta** del backup: dice quali strati ci sono e in che ordine. Se manca, si prova la catena completa descritta qui sotto.
 - **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno, di 8 parole.
-- **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi) stampata.
+- **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](03%20Format%20Specification%20v1%20draft.md) stampata.
 
-* **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA). Servono al passo 2 e si ricostruiscono dalla sola carta.
+* **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](05%20Test%20Vectors%20v1%20draft.md). Servono al passo 2 e si ricostruiscono dalla sola carta.
 
 Ambiente: sistema live avviato dalla chiavetta, rete scollegata, dischi interni non montati. Si lavora in una cartella in memoria e si evita che la shell salvi i comandi, perché il passo 4 passa la password sulla riga di comando:
 

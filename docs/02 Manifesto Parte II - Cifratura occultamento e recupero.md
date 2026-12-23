@@ -2,7 +2,7 @@
 
 Dec 18, 2026 · @Italo
 
-La Parte II stabilisce i principi per proteggere una seed già generata, nasconderla e recuperarla, anche a distanza di anni. Prosegue la [Parte I: Le Basi](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B) e ne continua la numerazione dei corollari.
+La Parte II stabilisce i principi per proteggere una seed già generata, nasconderla e recuperarla, anche a distanza di anni. Prosegue la [Parte I: Le Basi](01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md) e ne continua la numerazione dei corollari.
 
 ## Modello di minaccia
 
@@ -131,7 +131,7 @@ La numerazione prosegue quella della Parte I (C1–C8).
 
 ## Riferimenti
 
-- [Manifesto — Parte I: Le Basi](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B)
+- [Manifesto — Parte I: Le Basi](01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md)
 - [OpenJDK JEP – Argon2 e resistenza alle GPU](https://openjdk.org/jeps/8377081)
 - [OpenSSL – EVP\_KDF-ARGON2](https://docs.openssl.org/3.2/man7/EVP_KDF-ARGON2/)
 - [7-Zip – derivazione della chiave](https://sourceforge.net/p/sevenzip/support-requests/646)

@@ -1,8 +1,7 @@
-6fdb9052114b782ff10e366cc553076e4fa2e7ad883ab1290f57f74c25d588d9  README.md
-71f3837fd51e5003b94a43940ca3881a93bb734e0dc334506599a5d0cad36621  SPEC.md
-0983f2757ec8040d423455d0b79927e4ad439db38b1c652460390a661460bfc0  OLD_SPEC.md
-3bfc044e6cfabdc749f7b223e7a426298f061b32d37b10053a42d636dbc6e285  docs/01 Manifesto Parte I - Le Basi.md
-25c0150ce3393a3346d7f6741d87bd5fbe28d55bd5554ce04fc433eb9cf53174  docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md
-1676945c788dd27015caff300185405594d3a20246a8c9a77942cb72f921d87a  docs/03 Format Specification v1 draft.md
-0bcddcc17a2049032905c6a2fb8842f8c09bb25194a0888dd1a17b4246e38605  docs/04 Procedura di recupero manuale v1 bozza.md
-d6456cf40493f8a13b8fa682755fece237022fac6751cbe882a7bdba90990397  docs/05 Test Vectors v1 draft.md
+c4880f6a8a06d8e52593a99411ed6f736f816b5f5d503d1133302d211fb759c6  SPEC.md
+f7deff65c42c8d9f2412c55b4f2e3174ed15b0844ca274ff4c410838c36396d3  OLD_SPEC.md
+3d0c320da225731410975aaf8824b62d76318f271c44e0be13e31f7cd5321384  docs/01 Manifesto Parte I - Le Basi.md
+7e9e608417f9a78dafa5678bc42ce6f55f67c0cdedf1a1116468bbdcc124fa7c  docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md
+d29993f7959136df9d1ccb0a5cde7c76fe44bdaae2b0e928ed65efd7c6af8c94  docs/03 Format Specification v1 draft.md
+c31dfe2ae4c8684e2b379e63e3ccbb4e1e38c08a76fba6438c0e9edaa4b66893  docs/04 Procedura di recupero manuale v1 bozza.md
+0893918b8b56c079d519d75ee85071cbf027bfabcf54a8205beb2db47322110e  docs/05 Test Vectors v1 draft.md
