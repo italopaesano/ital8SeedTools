@@ -1,0 +1,31 @@
+{
+  description = "Ital8SeedTools: genera, protegge e recupera seed phrase BIP39 offline";
+
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
+  outputs = { self, nixpkgs }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+      package = pkgs.callPackage ./nix/package.nix {
+        commit = self.rev or self.dirtyRev or "unknown";
+        lockHash = builtins.hashFile "sha256" ./flake.lock;
+      };
+    in
+    {
+      packages.${system} = {
+        ital8-seed-tools = package;
+        default = package;
+      };
+
+      devShells.${system}.default = import ./nix/shell.nix { inherit pkgs package; };
+
+      checks.${system} = {
+        # Building the package runs the whole test suite.
+        inherit package;
+        documents = pkgs.runCommand "documents-sha256" { } ''
+          cd ${self} && sha256sum --check --strict SHA256SUMS && touch $out
+        '';
+      };
+    };
+}

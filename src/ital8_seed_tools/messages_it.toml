@@ -1,0 +1,4 @@
+# Testi per l'utente (D33). Una traduzione è un altro file con le stesse chiavi.
+
+[error]
+json = "dati corrotti: il contenuto non è JSON valido"

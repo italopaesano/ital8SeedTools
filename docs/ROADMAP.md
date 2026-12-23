@@ -14,14 +14,14 @@
   - [x] Vettori GEN-ACC-1, WRAP-1 e RECIPE-1 resi univoci; aggiunti GEN-PWD-1 e GEN-PWD-2
   - [x] Link interni al repository
 
-- [ ] **Fase 1 — Scheletro**
+- [x] **Fase 1 — Scheletro**
   *Finita quando* `nix flake check` passa su una copia pulita del repository.
   Requisiti: R-DEP-1, 2; R-AMB-5; R-VER-1, 2, 4; R-TEST-1, 2, 8.
-  - [ ] `flake.nix` con le versioni delle librerie già provate
-  - [ ] Pacchetto `ital8_seed_tools` con versione, commit e hash di `flake.lock`
-  - [ ] Moduli di base: `secret_buffer`, `messages`, `canonical_json`, `buildinfo`
-  - [ ] Vettori ufficiali (RFC e BIP39) come primi test
-  - [ ] Controlli automatici: moduli sotto le 200 righe, niente GTK nel nucleo, niente generatori non crittografici, hash dei documenti
+  - [x] `flake.nix` con le versioni delle librerie già provate
+  - [x] Pacchetto `ital8_seed_tools` con versione, commit e hash di `flake.lock`
+  - [x] Moduli di base: `secret_buffer`, `messages`, `canonical_json`, `buildinfo`
+  - [x] Vettori ufficiali (RFC e BIP39) come primi test
+  - [x] Controlli automatici: moduli sotto le 200 righe, niente GTK nel nucleo, niente generatori non crittografici, hash dei documenti
 
 - [ ] **Fase 2 — Generazione**
   *Finita quando* gli stessi record danno sempre le stesse parole e i valori ufficiali tornano tutti.

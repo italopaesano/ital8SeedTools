@@ -1,2 +1,7 @@
 # Archivi originali dei documenti: restano solo in locale
 /*.zip
+
+# Prodotti della costruzione
+/result*
+__pycache__/
+/src/ital8_seed_tools/_build.json
