@@ -1,0 +1,181 @@
+# ital8 seed tools — Format Specification v1 (draft)
+
+Dec 19, 2026 · @Italo
+
+This document specifies, byte by byte, the files produced by the ital8 seed tools, so that anyone can read them without the tools’ code.
+
+## 1. Scope and status
+
+This specification is the contract for recovery without the program (manifesto corollary C11): code may change or disappear, the format must remain readable. It is versioned independently of the program.
+
+Status: draft of format version 1. The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
+
+The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in RFC 2119. Related documents: [Manifesto Part I](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B), [Manifesto Part II](https://claude.ai/artifact/15YvCuNTiMpZypnNTWZEnn), [Program specification v0](https://claude.ai/artifact/VHNRmdbgJuMYcsSEcd241r).
+
+## 2. Conventions
+
+These rules apply to every section unless a section says otherwise.
+
+- Integers are unsigned and big-endian.
+- Text is UTF-8. Passwords are normalized to Unicode NFKD before use, as BIP39 does for passphrases.
+- Passwords produced by the tools are lowercase BIP39 English words separated by a single ASCII space, so they are pure ASCII.
+- Binary values inside JSON are lowercase hexadecimal strings.
+- Timestamps are ISO 8601 in UTC, for example `2026-12-19T10:05:00Z`.
+- JSON written by the tools is canonical: keys sorted by Unicode code point, no insignificant whitespace, UTF-8 without escaping of non-ASCII characters. Readers MUST accept any valid JSON.
+- `‖` denotes concatenation of byte strings.
+
+## 3. Layers and detection
+
+A backup is a chain of optional layers. The full chain, from outside to inside, is:
+
+1. outer container: 7z or ZIP, weak password (section 8);
+2. cover image: PNG with hidden data (section 7);
+3. envelope: cleartext header and inner archive (section 4);
+4. inner archive: 7z, strong password (section 5);
+5. `seed.json` (section 6).
+
+Any sub-chain is valid; the recipe file (section 9) records which layers a given backup uses. Standard formats and the envelope are recognized by their leading bytes:
+
+| Layer | Leading bytes (hex) |
+| --- | --- |
+| 7z archive | `37 7A BC AF 27 1C` |
+| ZIP archive | `50 4B 03 04` |
+| PNG image | `89 50 4E 47 0D 0A 1A 0A` |
+| Envelope | `49 38 53 54`, ASCII `I8ST` |
+
+Hidden data inside an image cannot be detected from the file by design: the recipe, or the user, states that an image carries a payload.
+
+## 4. Envelope
+
+The envelope carries the project’s own data: a cleartext header describing how to open the inner archive, followed by the archive itself.
+
+| Offset | Size (bytes) | Field |
+| --- | --- | --- |
+| 0 | 4 | Magic `I8ST` |
+| 4 | 4 | Header length L, uint32 |
+| 8 | L | Header: canonical JSON, UTF-8 |
+| 8 + L | rest | Inner archive (section 5) |
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `format` | integer | yes | Envelope format version, currently 1 |
+| `type` | string | yes | Envelope type; currently only `wrap-c` |
+| `created` | string | yes | Creation time of this layer |
+| `program` | object | yes | `name`, `version` (semantic version) and `commit` (source commit, hex) of the writer |
+| `kdf` | string | yes | `argon2id` or `scrypt` |
+| `params` | object | yes | KDF parameters (section 5) |
+| `salt` | string | yes | 16 random bytes |
+| `key_encoding` | string | yes | How the derived key becomes the 7z password; currently only `hex-lower` |
+| `payload_length` | integer | yes | Length in bytes of the inner archive |
+
+Readers MUST reject a `format` higher than the highest they implement, MUST ignore unknown keys, and MUST check that the bytes after the header number exactly `payload_length`.
+
+The header is not authenticated. Altering it only makes recovery fail; it cannot weaken the inner layer, because the inner archive cannot be opened without the password. Keeping more than one copy covers this availability risk.
+
+## 5. Inner layer: wrap-c
+
+The password is stretched by a memory-hard KDF, and the result becomes the password of a standard 7z archive.
+
+```text
+password  = UTF-8(NFKD(passphrase))
+key       = KDF(password, salt, params)      32 bytes
+password7 = lowercase hex of key             64 ASCII characters
+archive   = 7z, AES-256, encrypted header, password password7
+```
+
+| `kdf` | `params` keys | Defaults | Reference |
+| --- | --- | --- | --- |
+| `argon2id` | `memory_kib`, `passes`, `lanes`, `version` | 2097152 (2 GiB), 1, 4, 19 (0x13) | RFC 9106 |
+| `scrypt` | `log2_n`, `r`, `p` | 21, 8, 1 (2 GiB) | RFC 7914 |
+
+The output length is always 32 bytes; Argon2id uses no secret value and no associated data. Implementation note: the default scrypt parameters need 2 GiB, and some APIs cap memory lower (Python’s hashlib.scrypt refuses 2^31 bytes or more; the OpenSSL command line needs maxmem\_bytes raised). The OpenSSL command line computes Argon2id only from version 3.2, when built with Argon2.
+
+The archive uses the standard 7-Zip AES-256 method, whose own SHA-256 key derivation is applied to `password7`. Header encryption MUST be enabled, so entry names and sizes stay hidden. The archive contains exactly one entry: `seed.json` for a seed backup, or the original file name for any other file. The compression method is free; LZMA2 is recommended.
+
+## 6. seed.json
+
+The innermost file: canonical JSON with the following keys.
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `format` | integer | yes | Version of this file, currently 1 |
+| `wordlist` | string | yes | `bip39-english` |
+| `word_count` | integer | yes | 12 or 24 |
+| `words` | array of strings | yes | The mnemonic, in order |
+| `created` | string | yes | Generation time |
+| `program` | object | yes | As in the envelope header |
+| `fingerprint` | string | no | BIP32 master key fingerprint, 8 hex characters, computed without passphrase |
+
+Readers MUST verify the BIP39 checksum of `words` and, when present, that `fingerprint` matches.
+
+## 7. Steganography: lsb-perm, version 1
+
+The method hides a payload, normally a whole envelope, in the least significant bits of a PNG, at positions chosen by the password.
+
+- **Cover.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read; the output is not interlaced. Only R, G and B are used; alpha is never modified.
+- **Carriers.** Every (pixel, channel) pair in raster order, with index `i = (y × width + x) × 3 + c` and c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.
+- **Salt.** SHA-256 of width (uint32) ‖ height (uint32) ‖ every carrier value with its least significant bit cleared, in carrier order. Embedding does not change it, so the reader recomputes it from the stego image.
+- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes: the second recommended option of RFC 9106.
+- **Order.** A ChaCha20 keystream (RFC 8439) with key K, an all-zero 12-byte nonce and initial block counter 0 is read in groups of 4 bytes, each taken as a big-endian uint32 like every integer in this specification (section 2). These values drive a partial Fisher–Yates shuffle of the carrier indices; only the first M entries are used.
+
+```text
+order = [0, 1, …, N−1]
+for i in 0 … M−1:
+    j = i + uniform(N − i)
+    swap(order[i], order[j])
+
+uniform(n):
+    repeat: w = next uint32 from the keystream
+    until w < ⌊2^32 / n⌋ × n
+    return w mod n
+```
+
+- **Bitstream.** payload length (uint32) ‖ payload, so M = 32 + 8 × payload length. Bits are taken most significant first; bit k replaces the least significant bit of carrier `order[k]`.
+- **Capacity.** Writers MUST refuse when M exceeds 1 % of N. Writers MAY enforce a stricter minimum cover size; they MUST NOT allow a looser limit. Readers MUST treat a decoded length above the 1 % limit as a wrong password or an image without payload.
+- **Success check.** The payload MUST start with known leading bytes (section 3); otherwise the password is wrong or the image carries nothing.
+- **Output.** The stego image is written as PNG, which is lossless; compression level and chunk order are free. Writers SHOULD NOT add metadata naming the tool.
+
+This section MUST be implementable from its text alone: manual recovery relies on it, and no reference decoder is distributed. Any implementation MUST pass this section’s test vectors before it is used on a real backup.
+
+## 8. Outer container
+
+A standard archive with a weak password, for deterrence and to protect the cover image from recompression. It carries no security credit.
+
+- **7z (default):** AES-256 with header encryption, so the inner file name and size stay hidden.
+- **ZIP:** ZipCrypto or AES; with ZipCrypto the built-in extractors of the major operating systems can open it.
+- Either format contains exactly one entry, normally the cover image under a plausible name. Compression in both is lossless, so the image bytes are preserved exactly.
+
+## 9. Recipe file
+
+Each backup gets a recipe: a Markdown file for people, with a machine-readable block that `seed-unwrap` can follow. It records what the files cannot say about themselves, above all that an image carries a payload.
+
+The recipe MUST NOT contain passwords, password hints, or where passwords are kept. It SHOULD be stored apart from the backup: found together, it cancels the deception layers, though not the inner layer.
+
+The machine-readable part is the first fenced code block with info string `ital8-seed-tools-recipe`, containing JSON:
+
+| Key | Type | Required | Meaning |
+| --- | --- | --- | --- |
+| `recipe` | integer | yes | Recipe format version, currently 1 |
+| `created` | string | yes | Creation time |
+| `program` | object | yes | As in the envelope header, plus `flake_lock_sha256` |
+| `layers` | array | yes | Layers from outside to inside; each has `type` and, where relevant, `file`, `sha256`, `method`, `method_version`, `kdf`, `params`, never secrets |
+| `fingerprint` | string | no | As in `seed.json` |
+| `location` | string | no | Where the backup is kept; highly sensitive |
+
+Layer `type` values: `7z-outer`, `zip-outer`, `png-lsb-perm`, `envelope`, `7z-inner`, `seed-json`. The human-readable part repeats the chain step by step, in the user’s language.
+
+## 10. Versioning
+
+Each structure carries its own integer version, and a new version is issued only when its bytes change.
+
+- The envelope (`format`), `seed.json` (`format`), the steganography method (`method_version`) and the recipe (`recipe`) are versioned independently.
+- Readers MUST keep supporting every earlier version.
+- Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys.
+
+## 11. Test vectors and fixed names
+
+Each section will receive test vectors with known inputs and outputs, published as a separate set so that any reimplementation can be checked against them.
+
+Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation and KDF labels, which start with `ital8-seed-tools/v1/`.
+
+The vector set is published in [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.

@@ -1,0 +1,456 @@
+# Ital8SeedTools — Specifiche
+
+Versione 1.1 (bozza) · 19/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+
+Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
+
+## 0. Documenti collegati e precedenza
+
+| Documento | Ruolo | Lingua |
+| --- | --- | --- |
+| [Manifesto — Parte I: Le Basi](https://claude.ai/artifact/UkruyniP8hyZMUVY4vPu9B) | Principi della generazione, premesse P1–P3, corollari C1–C8 | Italiano |
+| [Manifesto — Parte II](https://claude.ai/artifact/15YvCuNTiMpZypnNTWZEnn) | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
+| [Format Specification v1](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi) | Formato dei file, byte per byte | Inglese |
+| [Procedura di recupero manuale](https://claude.ai/artifact/Vpt8bLSZvMPkBb3kZMAHn1) | Recupero senza il programma | Italiano |
+| [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA) | Ingressi noti e uscite attese | Inglese |
+| `OLD_SPEC.md` | Specifiche v0, conservate come storia, non vincolanti | Italiano |
+
+Precedenza: per tutto ciò che riguarda i byte dei file prevale la Format Specification; per il resto prevale questo documento. Il manifesto prevale su entrambi: un requisito che lo contraddice è un errore da correggere.
+
+Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in italiano (D29).
+
+## 1. Ambito
+
+Ital8SeedTools genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parole, e protegge anche file qualsiasi con gli stessi strati.
+
+- Sistema: Linux in generale; un sistema live NixOS costruito dal flake del progetto è l'ambiente raccomandato. Su un sistema installato il programma funziona, ma i controlli d'ambiente produrranno avvisi (sezione 4).
+- Fuori ambito nella versione 1: passphrase BIP39, derivazione di indirizzi, suddivisione in quote (SLIP-39), stampa, conservazione fisica dei supporti, protezione dalla coercizione.
+
+## 2. Nomi e identificatori (D8)
+
+Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare formato.
+
+| Uso | Valore |
+| --- | --- |
+| Nome di presentazione | Ital8SeedTools |
+| Nome tecnico (flake, pacchetto, `program.name`) | `ital8-seed-tools` |
+| Pacchetto Python | `ital8_seed_tools` |
+| Firma della busta | `I8ST` (byte `49 38 53 54`) |
+| Prefisso dei comandi | `i8st-` |
+| Etichetta iniziale dell'accumulatore | `ital8-seed-tools/v1/init` |
+| Etichetta HKDF della seed | `ital8-seed-tools/v1/bip39` |
+| Etichetta HKDF della password interna | `ital8-seed-tools/v1/password` |
+| Etichetta iniziale dell'accumulatore della sola password | `ital8-seed-tools/v1/password-init` |
+| Etichetta del blocco della ricetta | `ital8-seed-tools-recipe` |
+| Cartella delle impostazioni | `$XDG_CONFIG_HOME/ital8-seed-tools/` (di norma `~/.config/ital8-seed-tools/`) |
+| Gruppo per `/dev/hwrng` | `i8st-rng` |
+
+## 3. Architettura
+
+Tre livelli, tutti sullo stesso nucleo.
+
+- **Libreria `ital8_seed_tools`**, senza dipendenze da GTK. Contiene tutta la logica crittografica e di formato. Ogni modulo del nucleo resta sotto le 200 righe (C1).
+- **Interfaccia GTK4**, comando `ital8-seed-tools`: l'ingresso principale. Chiama la libreria direttamente, non i comandi.
+- **Comandi da terminale** `i8st-*`: involucri sottili sulla libreria, per usi componibili (C16).
+
+### 3.1 Moduli della libreria
+
+| Modulo | Compito |
+| --- | --- |
+| `accumulator` | Catena HMAC-SHA-256, codifica dei record (sezione 6.4) |
+| `sources` | Kernel, `/dev/hwrng`, TPM, dado virtuale (sezione 6.3) |
+| `tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
+| `extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
+| `password` | Generazione della password interna (sezione 7.1.1) |
+| `kdf` | Argon2id e scrypt (sezione 7.1) |
+| `envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
+| `wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
+| `seedfile` | `seed.json` (Format §6) |
+| `stego` | Metodo lsb-perm v1 su PNG (Format §7) |
+| `pack` | Contenitore esterno 7z o zip (Format §8) |
+| `recipe` | Ricetta: blocco JSON e parte leggibile (sezione 10) |
+| `detect` | Riconoscimento degli strati dalla firma iniziale |
+| `settings` | Lettura di `settings.toml` (sezione 5) |
+| `envcheck` | Controlli d'ambiente (sezione 4.1) |
+| `secrets` | `bytearray` dei segreti e loro sovrascrittura |
+| `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
+
+### 3.2 Dipendenze
+
+- **R-DEP-1.** Python 3.11 o successivo (`tomllib`, `hashlib`, `hmac`, `secrets`, `os.getrandom` sono nella libreria standard).
+- **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21), `Pillow` (PNG), `segno` (SeedQR), `embit` (fingerprint), `pyzipper` (zip cifrato, D31).
+- **R-DEP-3.** `hashlib.scrypt` non si usa: non accetta un limite di memoria di 2^31 byte o più, quindi non calcola i parametri predefiniti (verificato il 19/12/2026).
+- **R-DEP-4.** Nessun programma esterno viene avviato durante il funzionamento normale: nessuna password passa mai a un altro processo (C6).
+
+## 4. Ambiente di esecuzione
+
+### 4.1 Controlli all'avvio
+
+- **R-AMB-1.** All'avvio di interfaccia e comandi si controllano:
+  1. interfacce di rete attive oltre a `lo` (`/sys/class/net/*/operstate`);
+  2. swap attiva (`/proc/swaps`);
+  3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live);
+  4. generatore registrato in `/dev/hwrng` (`/sys/class/misc/hw_random/rng_current` diverso da `none`);
+  5. presenza e accessibilità di `/dev/tpmrm0`.
+- **R-AMB-2.** Ogni controllo fallito produce un avviso con conferma esplicita (D6). Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. Il riepilogo dei controlli resta visibile in tutta la sessione.
+
+### 4.2 Regole su disco, memoria e segreti
+
+- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`).
+- **R-AMB-5.** I segreti propri del programma stanno in `bytearray` e vengono sovrascritti a fine sessione.
+- **R-AMB-5a.** Limite dichiarato: oggetti immutabili di Python e testi dei widget GTK non si possono sovrascrivere. La protezione reale è lo spegnimento del sistema live; per questo, a fine sessione, l'interfaccia invita a spegnere.
+
+### 4.3 Accesso ai generatori hardware (D5)
+
+- **R-AMB-6.** Il programma gira come utente normale, mai come root. `/dev/hwrng` è leggibile dal gruppo `i8st-rng` tramite regola udev; `/dev/tpmrm0` dal gruppo `tss`. Sul sistema live l'utente appartiene a entrambi; su un sistema installato è l'amministratore a decidere.
+
+### 4.4 Immagine live NixOS
+
+- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`.
+- **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta protetta da scrittura, nessuna periferica oltre alla chiavetta.
+- **R-AMB-9.** L'hash SHA-256 dell'immagine si annota quando la si costruisce e si confronta prima di ogni uso.
+
+## 5. Impostazioni
+
+- **R-SET-1.** File TOML, letto con `tomllib`; il programma non lo scrive mai. Ordine di ricerca: `$XDG_CONFIG_HOME/ital8-seed-tools/settings.toml`, poi `/etc/xdg/ital8-seed-tools/settings.toml`, poi i valori predefiniti.
+- **R-SET-2.** Il file non contiene mai segreti.
+- **R-SET-3.** Nessuna impostazione può allentare un limite del formato: può solo renderlo più severo.
+- **R-SET-4.** Chiavi della versione 1:
+
+| Chiave | Tipo | Predefinito | Effetto |
+| --- | --- | --- | --- |
+| `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine di copertura, in aggiunta al limite dell'1 % del formato (D24) |
+
+- **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
+
+## 6. Generazione
+
+### 6.1 Flusso
+
+Tre prove umane si alternano a tre letture di generatori; ogni fase entra nell'accumulatore come record separato (principio fondamentale, P2).
+
+| Fase | Contenuto |
+| --- | --- |
+| F0 Configurazione | Controlli d'ambiente, scelta tra 12 e 24 parole, rilevamento della sorgente di G2/G3 |
+| F1 Frase | Almeno 3 parole digitate, con i tempi dei tasti |
+| G1 Kernel | `os.getrandom(32)` |
+| F2 Griglia | Almeno 12 clic su una griglia 5 × 5, con coordinate e movimenti |
+| G2 Hardware | `/dev/hwrng`, poi TPM, poi kernel (D22) |
+| F3 Dadi | Lanci fisici completi o rapidi, oppure dado virtuale |
+| G3 Hardware | Nuova lettura dalla stessa sorgente di G2 |
+
+- **R-GEN-1.** Il numero di parole si sceglie in F0 e non cambia nella sessione.
+- **R-GEN-2.** I tempi si leggono con `time.monotonic_ns()` dentro il gestore di ogni evento; si registra anche il tempo dell'evento fornito da GTK, in millisecondi.
+
+### 6.2 Prove umane
+
+- **R-F1-1.** Campo di testo; si prosegue con almeno 3 parole separate da spazi. Incolla disattivato. Si registrano il testo finale e ogni evento di tastiera (pressione e rilascio), correzioni comprese.
+- **R-F2-1.** Griglia 5 × 5 con i numeri da 1 a 25, ciascuno con uno di 5 colori. Disposizione mescolata con byte del kernel (Fisher–Yates con campionamento a rifiuto); la disposizione non riceve credito (D4).
+- **R-F2-2.** Si prosegue dopo almeno 12 clic. Per ogni clic: cella, coordinate in pixel con decimali, tempi. Tra un clic e l'altro: ogni movimento del puntatore. Dati della fase limitati a 64 KiB; oltre, gli eventi di movimento si scartano.
+- **R-F3-1.** L'utente sceglie una modalità, con il credito di ciascuna a vista:
+  1. dadi fisici completi: 50 lanci per 12 parole, 100 per 24;
+  2. dadi fisici rapidi: 3 lanci;
+  3. dado virtuale: 3 clic; il valore viene dal kernel (campionamento a rifiuto da 1 a 6) e conta solo il tempo del clic.
+- **R-F3-2.** I lanci fisici si inseriscono con sei pulsanti (1–6), con un contatore. Lo schermo consiglia dadi da casinò lanciati in un bicchiere.
+
+### 6.3 Sorgenti dei generatori
+
+- **R-G-1.** G1 legge 32 byte con `os.getrandom(32)`, chiamata bloccante finché il generatore del kernel non è inizializzato.
+- **R-G-2.** G2 e G3 usano la prima sorgente disponibile, rilevata in F0 (D22):
+  1. `/dev/hwrng`, se `rng_current` indica un generatore: etichetta `G2-hwrng` / `G3-hwrng`;
+  2. TPM letto direttamente su `/dev/tpmrm0` (6.3.1): etichetta `G2-tpm` / `G3-tpm`;
+  3. kernel, `os.getrandom(32)`: etichetta `G2-kernel` / `G3-kernel`, credito 0.
+- **R-G-3.** Se la sorgente scelta fallisce durante la lettura, si passa alla successiva e lo si dichiara. Lo schermo mostra sempre la sorgente usata.
+
+#### 6.3.1 Lettura diretta del TPM (D28)
+
+- **R-TPM-1.** Dispositivo `/dev/tpmrm0` (gestore di risorse del kernel); `/dev/tpm0` non si usa.
+- **R-TPM-2.** Comando TPM2_GetRandom, 12 byte:
+
+| Campo | Byte | Valore |
+| --- | --- | --- |
+| tag | 2 | `80 01` (TPM_ST_NO_SESSIONS) |
+| commandSize | 4 | `00 00 00 0C` |
+| commandCode | 4 | `00 00 01 7B` (TPM_CC_GetRandom) |
+| bytesRequested | 2 | numero di byte ancora mancanti, al massimo `00 20` |
+
+- **R-TPM-3.** Risposta: tag (2 byte), responseSize (4), responseCode (4), poi, se il codice è 0, una lunghezza (2) seguita da quel numero di byte casuali. Si verificano tag, lunghezza totale e coerenza delle lunghezze.
+- **R-TPM-4.** Il TPM può restituire meno byte di quelli chiesti: la richiesta si ripete finché non se ne hanno 32.
+- **R-TPM-5.** Codici di riprova: `0x922` (RETRY), `0x908` (YIELDED), `0x90A` (TESTING). Per questi si riprova fino a 3 volte; per qualsiasi altro codice diverso da 0, o per un errore di lettura, si ricade sul kernel (R-G-3).
+- **R-TPM-6.** Implementazione propria, senza librerie né programmi esterni.
+
+### 6.4 Accumulatore
+
+```text
+acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/init", msg = numero di parole, 1 byte)
+accᵢ = HMAC-SHA-256(chiave = accᵢ₋₁, msg = recordᵢ)
+
+record = lunghezza etichetta (1 byte) ‖ etichetta ASCII
+       ‖ lunghezza dati (8 byte, big-endian) ‖ dati
+```
+
+- **R-ACC-1.** Interi a larghezza fissa e big-endian; numeri con la virgola in IEEE-754 a 64 bit, big-endian; testo in UTF-8.
+- **R-ACC-2.** Entrano sempre nove record, in quest'ordine; l'etichetta dichiara la sorgente usata davvero.
+
+| Ordine | Etichetta | Dati, per ogni elemento |
+| --- | --- | --- |
+| 1 | `F1-testo` | Testo finale, UTF-8 |
+| 2 | `F1-tasti` | tipo (1: 1 = pressione, 2 = rilascio), codice tasto (4), tempo ns (8), tempo GTK ms (4) |
+| 3 | `G1-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+| 4 | `F2-griglia` | 25 coppie: numero (1), colore (1) |
+| 5 | `F2-clic` | cella (1), x (8), y (8), tempo ns (8), tempo GTK ms (4) |
+| 6 | `F2-moto` | x (8), y (8), tempo ns (8) |
+| 7 | `G2-hwrng`, `G2-tpm` o `G2-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+| 8 | `F3-dadi-completi`, `F3-dadi-rapidi` o `F3-dado-virtuale` | valore (1), tempo ns (8) |
+| 9 | `G3-hwrng`, `G3-tpm` o `G3-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+
+### 6.5 Estrazione
+
+```text
+okm      = HKDF-Expand(PRK = acc₉, info = "ital8-seed-tools/v1/bip39", L = 32 byte)
+entropia = okm intero per 24 parole; primi 16 byte di okm per 12 parole
+parole   = BIP39, lista inglese, da entropia
+```
+
+- **R-EST-0.** Il troncamento a 16 byte è sicuro: i primi byte di un'uscita uniforme sono uniformi (128 bit, l'obiettivo per 12 parole). Il numero di parole è già in acc₀.
+
+### 6.6 Conteggio prudente e livelli di garanzia
+
+| Fonte | Credito prudente | Motivo |
+| --- | --- | --- |
+| G1, kernel | 256 bit | Fonte primaria |
+| G2 e G3, `/dev/hwrng` | 256 bit, una volta sola | Origine fisica diversa dal kernel; due letture della stessa sorgente contano come una (P1) |
+| G2 e G3, TPM letto direttamente | 256 bit, una volta sola | Indipendente dallo stato del kernel, ma firmware chiuso sullo stesso chip della CPU: P1 soddisfatta solo in parte, e lo schermo lo dichiara |
+| G2 e G3, kernel di riserva | 0 bit | Stessa fonte di G1 |
+| Dadi fisici | 2,58 bit a lancio | log₂ 6, supponendo dadi equilibrati |
+| Dado virtuale | 0 bit | Generato dal kernel |
+| Testo, tasti, clic, movimenti | 0 bit | Input umano, non misurabile |
+
+Obiettivo T: 128 bit per 12 parole, 256 per 24. Cinquanta lanci danno 129,2 bit, cento ne danno 258,5.
+
+| Livello | Condizione | Fonti forti indipendenti |
+| --- | --- | --- |
+| Completo | Kernel e dadi fisici con credito ≥ T | Due, di cui una esterna al computer (C3) |
+| Intermedio | Kernel e generatore hardware (`/dev/hwrng` o TPM), dadi sotto T | Due, entrambe interne al computer |
+| Ridotto | Solo kernel | Una |
+
+- **R-CON-1.** Prima di mostrare le parole, una schermata riassume i crediti di ogni fonte e il livello raggiunto.
+- **R-CON-2.** Sotto il livello Completo compare un avviso che nomina le fonti mancanti; si prosegue solo con una conferma esplicita.
+
+### 6.7 Presentazione e controllo
+
+- **R-EST-1.** Il pulsante «Mostra» fa scegliere tra le parole numerate in caratteri grandi e un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. La visualizzazione si nasconde da sola dopo 120 secondi, o subito con un pulsante, e si può richiamare finché la sessione è aperta (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
+- **R-EST-2.** Dopo la conferma «ho trascritto», il programma chiede 3 parole in posizioni scelte con byte del kernel.
+- **R-EST-3.** Un errore riporta alla schermata delle parole; il controllo non si salta.
+- **R-EST-4.** A fine sessione si sovrascrivono i `bytearray` dei segreti e compare l'invito a spegnere.
+- **R-EST-5.** A fine sessione compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato con `embit` senza passphrase (D3).
+
+## 7. Strati di protezione
+
+Ogni strato si può usare da solo o in catena (C16). Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
+
+### 7.1 Strato interno: wrap-c
+
+Formato: Format Specification §4 (busta) e §5 (wrap-c).
+
+- **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate; i valori usati finiscono sempre nell'intestazione (C12).
+- **R-WRAP-2.** La chiave (32 byte) diventa la password del 7z come 64 caratteri esadecimali minuscoli.
+- **R-WRAP-3.** Il 7z si scrive con `py7zr` in memoria: AES-256, intestazione cifrata, una sola voce, compressione LZMA2.
+- **R-WRAP-4.** Prima di consegnare il risultato, il comando lo decifra e confronta il contenuto con l'originale (C13).
+
+#### 7.1.1 Password dello strato interno
+
+- **R-PWD-1.** La password dello strato interno la genera il programma: 8 parole della lista BIP39 inglese, cioè 88 bit, senza checksum (C14).
+- **R-PWD-2.** In una sessione di generazione: `HKDF-Expand(PRK = acc₉, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola.
+- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, i record G1 e G2 (cascata di 6.3) e, se l'utente vuole, F3; poi la stessa espansione di R-PWD-2. Il livello di garanzia si mostra come in 6.6, con T = 88 bit.
+- **R-PWD-4.** Le parole si mostrano da trascrivere; la verifica avviene con la prova di recupero (7.5).
+
+### 7.2 Steganografia: lsb-perm v1
+
+Formato: Format Specification §7, con le precisazioni seguenti.
+
+- **R-STEGO-1.** Il flusso di ChaCha20 si legge a gruppi di 4 byte come interi a 32 bit big-endian, come ogni altro intero del formato (D23).
+- **R-STEGO-2.** Immagini accettate: PNG a 8 bit per canale, RGB o RGBA; tavolozza, scala di grigi e 16 bit si rifiutano. L'interlacciamento è ammesso in lettura; l'uscita non è interlacciata.
+- **R-STEGO-3.** Lettura e scrittura con Pillow, senza conversioni di colore. Profilo colore e metadati dell'originale si copiano invariati per quanto Pillow lo consente; quelli non copiabili si elencano a schermo. Nessun metadato nomina il programma.
+- **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra il limite dell'1 % per il carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Una busta reale pesa circa 700–750 byte, quindi servono circa 200.000 pixel.
+- **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
+- **R-STEGO-6.** L'immagine di copertura dovrebbe nascere PNG (screenshot, grafici, scansioni); lo schermo lo ricorda.
+
+### 7.3 Contenitore esterno
+
+Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immagine dalla ricompressione.
+
+- **R-PACK-1.** 7z predefinito, scritto con `py7zr`, con intestazione cifrata.
+- **R-PACK-2.** In alternativa zip cifrato AES-256 (WinZip AE-2) con `pyzipper` (D31). Lo strumento integrato di Windows non apre questo zip; 7-Zip e programmi simili sì.
+- **R-PACK-3.** Una sola voce, con il nome scelto dall'utente; la password la sceglie l'utente.
+
+### 7.4 Recupero
+
+- **R-REC-1.** `i8st-unwrap` e la schermata di recupero riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino a `seed.json`. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi.
+- **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` segnala un archivio non valido: il messaggio dice «password sbagliata o archivio corrotto».
+- **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
+- **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
+
+### 7.5 Prova di recupero immediata (C13)
+
+- **R-PROVA-1.** Dopo aver costruito la catena in memoria e prima di scrivere i file, il programma chiede di ridigitare tutte le password dalla trascrizione, toglie gli strati e confronta il risultato con l'originale. Questo verifica insieme il formato e la trascrizione.
+- **R-PROVA-2.** Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
+
+## 8. Comandi da terminale
+
+### 8.1 Regole comuni
+
+- **R-CLI-1.** I dati entrano dall'input standard o da un file indicato come argomento; escono sull'output standard o in un file indicato con `-o`.
+- **R-CLI-2.** Le password si leggono solo dal terminale di controllo (`/dev/tty`, con `getpass`), mai da argomenti, variabili d'ambiente o file (D27). In creazione si digitano due volte. Senza terminale il comando si ferma con un errore.
+- **R-CLI-3.** Un comando che scriverebbe un segreto sull'output standard rifiuta se l'output è un terminale; fa eccezione solo `i8st-show`.
+- **R-CLI-4.** `--ricetta FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10).
+- **R-CLI-5.** Ogni comando accetta `--help` e `--version`; quest'ultimo stampa versione, commit e versione del formato.
+- **R-CLI-6.** Codici d'uscita:
+
+| Codice | Significato |
+| --- | --- |
+| 0 | Riuscito |
+| 1 | Errore generico |
+| 2 | Uso errato (argomenti) |
+| 3 | Password sbagliata o dati corrotti |
+| 4 | Avviso d'ambiente non confermato |
+| 5 | Verifica fallita (checksum, fingerprint, prova di recupero) |
+
+### 8.2 Elenco
+
+| Comando | Ingresso | Uscita | Opzioni principali |
+| --- | --- | --- | --- |
+| `i8st-gen` | Interfaccia GTK per le fasi | `seed.json` (solo verso un altro comando) | `--parole 12/24` |
+| `i8st-show` | `seed.json` | Parole o SeedQR sul terminale | `--qr` |
+| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, parametri della KDF, `--ricetta` |
+| `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
+| `i8st-reveal` | PNG | Busta | — |
+| `i8st-pack` | File | Archivio 7z o zip | `--formato 7z/zip`, `--nome`, `--ricetta` |
+| `i8st-unwrap` | Archivio, immagine o busta | `seed.json` o file originale | `--ricetta` |
+| `i8st-check` | Seed, file o ricetta | Esito delle verifiche | `--vettori`, `--eta` |
+
+- **R-CLI-7.** `i8st-check` verifica checksum BIP39, fingerprint, vettori di prova, andata e ritorno, e segnala gli strati con più di 10 anni o con parametri sotto quelli raccomandati (C17).
+
+## 9. Interfaccia GTK4
+
+Si specificano stati, dati raccolti ed errori, non la grafica: l'aspetto si decide durante l'implementazione.
+
+- **R-GUI-1.** Una sola finestra a schermo intero. All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file esistente», «Recupera».
+- **R-GUI-2.** Si avanza solo in avanti, salvo il ritorno di R-EST-3 e l'annullamento, che cancella i segreti della sessione.
+- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla.
+
+| Percorso | Schermate, in ordine |
+| --- | --- |
+| Genera | Avvio (controlli, sorgente G2/G3, 12/24) → F1 → F2 → F3 → Riepilogo crediti → Parole (Mostra) → Controllo trascrizione → Protezione (facoltativa) → Fine |
+| Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Protezione → Fine |
+| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole (Mostra) → Fine |
+
+Sotto-schermate di Protezione: password interna generata (mostra e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → destinazioni (backup e ricetta) → prova di recupero immediata (7.5). Ogni strato si può saltare.
+
+- **R-GUI-4.** La schermata Fine mostra fingerprint e livello di garanzia, sovrascrive i segreti e invita a spegnere.
+
+## 10. Ricetta
+
+Formato: Format Specification §9. La ricetta descrive la catena senza segreti e va custodita separata dal backup (C18).
+
+- **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma.
+- **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
+- **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
+- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni file. Fingerprint e luogo del backup sono facoltativi.
+- **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite.
+
+## 11. Versionamento e pacchettizzazione
+
+- **R-VER-1.** Versioni semantiche per il programma; un numero intero separato per ogni struttura del formato.
+- **R-VER-2.** Ogni busta, `seed.json` e ricetta registrano versione e commit del programma.
+- **R-VER-3.** Ogni nuova versione legge tutti i formati precedenti.
+- **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
+- **R-VER-5.** Un pacchetto Python per altre distribuzioni è facoltativo.
+- **R-VER-6.** Orizzonte di 10 anni (C17): `i8st-check --eta` segnala gli strati da ricifrare.
+
+## 12. Requisiti di sicurezza trasversali
+
+Riepilogo dei vincoli che valgono per ogni componente.
+
+| Vincolo | Requisiti |
+| --- | --- |
+| Nessun segreto su riga di comando, ambiente o file | R-CLI-2, R-DEP-4 |
+| Nessuna scrittura su disco oltre ai file d'uscita scelti | R-AMB-3 |
+| Nessun segreto negli appunti o su un terminale non voluto | R-GUI-3, R-CLI-3, R-EST-1 |
+| Segreti sovrascritti e spegnimento finale | R-AMB-5, R-AMB-5a, R-EST-4 |
+| Nessun generatore non crittografico | R-G-1, R-F2-1, R-F3-1 |
+| Nessun percorso per sostituire le fonti nel programma di produzione | R-TEST-5 |
+
+## 13. Verifica e test
+
+- **R-TEST-1.** HKDF e HMAC: vettori dell'RFC 5869 e dell'RFC 4231.
+- **R-TEST-2.** BIP39: vettori ufficiali (`vectors.json` di Trezor).
+- **R-TEST-3.** Accumulatore ed estrazione: vettori GEN dei Test Vectors.
+- **R-TEST-4.** Seconda implementazione indipendente (Node, con `node:crypto` e `@scure/bip39`) per i vettori propri (D17).
+- **R-TEST-5.** Programma di prova separato, non incluso nel pacchetto di produzione, che legge i record da file e stampa ogni stato intermedio. Il programma di produzione non ha alcun percorso per sostituire le fonti.
+- **R-TEST-6.** Ripristino della seed in una seconda implementazione offline, con confronto di fingerprint e primo indirizzo.
+- **R-TEST-7.** Verifica incrociata del 7z in entrambe le direzioni, `py7zr` e `7zz`, a ogni versione (prima prova superata il 19/12/2026).
+- **R-TEST-8.** Argon2id e scrypt: vettori degli RFC 9106 e 7914 e vettori KDF dei Test Vectors (già accettati).
+- **R-TEST-9.** Andata e ritorno per ogni percorso dell'interfaccia e per ogni coppia di comandi componibili.
+- **R-TEST-10.** La procedura manuale si esegue sui vettori a ogni versione.
+- **R-TEST-11.** I vettori propri si accettano solo quando due implementazioni indipendenti coincidono.
+- **R-TEST-12.** Lettura del TPM: il parser si verifica su risposte registrate (successo, risposta corta, codici di riprova, errore, risposta troncata).
+- **R-TEST-13.** Nessuna scrittura su disco durante una sessione: verificato con una cartella temporanea vuota e il tracciamento delle chiamate di sistema (`strace -e trace=openat,creat`).
+
+### 13.1 Tracciabilità
+
+| Gruppo di requisiti | Principi | Test |
+| --- | --- | --- |
+| Generazione (R-GEN, R-F1–F3, R-G, R-TPM, R-ACC, R-EST) | Principio fondamentale, P1–P3, C3, C4 | R-TEST-1–5, 11, 12 |
+| Crediti e livelli (R-CON) | C3, non misurabilità | Revisione; R-TEST-9 |
+| Strato interno e password (R-WRAP, R-PWD) | C9, C12, C13, C14 | R-TEST-7, 8, 9 |
+| Steganografia e contenitore (R-STEGO, R-PACK) | C10 | R-TEST-9, 10 |
+| Recupero e ricetta (R-REC, R-PROVA, R-RIC) | C11, C13, C18 | R-TEST-6, 9, 10 |
+| Ambiente e segreti (R-AMB, R-CLI, R-GUI, R-SET) | C2, C6 | R-TEST-13; revisione |
+| Versioni (R-VER) | C15, C17 | R-TEST-7, 10 |
+
+## 14. Registro delle decisioni
+
+| Decisione | Scelta | Stato |
+| --- | --- | --- |
+| D1 Steganografia | PNG, metodo proprio sui pixel | Decisa |
+| D2 Destinatario della procedura | Tecnico che non conosce il progetto | Decisa |
+| D3 Fingerprint | Sì, con `embit` | Decisa |
+| D4 Griglia di F2 | 5 × 5, almeno 12 clic | Decisa |
+| D5 Accesso ai generatori hardware | Gruppi `i8st-rng` e `tss`, mai root | Decisa |
+| D6 Controlli d'ambiente falliti | Sempre avviso con conferma | Decisa |
+| D7 Scomparsa della visualizzazione | 120 secondi, o subito con un pulsante | Decisa |
+| D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
+| D9 Lingua della specifica del formato | Inglese | Decisa |
+| D10 KDF della steganografia | Argon2id a 64 MiB | Decisa |
+| D11 Soglia del carico nascosto | 1 % dei bit disponibili, fissa nel formato | Decisa |
+| D12 Ricetta | Generata dal programma, custodita separata dal backup | Decisa |
+| D13 Steganografia nella procedura manuale | Solo dalla specifica, senza decodificatore distribuito | Decisa |
+| D14 Supporto della procedura | Carta e copia digitale nel kit | Decisa |
+| D15 Lingua della procedura | Italiano | Decisa |
+| D16 Collaudo della procedura | Autore; prova esterna consigliata | Decisa |
+| D17 Uscite attese dei vettori propri | Due implementazioni indipendenti concordi | Decisa |
+| D18 Copertura dei vettori di steganografia | Sintetica, da formula | Decisa |
+| D19 Parametri KDF nei vettori | Varianti rapide e predefinite | Decisa |
+| D20 Dove vivono i vettori | JSON nel repository e documento; sezione 7 stampata | Decisa |
+| D21 Libreria per scrypt | `cryptography` | Decisa |
+| D22 Sorgente di G2 e G3 | Cascata `/dev/hwrng` → TPM → kernel | Decisa |
+| D23 Lettura del flusso ChaCha20 | Interi a 32 bit big-endian | Decisa |
+| D24 Dimensione minima della copertura | `stego.min_pixels` in `settings.toml`, solo più severa | Decisa |
+| D25 Password per strato | Inserite separatamente nell'interfaccia; nessun vincolo di diversità | Decisa |
+| D26 Ciclo di vita della ricetta | Interfaccia: alla fine; comandi: `--ricetta` in testa | Decisa |
+| D27 Password nei comandi | Solo da `/dev/tty`, doppia digitazione in creazione | Decisa |
+| D28 Lettura del TPM | Implementazione propria su `/dev/tpmrm0` | Decisa |
+| D29 Lingua e ruolo di questo documento | Italiano; sostituisce `OLD_SPEC.md` | Decisa |
+| D30 Password dello strato interno | Dallo stesso accumulatore della seed con etichetta diversa; accumulatore ridotto se la seed esiste già (R-PWD-2, R-PWD-3) | Decisa |
+| D31 Zip cifrato | `pyzipper`, solo AES-256; disponibile in nixpkgs | Decisa |
+| D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
+| D33 Testi per l'utente | In italiano, raccolti nel modulo `messages` | Decisa |
+| D34 Annullamento nell'interfaccia | Definitivo: cancella i segreti della sessione (R-GUI-2) | Decisa |
+
+## 15. Storico delle versioni
+
+| Versione | Data | Modifiche |
+| --- | --- | --- |
+| 1.0 (bozza) | 19/12/2026 | Prima stesura; decisioni D1–D29; cinque scelte di dettaglio in revisione |
+| 1.1 (bozza) | 19/12/2026 | Le cinque scelte di dettaglio confermate e registrate come D30–D34; verificata la presenza di `pyzipper` in nixpkgs |

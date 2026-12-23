@@ -1,0 +1,142 @@
+# Procedura di recupero manuale v1 (bozza)
+
+Dec 19, 2026 · @Italo
+
+Come arrivare dalla copia del backup alle parole della seed senza il programma, con strumenti standard. Si stampa e si custodisce nel kit di recupero, insieme alla copia digitale.
+
+## Prima di iniziare
+
+Servono quattro cose e un ambiente sicuro; senza una di esse la procedura non arriva in fondo.
+
+- **Il backup**, cioè il file da aprire.
+- **La ricetta** del backup: dice quali strati ci sono e in che ordine. Se manca, si prova la catena completa descritta qui sotto.
+- **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno, di 8 parole.
+- **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](https://claude.ai/artifact/3McrDMfQWx3Z5R1d31sNHi) stampata.
+
+* **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](https://claude.ai/artifact/HNik42qLUF3FuMongzjAKA). Servono al passo 2 e si ricostruiscono dalla sola carta.
+
+Ambiente: sistema live avviato dalla chiavetta, rete scollegata, dischi interni non montati. Si lavora in una cartella in memoria e si evita che la shell salvi i comandi, perché il passo 4 passa la password sulla riga di comando:
+
+```sh
+unset HISTFILE
+mkdir /tmp/recupero && cd /tmp/recupero
+sha256sum backup.7z   # confrontare con l'hash scritto nella ricetta
+```
+
+## La catena dei file
+
+Ogni passo toglie uno strato e produce il file del passo successivo, dall’esterno verso l’interno: contenitore, immagine, busta, archivio interno, `seed.json`. Se la ricetta indica una catena più corta, si saltano i passi degli strati assenti.
+
+*Diagram: Dal backup alle parole, uno strato per passo (catena di recupero · 5 file, 6 passi)*
+
+Ogni freccia è un passo della procedura; a fianco, lo strumento e la password che servono.
+
+## Passo 1 — Contenitore esterno
+
+Si estrae l’immagine con la password debole; `7zz` apre sia i 7z sia gli zip e chiede la password senza mostrarla.
+
+```sh
+7zz x backup.7z      # oppure: 7zz x backup.zip
+```
+
+Risultato: un’immagine PNG, per esempio `immagine.png`.
+
+## Passo 2 — Strato steganografico
+
+Nessuno strumento standard conosce questo metodo: lo si reimplementa leggendo la sezione 7 della specifica del formato, in un linguaggio a scelta, per esempio Python.
+
+1. Scrivere il decodificatore seguendo la sezione 7: sale, chiave Argon2id a 64 MiB, ordine dei pixel con ChaCha20 e Fisher–Yates, lettura dei bit meno significativi.
+2. **Prima di usarlo sul backup vero**, verificarlo sui vettori di prova della sezione 7: deve produrre esattamente le uscite attese.
+3. Eseguirlo su `immagine.png` con la password della steganografia e salvare il risultato come `busta.bin`.
+
+```sh
+head -c 4 busta.bin; echo    # deve stampare I8ST
+```
+
+Se non compare `I8ST`, la password è sbagliata, l’immagine è un’altra, oppure il decodificatore ha un errore: vedi «Se qualcosa non va».
+
+## Passo 3 — Busta
+
+La busta è composta da firma, lunghezza dell’intestazione, intestazione JSON e archivio interno. Si legge l’intestazione a occhio e si separa l’archivio.
+
+```sh
+L=$(( 0x$(od -An -tx1 -j4 -N4 busta.bin | tr -d ' \n') ))
+dd if=busta.bin bs=1 skip=8 count=$L status=none; echo   # intestazione JSON
+tail -c +$(( 9 + L )) busta.bin > interno.7z
+stat -c %s interno.7z    # deve valere payload_length
+```
+
+Dall’intestazione si annotano `kdf`, `params` e `salt`: servono al passo 4.
+
+## Passo 4 — Chiave
+
+La password forte, allungata con la funzione indicata in `kdf`, diventa la chiave del 7z interno: 64 caratteri esadecimali minuscoli. Le parole si scrivono minuscole, separate da un solo spazio.
+
+Se `kdf` vale `argon2id`:
+
+```sh
+openssl kdf -keylen 32 \
+  -kdfopt pass:'parola1 parola2 parola3 parola4 parola5 parola6 parola7 parola8' \
+  -kdfopt hexsalt:<salt> \
+  -kdfopt iter:<passes> -kdfopt memcost:<memory_kib> -kdfopt lanes:<lanes> \
+  ARGON2ID | tr -d ':\n' | tr 'A-F' 'a-f'; echo
+```
+
+Se `kdf` vale `scrypt` (N = 2 elevato a `log2_n`, per esempio 2097152 per 21):
+
+```sh
+openssl kdf -keylen 32 \
+  -kdfopt pass:'parola1 … parola8' -kdfopt hexsalt:<salt> \
+  -kdfopt n:<N> -kdfopt r:<r> -kdfopt p:<p> \
+  -kdfopt maxmem_bytes:3221225472 \
+  SCRYPT | tr -d ':\n' | tr 'A-F' 'a-f'; echo
+```
+
+Verificato il 19/12/2026: i comandi dei passi 2–5, eseguiti alla lettera su una busta di prova, restituiscono un `seed.json` identico all’originale. Tre avvertenze:
+
+- **Argon2id richiede OpenSSL 3.2 o successivo, compilato con Argon2.** OpenSSL 3.0 (per esempio quello di Ubuntu 24.04) risponde `Invalid KDF name ARGON2ID`. Per controllare: `openssl list -kdf-algorithms` deve elencare ARGON2ID. Il kit di recupero lo garantisce.
+- **Non aggiungere `-kdfopt threads`**: da riga di comando fallisce; il calcolo con 4 corsie funziona comunque, in pochi secondi.
+- **scrypt senza `maxmem_bytes` fallisce** con l’errore `memory limit exceeded`.
+
+Il passo 4 passa la password sulla riga di comando: per qualche secondo è visibile nell’elenco dei processi. Sul sistema live, offline e con un solo utente, il rischio è accettato.
+
+## Passo 5 — Archivio interno
+
+Si apre l’archivio interno usando come password la chiave del passo 4, così com’è: 64 caratteri minuscoli, senza spazi né due punti.
+
+```sh
+7zz x interno.7z     # alla richiesta incollare la chiave
+```
+
+Risultato: `seed.json`.
+
+## Passo 6 — Verifiche e chiusura
+
+Si controlla che le parole siano quelle giuste, poi si spegne il sistema.
+
+1. `cat seed.json` mostra le parole e, se presente, il fingerprint.
+2. Si ripristinano le parole in un wallet offline incluso nel kit, senza passphrase: il wallet verifica il checksum BIP39 e mostra il fingerprint, che deve coincidere con quello di `seed.json` o della ricetta.
+3. Si spegne il sistema live: tutto ciò che stava in `/tmp/recupero` sparisce con la memoria.
+
+## Se qualcosa non va
+
+Ogni strato fallisce in modo riconoscibile; la tabella indica dove cercare.
+
+| Sintomo | Causa probabile | Cosa fare |
+| --- | --- | --- |
+| `7zz` rifiuta la password al passo 1 | Password debole sbagliata o file corrotto | Ricontrollare la password; confrontare l’hash con la ricetta |
+| Il risultato del passo 2 non inizia con `I8ST` | Password della steganografia sbagliata, immagine sbagliata o errore nel decodificatore | Rifare i vettori di prova della sezione 7, poi riprovare la password |
+| La dimensione di `interno.7z` è diversa da `payload_length` | Busta troncata o corrotta | Usare un’altra copia del backup |
+| `openssl kdf` rifiuta un’opzione | Versione di OpenSSL o nome dell’opzione | Controllare la versione (3.2 o successiva) e la sezione 5 della specifica |
+| `7zz` rifiuta la chiave al passo 5 | Password forte sbagliata, parametri trascritti male, chiave con maiuscole o due punti | Ricontrollare parole, spazi e parametri; rifare il passo 4 |
+| Il wallet segnala un checksum non valido | Parola trascritta male o `seed.json` corrotto | Rileggere le parole da `seed.json` |
+
+## Decisioni e limiti di questa versione
+
+Queste scelte sono state prese consapevolmente; i limiti restano scritti perché chi userà la procedura ne tenga conto.
+
+- **Steganografia solo dalla specifica.** Nessun decodificatore di riferimento viene distribuito: il passo 2 si basa interamente sulla sezione 7 della specifica e sui suoi vettori di prova. È il passo più facile da sbagliare, per questo i vettori sono obbligatori prima dell’uso.
+- **Supporto:** carta e copia digitale, entrambe nel kit di recupero.
+- **Lingua:** italiano; i comandi sono uguali in qualunque lingua.
+- **Collaudo eseguito dall’autore.** Il collaudo non mette alla prova l’ipotesi che un tecnico esterno al progetto capisca la procedura: resta un rischio, e una prova fatta da un’altra persona è consigliata appena possibile.
+- **Da completare:** scelta del wallet offline da includere nel kit per il passo 6.
