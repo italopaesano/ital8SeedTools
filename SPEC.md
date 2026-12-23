@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.2 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.3 (bozza) · 23/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -10,9 +10,9 @@ Questo documento è la base dell'implementazione: chi scrive il codice non deve 
 | --- | --- | --- |
 | [Manifesto — Parte I: Le Basi](docs/01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md) | Principi della generazione, premesse P1–P3, corollari C1–C8 | Italiano |
 | [Manifesto — Parte II](docs/02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md) | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
-| [Format Specification v1](docs/03%20Format%20Specification%20v1%20draft.md) | Formato dei file, byte per byte | Inglese |
+| [Format Specification v1](docs/03%20Format%20Specification%20v1.md) | Formato dei file, byte per byte | Inglese |
 | [Procedura di recupero manuale](docs/04%20Procedura%20di%20recupero%20manuale%20v1%20bozza.md) | Recupero senza il programma | Italiano |
-| [Test Vectors v1](docs/05%20Test%20Vectors%20v1%20draft.md) | Ingressi noti e uscite attese | Inglese |
+| [Test Vectors v1](docs/05%20Test%20Vectors%20v1.md) | Ingressi noti e uscite attese | Inglese |
 | [Roadmap](docs/ROADMAP.md) | Fasi dell'implementazione e loro stato | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, conservate come storia, non vincolanti | Italiano |
 
@@ -63,6 +63,7 @@ Tre livelli, tutti sullo stesso nucleo.
 | `tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
 | `extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
 | `password` | Generazione della password interna (sezione 7.1.1) |
+| `generation` | Sessione di generazione: i nove record, sempre nello stesso ordine (sezione 6.1) |
 | `kdf` | Argon2id e scrypt (sezione 7.1) |
 | `envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
 | `wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
@@ -118,7 +119,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 ### 4.4 Immagine live NixOS
 
-- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma.
+- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma; tastiera italiana; firmware delle sole schede video; driver Wi-Fi e Bluetooth bloccati; un terminale (Ctrl+Alt+F2) con gli strumenti della procedura manuale e un wallet offline (D44). Servono 3 GB di memoria con i parametri predefiniti (misurato il 23/12/2026); con meno, il programma lo dichiara e propone parametri più leggeri.
 - **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta live protetta da scrittura, nessuna periferica oltre a questa e alle chiavette di destinazione di backup e ricetta.
 - **R-AMB-9.** L'hash SHA-256 dell'immagine si annota quando la si costruisce e si confronta prima di ogni uso.
 
@@ -337,7 +338,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 | --- | --- | --- | --- |
 | `i8st-gen` | Interfaccia GTK per le fasi | `seed.json` (solo verso un altro comando) | `--parole 12/24` |
 | `i8st-show` | `seed.json` | Parole o SeedQR sul terminale | `--qr` |
-| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, parametri della KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta` |
+| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, `--parametro NOME=VALORE` per la KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta`, `--fingerprint` e `--luogo` per i campi facoltativi della ricetta |
 | `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
 | `i8st-reveal` | PNG | Busta | — |
 | `i8st-pack` | File | Archivio 7z o zip | `--formato 7z/zip`, `--nome`, `--ricetta` |
@@ -360,10 +361,11 @@ Si specificano stati, dati raccolti ed errori, non la grafica: l'aspetto si deci
 | Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Protezione → Fine |
 | Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole (Mostra), oppure salvataggio del file (R-GUI-5) → Fine |
 
-Sotto-schermate di Protezione: password interna generata (mostra e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → destinazioni (backup e ricetta) → prova di recupero immediata (7.5). Ogni strato si può saltare.
+Sotto-schermate di Protezione: password interna generata (mostra e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → prova di recupero immediata (7.5) → destinazione del backup → destinazione della ricetta. Ogni strato si può saltare. I file si scrivono solo dopo la prova, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta degli strati, senza perdere la sessione.
 
 - **R-GUI-4.** La schermata Fine mostra fingerprint e livello di garanzia, sovrascrive i segreti e invita a spegnere.
 - **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
+- **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
 
 ## 10. Ricetta
 
@@ -472,6 +474,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D41 Nomi dei moduli aggiunti | `secret_buffer`, `fingerprint`, `assurance`, `chain`, `canonical_json`, `buildinfo`, `errors`, `archive`, `png`, `outfile`, `cli`, `gui` | Decisa, da rivedere |
 | D42 Limiti ai parametri delle KDF | 4 GiB, 64 passate, 64 corsie, `p` 64: un'intestazione alterata non deve bloccare la macchina | Decisa, da rivedere |
 | D43 Scritture dei comandi | Nessuna seed in chiaro su file; nessun file esistente sovrascritto (R-CLI-3, R-CLI-9) | Decisa, da rivedere |
+| D44 Wallet offline del kit | Sparrow: mostra il fingerprint appena si inseriscono le parole, ed è più leggero di Electrum (1,3 GiB contro 2,3) | Decisa, da rivedere |
+| D45 Ordine dei salvataggi | Prova di recupero, poi backup, poi ricetta | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -480,3 +484,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.0 (bozza) | 19/12/2026 | Prima stesura; decisioni D1–D29; cinque scelte di dettaglio in revisione |
 | 1.1 (bozza) | 19/12/2026 | Le cinque scelte di dettaglio confermate e registrate come D30–D34; verificata la presenza di `pyzipper` in nixpkgs |
 | 1.2 (bozza) | 23/12/2026 | Decisioni D35–D43, nate dalle prove sulle librerie vere; chiariti la numerazione delle celle, i record della sola password, il campo `commit`, le periferiche di R-AMB-8; link interni al repository |
+| 1.3 (bozza) | 23/12/2026 | Allineate al programma: D44, D45, R-GUI-6, moduli aggiunti, opzioni dei comandi, memoria minima misurata; correzioni nate dalla seconda implementazione (normalizzazione delle password, record della sola password, seed che non supera i controlli) |

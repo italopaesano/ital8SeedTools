@@ -16,6 +16,7 @@ class Page(Gtk.Box):
         super().__init__(orientation=VERTICAL, spacing=20, css_classes=["page"])
         self.title = title
         self.on_done: Callable[[object], None] | None = None
+        self.default: Gtk.Button | None = None  # activated by Enter when nothing else uses it
         self._finished = False
         self.append(label(title, "title"))
         if intro:
@@ -38,7 +39,8 @@ class Page(Gtk.Box):
         return result
 
     def next(self, run: Callable[[], None], value: str | None = None) -> Gtk.Button:
-        return self.action(value or text("gui.next"), run, primary=True)
+        self.default = self.action(value or text("gui.next"), run, primary=True)
+        return self.default
 
     def problem(self, value: str) -> None:
         self._problem.set_label(sentence(value))

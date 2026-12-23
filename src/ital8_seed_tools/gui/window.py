@@ -135,6 +135,7 @@ class Window(Gtk.ApplicationWindow):
         self._cancel.set_visible(page.can_cancel)
         self._recall.set_visible(bool(self._words) and page.allows_recall)
         self._scroll.get_vadjustment().set_value(0)
+        self.set_default_widget(page.default)
         page.shown()
 
     def _remember(self, words: list[str] | None) -> None:

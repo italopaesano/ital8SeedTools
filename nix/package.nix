@@ -11,7 +11,7 @@ python3Packages.buildPythonApplication {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../src ../tests ../vectors ../docs ];
+    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../SPEC.md ../src ../tests ../vectors ../docs ];
   };
 
   # The source commit and the hash of flake.lock end up in every file produced.

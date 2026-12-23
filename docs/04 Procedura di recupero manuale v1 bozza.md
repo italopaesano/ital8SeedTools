@@ -11,11 +11,11 @@ Servono quattro cose e un ambiente sicuro; senza una di esse la procedura non ar
 - **Il backup**, cioè il file da aprire.
 - **La ricetta** del backup: dice quali strati ci sono e in che ordine. Se manca, si prova la catena completa descritta qui sotto.
 - **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno, di 8 parole.
-- **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](03%20Format%20Specification%20v1%20draft.md) stampata.
+- **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](03%20Format%20Specification%20v1.md) stampata.
 
-* **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](05%20Test%20Vectors%20v1%20draft.md). Servono al passo 2 e si ricostruiscono dalla sola carta.
+* **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](05%20Test%20Vectors%20v1.md). Servono al passo 2 e si ricostruiscono dalla sola carta.
 
-Ambiente: sistema live avviato dalla chiavetta, rete scollegata, dischi interni non montati. Si lavora in una cartella in memoria e si evita che la shell salvi i comandi, perché il passo 4 passa la password sulla riga di comando:
+Ambiente: sistema live avviato dalla chiavetta, rete scollegata, dischi interni non montati. Nel sistema live di Ital8SeedTools, Ctrl+Alt+F2 apre un terminale con tutti gli strumenti; `lsblk` elenca le chiavette e `udisksctl mount -b /dev/sdX1` ne monta una, dicendo in quale cartella. Si lavora in una cartella in memoria e si evita che la shell salvi i comandi, perché il passo 4 passa la password sulla riga di comando:
 
 ```sh
 unset HISTFILE
@@ -120,7 +120,7 @@ Risultato: `seed.json`.
 Si controlla che le parole siano quelle giuste, poi si spegne il sistema.
 
 1. `cat seed.json` mostra le parole e, se presente, il fingerprint.
-2. Si ripristinano le parole in un wallet offline incluso nel kit, senza passphrase: il wallet verifica il checksum BIP39 e mostra il fingerprint, che deve coincidere con quello di `seed.json` o della ricetta.
+2. Si ripristinano le parole in un wallet offline incluso nel kit, senza passphrase: il wallet verifica il checksum BIP39 e mostra il fingerprint, che deve coincidere con quello di `seed.json` o della ricetta. Nel sistema live il comando `wallet` apre Sparrow: si chiude la presentazione, si crea un wallet con *New Wallet*, si sceglie *New or Imported Software Wallet*, poi *Mnemonic Words (BIP39)*, e si inseriscono le parole; il valore da confrontare è *Master fingerprint*.
 3. Si spegne il sistema live: tutto ciò che stava in `/tmp/recupero` sparisce con la memoria.
 
 ## Se qualcosa non va
@@ -144,4 +144,4 @@ Queste scelte sono state prese consapevolmente; i limiti restano scritti perché
 - **Supporto:** carta e copia digitale, entrambe nel kit di recupero.
 - **Lingua:** italiano; i comandi sono uguali in qualunque lingua.
 - **Collaudo eseguito dall’autore.** Il collaudo non mette alla prova l’ipotesi che un tecnico esterno al progetto capisca la procedura: resta un rischio, e una prova fatta da un’altra persona è consigliata appena possibile.
-- **Da completare:** scelta del wallet offline da includere nel kit per il passo 6.
+- **Wallet offline:** Sparrow, incluso nel sistema live. I passi descritti qui valgono per la versione 2.5.7.

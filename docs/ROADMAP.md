@@ -77,13 +77,13 @@
   - [x] Niente copia e incolla dei segreti, cache di GTK spente
   - [x] I tre percorsi eseguiti su uno schermo virtuale con tasti e clic simulati (in macchina virtuale: Fase 8)
 
-- [ ] **Fase 8 — Immagine live**
+- [x] **Fase 8 — Immagine live**
   *Finita quando* l'immagine completa tutto il ciclo in macchina virtuale.
   Requisiti: R-AMB-7, 8, 9; R-REC-4; R-VER-4.
-  - [ ] Immagine dallo stesso flake: niente rete né swap, dischi interni non montati, tastiera italiana
-  - [ ] Avvio diretto nel programma
-  - [ ] Kit di recupero: `7zz`, OpenSSL con Argon2, documenti e un wallet offline
-  - [ ] Memoria minima misurata
+  - [x] Immagine dallo stesso flake: niente rete né swap, dischi interni non montati, tastiera italiana
+  - [x] Avvio diretto nel programma
+  - [x] Kit di recupero: `7zz`, OpenSSL con Argon2, documenti e un wallet offline
+  - [x] Memoria minima misurata
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.

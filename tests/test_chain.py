@@ -104,6 +104,13 @@ def test_plain_seed_and_unknown_files():
         chain.open_chain(b"something else", answer)
 
 
+def test_a_seed_that_fails_its_checks_is_declared_and_delivered():
+    damaged = json.dumps(json.loads(SEED.content) | {"words": ["abandon"] * 12}).encode()
+    packed = chain.protect(Entry("seed.json", damaged), "x", container=Container("7z", "seed.json", "debole"))
+    opened = chain.open_chain(packed.data, answer)
+    assert opened.problem.key == "checksum" and opened.content == damaged and opened.seed.words == ["abandon"] * 12
+
+
 def test_no_layers():
     with pytest.raises(UsageError):
         chain.protect(SEED, "x")

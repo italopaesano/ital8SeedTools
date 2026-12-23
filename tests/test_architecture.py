@@ -82,3 +82,10 @@ def test_messages_match_the_code():
     prefixes = tuple(key for key in used if key.endswith("."))  # e.g. text("recipe.layer." + type)
     assert not {key for key in used if not key.endswith(".")} - texts, "missing texts"
     assert not {key for key in texts - used if not key.startswith(prefixes)}, "unused texts"
+
+
+def test_the_specification_lists_every_module():
+    text = (PACKAGE.parent.parent / "SPEC.md").read_text("utf-8")
+    table = text[text.index("### 3.1 Moduli della libreria"):text.index("### 3.2 Dipendenze")]
+    listed = set(re.findall(r"^\| `([a-z_]+)` \|", table, re.MULTILINE))
+    assert listed == {path.stem for path in CORE} - {"__init__"}

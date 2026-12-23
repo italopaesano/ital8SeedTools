@@ -50,8 +50,8 @@ def sticks() -> list[Stick]:
     found = []
     for path, interfaces in sorted(objects.items()):
         block, filesystem = interfaces.get(_BLOCK), interfaces.get(_FILESYSTEM)
-        if not block or filesystem is None or block["HintIgnore"] or block["ReadOnly"]:
-            continue
+        if not block or filesystem is None or block["HintIgnore"] or block["ReadOnly"] or not block["Size"]:
+            continue  # an empty reader has size 0
         drive = objects.get(block["Drive"], {}).get(_DRIVE, {})
         if drive.get("ConnectionBus") != "usb" and not drive.get("MediaRemovable"):
             continue

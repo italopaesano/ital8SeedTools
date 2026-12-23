@@ -10,11 +10,13 @@ def _texts() -> dict:
     return tomllib.loads(files(__package__).joinpath("messages_it.toml").read_text("utf-8"))
 
 
-def _plain(value: object) -> object:
-    """Names and headers come from files: they must not send commands to the terminal."""
-    if not isinstance(value, str):
-        return value
+def printable(value: str) -> str:
+    """Names and headers come from files: no terminal commands, no characters that cannot be shown."""
     return "".join(c if c.isprintable() else "\N{REPLACEMENT CHARACTER}" for c in value)
+
+
+def _plain(value: object) -> object:
+    return printable(value) if isinstance(value, str) else value
 
 
 def text(key: str, /, **values: object) -> str:

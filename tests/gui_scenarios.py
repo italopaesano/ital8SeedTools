@@ -15,6 +15,7 @@ from samples import FAST, WORDS_12, noise, picture
 from ital8_seed_tools import archive, chain, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
+from ital8_seed_tools.errors import I8stError
 from ital8_seed_tools.gui import app, protection, words
 
 HOME = Path(os.environ["HOME"])
@@ -352,6 +353,37 @@ def damaged_seed(r: Robot) -> None:
     assert r.words() == ["abandon"] * 12
 
 
+def too_little_memory(r: Robot) -> None:
+    """The session survives: the layers can be chosen again, with a lighter password."""
+    available = iter([1000 * 2**20])
+
+    def ensure(needed: int, check=kdf._ensure_memory) -> None:
+        if needed > next(available, 2**40):
+            raise I8stError("memory", needed=needed // 2**20, available=1000)
+        check(needed)
+
+    kdf._ensure_memory = ensure
+    protection.STRENGTHS[0] = ("argon2id", {})  # 2 GiB, refused once before allocating
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("appunti.zip")
+    r.click("Avanti")
+    choose_layers(r)
+    r.wait("Quanto è affidabile")
+    if r.exists("Ho capito"):
+        r.click("Ho capito")
+    r.click("Vai alla password")
+    first = note_password(r)
+    r.wait_text("Memoria insufficiente: servono 2048 MiB")
+    r.shot("memoria")
+    protection.STRENGTHS[0] = ("argon2id", QUICK)
+    r.click("Avanti")
+    assert note_password(r) == first  # the same password: it may already be on paper
+    r.wait("Prova di recupero")
+
+
 def cancel_and_clipboard(r: Robot) -> None:
     """Cancelling needs two presses and forgets everything; secrets cannot be pasted."""
     begin(r, "Genera una nuova seed")
@@ -401,7 +433,7 @@ def generation_command(r: Robot) -> None:
     r.click("Vai alle parole")
 
 
-SCENARIOS = [generate, protect_words, protect_and_recover_file, recover_seed, damaged_seed, cancel_and_clipboard,
+SCENARIOS = [generate, protect_words, protect_and_recover_file, recover_seed, damaged_seed, too_little_memory, cancel_and_clipboard,
              words_hide_by_themselves, generation_command]
 
 
@@ -411,6 +443,7 @@ def prepare() -> None:
     (HOME / "copertura.png").write_bytes(picture(760, 700))
     (HOME / "piccola.png").write_bytes(picture(20, 20))
     (HOME / "appunti.zip").write_bytes(b"PK\x03\x04" + noise(400))
+    (HOME / "chiavetta2" / os.fsdecode(b"nome \xff strano\n\x1b[31m")).write_bytes(b"")  # not UTF-8, and hostile
 
 
 if __name__ == "__main__":

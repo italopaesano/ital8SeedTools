@@ -10,7 +10,7 @@ Comandi Python separati e componibili per generare, mostrare, proteggere, nascon
 
 Gli strumenti implementano la [Parte I del manifesto](docs/01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md) e la [Parte II](docs/02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md). Ogni requisito rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
-Il formato dei file è definito nella [Specifica del formato v1](docs/03%20Format%20Specification%20v1%20draft.md), in inglese e versionata separatamente: in caso di differenze, prevale quella.
+Il formato dei file è definito nella [Specifica del formato v1](docs/03%20Format%20Specification%20v1.md), in inglese e versionata separatamente: in caso di differenze, prevale quella.
 
 - **R-GEN-1.** Il numero di parole, 12 o 24, si sceglie all’inizio e non cambia durante la sessione.
 - **R-GEN-2.** Ogni fase entra nell’accumulatore come record separato, con etichetta e lunghezza (principio fondamentale, P2).
@@ -301,7 +301,7 @@ Ogni componente del nucleo si verifica contro valori pubblicati da altri, e l’
 * **R-TEST-9.** Andata e ritorno per ogni ricetta e per ogni coppia di comandi componibili.
 * **R-TEST-10.** La procedura manuale di recupero si esegue sui vettori di prova a ogni versione.
 
-- **R-TEST-11.** I vettori sono nel documento [Test Vectors v1](docs/05%20Test%20Vectors%20v1%20draft.md) e nei file JSON del repository. Le uscite attese dei vettori nostri si accettano solo quando due implementazioni indipendenti coincidono; fino ad allora valgono `PENDING`.
+- **R-TEST-11.** I vettori sono nel documento [Test Vectors v1](docs/05%20Test%20Vectors%20v1.md) e nei file JSON del repository. Le uscite attese dei vettori nostri si accettano solo quando due implementazioni indipendenti coincidono; fino ad allora valgono `PENDING`.
 
 ## Fuori ambito
 

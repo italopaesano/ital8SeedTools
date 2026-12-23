@@ -203,4 +203,4 @@ Each section has test vectors with known inputs and outputs, published as a sepa
 
 Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation labels (HMAC key and HKDF info), which start with `ital8-seed-tools/v1/`; the KDFs of sections 5 and 7 use no label. The `program.name` value belongs to the project’s own program: other writers MUST use their own name, and readers MUST NOT check it.
 
-The vector set is published in [Test Vectors v1](05%20Test%20Vectors%20v1%20draft.md); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.
+The vector set is published in [Test Vectors v1](05%20Test%20Vectors%20v1.md); its section 7 covers this document’s section 7 and is the one printed in the recovery kit.

@@ -118,14 +118,21 @@ def existing_entry(path: str) -> Entry:
 
 def protect(entry: Entry, password_words: list[str] | None, notes: list[str]) -> Step:
     """Build the chain in memory, test it with the written passwords, then write the files."""
-    options = yield OptionsPage(offer_dice=password_words is None, hideable=detect.layer_of(entry.content) is not None)
-    builder = Builder(entry)
-    if options.inner:
+    builder, problem = Builder(entry), ""
+    hideable = detect.layer_of(entry.content) is not None
+    while True:
+        options = yield OptionsPage(offer_dice=password_words is None, hideable=hideable, problem=problem)
+        if not options.inner:
+            break
         if password_words is None:
             password_words = yield from new_inner_password(options.dice)
         yield inner_password_page(password_words)
         inner = Inner(password.join(password_words), options.kdf_name, options.params)
-        yield Background(lambda: builder.add_inner(inner), text("gui.encrypting"))
+        try:
+            yield Background(lambda: builder.add_inner(inner), text("gui.encrypting"))
+            break
+        except I8stError as error:  # usually too little memory: a lighter choice is one page away
+            problem = str(error)
     if options.hide:
         yield from hide(builder, notes)
     if options.container:

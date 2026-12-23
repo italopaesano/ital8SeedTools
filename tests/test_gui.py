@@ -10,7 +10,7 @@ import pytest
 
 CALLS = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
 TRACED = ["generate"]
-NAMES = ["generate", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed", "cancel_and_clipboard",
+NAMES = ["generate", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed", "too_little_memory", "cancel_and_clipboard",
          "words_hide_by_themselves", "generation_command"]
 
 
@@ -43,7 +43,7 @@ def check_writes(trace: str, home: Path, shots: Path) -> None:
         if re.search(r"O_WRONLY|O_RDWR|O_CREAT|mkdir|rename|link|truncate", line) and not re.search(r"= -1 |readlink", line):
             written |= {path for path in re.findall(r'"([^"]+)"', line) if not path.startswith(("/dev/", "/proc/", str(shots)))}
     # In the Nix sandbox the builder can write here; on a real system the folder belongs to root.
-    written = {path for path in written if not path.startswith("/var/cache/fontconfig")}
+    written = {path for path in written if not path.startswith("/var/cache/fontconfig") and "strano" not in path}
     prepared = {str(home / name) for name in ("chiavetta1", "chiavetta2", "copertura.png", "piccola.png", "appunti.zip")}
     asked = {str(home / name) for name in ("chiavetta1/backup.7z", "chiavetta2/ricetta.md")}
     assert written - prepared == asked, sorted(written - prepared - asked)

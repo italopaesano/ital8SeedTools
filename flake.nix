@@ -11,11 +11,14 @@
         commit = self.rev or self.dirtyRev or "unknown";
         lockHash = builtins.hashFile "sha256" ./flake.lock;
       };
+      live = import ./nix/live-image.nix { inherit nixpkgs pkgs system package; };
     in
     {
       packages.${system} = {
         ital8-seed-tools = package;
         default = package;
+        # Bootable image, with its SHA-256 to note down (R-AMB-9).
+        live = live.image;
       };
 
       devShells.${system}.default = import ./nix/shell.nix { inherit pkgs package; };
@@ -30,6 +33,7 @@
         interface = import ./nix/interface.nix { inherit pkgs package; };
         # Virtual machine tests: they need KVM.
         vm-hardware = import ./nix/tests/hardware.nix { inherit pkgs package; };
+        vm-live = import ./nix/tests/live.nix { inherit nixpkgs pkgs package; iso = live.testing; };
       };
     };
 }

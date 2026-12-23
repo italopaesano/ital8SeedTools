@@ -2,7 +2,7 @@
 
 Dec 19, 2026, revised Dec 23, 2026 · @Italo
 
-Known inputs and expected outputs for every part of the [format specification](03%20Format%20Specification%20v1%20draft.md) and of the generator, so that any implementation can check itself.
+Known inputs and expected outputs for every part of the [format specification](03%20Format%20Specification%20v1.md) and of the generator, so that any implementation can check itself.
 
 ## 1. Purpose and acceptance rule
 

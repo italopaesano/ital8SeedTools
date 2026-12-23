@@ -186,6 +186,16 @@ def test_accents_in_new_passwords_are_pointed_out(shell):
     assert shell("i8st-pack seed.json -o x", accents).code == 0
 
 
+def test_only_the_inner_password_forgives_case_and_spaces(shell):
+    inner = "abandon ability able about above absent absorb abstract"
+    protected = wrap.wrap(Entry("seed.json", SEED), inner, params=FAST)
+    (shell.folder / "b.7z").write_bytes(archive.write_7z(Entry("b", protected), "Zoo  Zone"))
+    outer = (r"Password del contenitore .*: $", "zoo zone\n")  # words of the list, but chosen by the user
+    exact = (r"Password del contenitore .*: $", "Zoo  Zone\n")
+    result = shell("i8st-unwrap b.7z | i8st-check", [outer, exact, *open_inner(f" {inner.upper().replace(' ', '  ')} ")])
+    assert result.code == 0 and "73c5da0a" in result.screen
+
+
 def test_new_passwords_are_typed_twice(shell):
     mismatch = [(r"Password del contenitore: $", "uno\n"), (r"Ripeti la password: $", "due\n")]
     result = shell("i8st-pack seed.json -o x", [(r"Password del contenitore: $", "\n"), *mismatch, *NEW_CONTAINER][1:])

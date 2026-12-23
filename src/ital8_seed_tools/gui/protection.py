@@ -31,7 +31,7 @@ class Options:
 class OptionsPage(Page):
     """Which layers to apply: each one can be skipped, but not all of them."""
 
-    def __init__(self, offer_dice: bool, hideable: bool) -> None:
+    def __init__(self, offer_dice: bool, hideable: bool, problem: str = "") -> None:
         super().__init__(text("gui.options.title"), text("gui.options.intro"))
         self._hideable = hideable  # the content itself, without the inner layer
         self._inner = check(text("gui.options.inner"), active=True)
@@ -48,11 +48,13 @@ class OptionsPage(Page):
         if offer_dice:
             advanced.append(self._dice)
         advanced.append(box(HORIZONTAL, caption(text("gui.options.strength")), self._strength))
-        self.add(Gtk.Expander(label=text("gui.options.advanced"), child=advanced))
+        self.add(Gtk.Expander(label=text("gui.options.advanced"), child=advanced, expanded=bool(problem)))
         self._next = self.next(self._done)
         for option in (self._inner, self._hide, self._container):
             option.connect("toggled", lambda _: self._update())
         self._update()
+        if problem:
+            self.problem(problem)
 
     def _update(self) -> None:
         inner = self._inner.get_active()

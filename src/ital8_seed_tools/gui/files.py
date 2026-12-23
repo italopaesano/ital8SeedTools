@@ -7,7 +7,7 @@ from gi.repository import GLib, Gtk, Pango
 
 from .. import archive
 from ..errors import I8stError
-from ..messages import text
+from ..messages import printable, text
 from . import removable
 from .page import Page
 from .widgets import HORIZONTAL, VERTICAL, box, button, caption, clear, label, text_entry
@@ -24,7 +24,7 @@ def human_size(size: int) -> str:
 
 
 def _row(name: str, detail: str, folder: bool, *extra: Gtk.Widget) -> Gtk.ListBoxRow:
-    first = Gtk.Label(label=name, xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE,
+    first = Gtk.Label(label=printable(name), xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.MIDDLE,
                       css_classes=["folder"] if folder else [])
     return Gtk.ListBoxRow(child=box(HORIZONTAL, first, caption(detail, "note"), *extra))
 
@@ -116,7 +116,7 @@ class Browser(Gtk.Box):
         if self._suffixes:
             files = [file for file in files if file[0].lower().endswith(self._suffixes)]
         self.folder = os.path.abspath(folder)
-        self._path.set_label(self.folder)
+        self._path.set_label(printable(self.folder))
         clear(self._entries)
         self._names = [("..", True)] if self.folder != "/" else []
         self._names += [(name, True) for name in folders] + [(name, False) for name, _ in files]
@@ -180,7 +180,7 @@ class SavePage(Page):
 
     def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None) -> None:
         super().__init__(title, intro, problem)
-        self._browser = Browser(lambda path: self._name.set_text(os.path.basename(path)), lambda _: None)
+        self._browser = Browser(lambda path: self._name.set_text(printable(os.path.basename(path))), lambda _: None)
         if folder:
             self._browser.folder = folder
         self._name = text_entry(private=False)
