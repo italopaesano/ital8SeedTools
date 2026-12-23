@@ -29,6 +29,8 @@ def load_style() -> None:
 class EnvironmentPage(Page):
     """Result of the checks; each failure needs an explicit confirmation (R-AMB-2)."""
 
+    can_cancel = False
+
     def __init__(self, checks: list[envcheck.Check]) -> None:
         super().__init__(text("gui.env.title"), text("gui.env.intro"))
         for item in checks:
@@ -91,6 +93,7 @@ class Window(Gtk.ApplicationWindow):
         page = ChoicePage(text("gui.home.title"), text("gui.home.intro"), [
             (key, text(f"gui.home.{key}"), text(f"gui.home.{key}-text")) for key in ("generate", "protect", "recover")])
         page.problem(problem)
+        page.can_cancel = False
         return (yield page)
 
     def _run(self, path: Path) -> None:
@@ -129,7 +132,7 @@ class Window(Gtk.ApplicationWindow):
         page.set_hexpand(True)
         self._holder.append(page)
         self._step.set_label(page.title)
-        self._cancel.set_visible(not isinstance(page, EnvironmentPage) and page.title != text("gui.home.title"))
+        self._cancel.set_visible(page.can_cancel)
         self._recall.set_visible(bool(self._words) and page.allows_recall)
         self._scroll.get_vadjustment().set_value(0)
         page.shown()
@@ -176,7 +179,6 @@ class Window(Gtk.ApplicationWindow):
     # --- end ---------------------------------------------------------------
 
     def _power_off(self) -> None:
-        flows.eject()
         try:
             bus = Gio.bus_get_sync(Gio.BusType.SYSTEM, None)
             bus.call_sync("org.freedesktop.login1", "/org/freedesktop/login1", "org.freedesktop.login1.Manager",

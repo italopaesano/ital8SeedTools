@@ -209,6 +209,7 @@ class FinishPage(Page):
     """Outcome of the session; the secrets have already been overwritten (R-GUI-4)."""
 
     allows_recall = False
+    can_cancel = False
 
     def __init__(self, outcome: list[tuple[str, str]], notes: list[str]) -> None:
         super().__init__(text("gui.finish.title"), text("gui.finish.intro"))

@@ -26,6 +26,8 @@
         documents = pkgs.runCommand "documents-sha256" { } ''
           cd ${self} && sha256sum --check --strict SHA256SUMS && touch $out
         '';
+        crosscheck = import ./nix/crosscheck.nix { inherit pkgs package; };
+        interface = import ./nix/interface.nix { inherit pkgs package; };
         # Virtual machine tests: they need KVM.
         vm-hardware = import ./nix/tests/hardware.nix { inherit pkgs package; };
       };

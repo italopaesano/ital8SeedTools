@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 
 from . import detect, envelope, pack, recipe, seedfile, stego, wrap
 from .archive import Entry
-from .errors import CorruptError, UsageError
+from .errors import CorruptError, I8stError, UsageError, VerifyError
 from .kdf import ARGON2ID, DEFAULTS
 
 RECIPE_TYPE = {
@@ -106,6 +106,7 @@ class Opened:
     name: str | None
     content: bytes
     seed: seedfile.SeedFile | None = None
+    problem: I8stError | None = None  # a seed that fails its checks: the content is delivered all the same
     removed: list[str] = field(default_factory=list)
 
 
@@ -167,8 +168,19 @@ def opening(data: bytes, known: recipe.Recipe | None = None) -> Opening:
         if kind == detect.ENVELOPE:
             break  # always the content being protected, whatever its type (D38)
     if result.name == seedfile.NAME or not result.removed and detect.layer_of(data) is None:
-        result.seed = seedfile.read(result.content)
+        _interpret_seed(result)
     return result
+
+
+def _interpret_seed(result: Opened) -> None:
+    try:
+        result.seed = seedfile.read(result.content)
+        if result.seed.problem:
+            result.problem = VerifyError(result.seed.problem)
+    except I8stError as error:
+        if not result.removed:
+            raise  # nothing was opened: this is simply not a backup
+        result.problem = error
 
 
 def open_chain(

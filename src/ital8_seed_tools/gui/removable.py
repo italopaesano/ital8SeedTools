@@ -10,6 +10,7 @@ from gi.repository import Gio, GLib
 _NAME = "org.freedesktop.UDisks2"
 _BLOCK, _FILESYSTEM, _DRIVE = f"{_NAME}.Block", f"{_NAME}.Filesystem", f"{_NAME}.Drive"
 _TIMEOUT_MS = 30_000
+_mounted_here: set[str] = set()  # D-Bus objects mounted by this program
 
 
 @dataclass(frozen=True)
@@ -66,7 +67,9 @@ def mount(stick: Stick) -> str:
         return stick.mount_point
     try:
         quiet = {"auth.no_user_interaction": GLib.Variant("b", True)}
-        return _call(stick.path, _FILESYSTEM, "Mount", quiet)[0]
+        folder = _call(stick.path, _FILESYSTEM, "Mount", quiet)[0]
+        _mounted_here.add(stick.path)
+        return folder
     except GLib.Error as error:
         raise OSError(error.message) from None
 
@@ -74,5 +77,15 @@ def mount(stick: Stick) -> str:
 def unmount(stick: Stick) -> None:
     try:
         _call(stick.path, _FILESYSTEM, "Unmount", {})
+        _mounted_here.discard(stick.path)
     except GLib.Error as error:
         raise OSError(error.message) from None
+
+
+def unmount_own() -> None:
+    """At the end of a session, release the sticks mounted by the program and no others."""
+    for path in list(_mounted_here):
+        try:
+            unmount(Stick(path, "", 0, None))
+        except OSError:
+            pass  # removed already, or still used by another program

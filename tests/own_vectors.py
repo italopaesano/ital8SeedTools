@@ -143,6 +143,28 @@ def everything() -> dict:
             "STEGO-3": steganography(True), "STEGO-4": {"key": accents.hex()}, **orders()}
 
 
+def accepted() -> dict:
+    """The values stored in `vectors/`, in the same structure."""
+    gen, keys, files_, hidden = (json.loads((VECTORS / f"{name}.json").read_text("utf-8")) for name in ("gen", "kdf", "files", "stego"))
+    computed = everything_keys()
+    stored = {**gen["vectors"], "KDF": {name: v["key"] for name, v in keys["vectors"].items()}, **files_, **hidden}
+    return {name: {k: stored[name][k] for k in fields} if fields else stored[name] for name, fields in computed.items()}
+
+
+def everything_keys() -> dict:
+    """The fields that both implementations print, vector by vector; None for a bare list."""
+    layout = {
+        "GEN-ACC-1": "states okm words", "GEN-ACC-2": "states okm16 words", "GEN-PWD-1": "okm words",
+        "GEN-PWD-2": "states okm words", "KDF": " ".join([*KDF, "KDF-A-NFKD"]), "ENV-1": "header_length envelope sha256",
+        "SEEDJSON-1": "json sha256 fingerprint", "WRAP-1": "entry sha256", "PACK-1": "entry sha256 nfkd_rejected",
+        "PACK-2": "entry sha256 nfkd_rejected", "RECIPE-1": "json sha256",
+        "STEGO-1": "salt key keystream4 first_word order stego_sha256 payload wrong_password_rejected",
+        "STEGO-3": "salt key keystream4 first_word order stego_sha256 payload alpha_unchanged",
+        "STEGO-4": "key", "ORDER-1": "", "ORDER-2": "",
+    }
+    return {name: fields.split() or None for name, fields in layout.items()}
+
+
 def write_fixed_files() -> None:
     """7z and AES zip add random values: these files are written once, then kept."""
     key = kdf.derive(*KDF["KDF-A-FAST"], PW_INNER, SALT).hex()

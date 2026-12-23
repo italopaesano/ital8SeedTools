@@ -5,6 +5,7 @@ import sys
 from gi.repository import Gio, Gtk
 
 from .. import buildinfo
+from ..cli.common import version_line
 from ..messages import text
 from ..secret_buffer import forbid_memory_dumps
 from .flow import Path
@@ -31,8 +32,7 @@ def show(single_path: Path | None = None) -> Window:
 
 def main() -> int:
     if "--version" in sys.argv[1:]:
-        version = text("cli.version", version=buildinfo.VERSION, commit=buildinfo.COMMIT, format=buildinfo.FORMAT_VERSION)
-        print(f"{buildinfo.NAME} {version}")
+        print(version_line(buildinfo.NAME))
         return 0
     forbid_memory_dumps()
     if not Gtk.init_check():

@@ -3,9 +3,11 @@
 import hashlib
 import json
 from importlib.resources import files
+from itertools import islice
 from pathlib import Path
 
-from .. import accumulator, archive, canonical_json, envelope, extract, fingerprint, kdf, password, png, recipe, seedfile, stego, wrap
+from .. import (accumulator, archive, canonical_json, envelope, extract, fingerprint, kdf, pack, password,
+                png, recipe, seedfile, stego, wrap)
 from ..archive import Entry
 
 
@@ -52,42 +54,61 @@ def generation() -> bool:
 def key_derivation() -> bool:
     data = _load("kdf.json")
     salt = bytes.fromhex(data["salt"])
-    return all(kdf.derive(v["kdf"], v["params"], data["password"], salt).hex() == v["key"] for v in data["vectors"].values())
+    return all(kdf.derive(v["kdf"], v["params"], v["password"], salt).hex() == v["key"] for v in data["vectors"].values())
+
+
+def _sha256(data: bytes | bytearray) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _packed(case: dict) -> bool:
+    entry = pack.unpack(folder().joinpath(case["file"]).read_bytes(), case["password"])
+    return entry.name == case["entry"] and _sha256(entry.content) == case["sha256"]
 
 
 def file_formats() -> bool:
     data = _load("files.json")
     env = data["ENV-1"]
-    built = envelope.build(bytes.fromhex(env["payload"]), env["kdf"], env["params"], bytes.fromhex(env["salt"]),
-                           env["created"], env["program"])
+    salt = bytes.fromhex(env["salt"])
+    built = envelope.build(bytes.fromhex(env["payload"]), env["kdf"], env["params"], salt, env["created"], env["program"])
     seed = seedfile.build(data["SEEDJSON-1"]["words"].split(), env["created"], env["program"])
-    key = kdf.derive(env["kdf"], env["params"], data["WRAP-1"]["password"], bytes.fromhex(env["salt"])).hex()
-    inner = archive.read_7z(folder().joinpath("wrap-1.7z").read_bytes(), key)
+    key = kdf.derive(env["kdf"], env["params"], data["WRAP-1"]["password"], salt).hex()
+    inner = archive.read_7z(folder().joinpath(data["WRAP-1"]["file"]).read_bytes(), key)
     block = data["RECIPE-1"]["json"]
     parsed = recipe.parse(f"```{recipe.INFO_STRING}\n{block}\n```".encode())
     return (
         built.hex() == env["envelope"]
-        and hashlib.sha256(seed).hexdigest() == data["SEEDJSON-1"]["sha256"]
+        and _sha256(seed) == data["SEEDJSON-1"]["sha256"]
         and inner == Entry(seedfile.NAME, seed)
         and parsed.to_json().decode() == block
-        and hashlib.sha256(block.encode()).hexdigest() == data["RECIPE-1"]["sha256"]
+        and _sha256(block.encode()) == data["RECIPE-1"]["sha256"]
+        and _packed(data["PACK-1"]) and _packed(data["PACK-2"])
     )
 
 
 def steganography() -> bool:
     data = _load("stego.json")
-    pixels = bytearray(v for y in range(64) for x in range(64)
+    expected, password_ = data["STEGO-1"], data["password"]
+    pixels = bytearray(v for y in range(data["height"]) for x in range(data["width"])
                        for v in ((7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, x * y % 256))
-    picture = png.Picture(64, 64, 3, pixels, b"", {})
+    picture = png.Picture(data["width"], data["height"], 3, pixels, b"", {})
     salt = stego.derive_salt(picture)
-    key = stego.derive_key(data["password"], salt)
-    order = stego.carrier_order(key, picture.carriers)
-    first = [next(order) for _ in range(16)]
-    stego.embed(picture, data["payload"].encode(), data["password"])
+    key = stego.derive_key(password_, salt)
+    order_key = bytes.fromhex(data["order_key"])
+    payload = expected["payload"].encode()
+
+    def first(key: bytes, total: int, count: int) -> list[int]:
+        return list(islice(stego.carrier_order(key, total), count))
+
+    computed = [salt.hex(), key.hex(), first(key, picture.carriers, 16)]
+    stego.embed(picture, payload, password_)
     return (
-        [salt.hex(), key.hex(), first] == [data["salt"], data["key"], data["order"]]
-        and hashlib.sha256(picture.pixels).hexdigest() == data["stego_sha256"]
-        and stego.extract(picture, data["password"]) == data["payload"].encode()
+        computed == [expected["salt"], expected["key"], expected["order"]]
+        and _sha256(picture.pixels) == expected["stego_sha256"]
+        and stego.extract(picture, password_) == payload
+        and stego.derive_key(data["accents"], salt).hex() == data["STEGO-4"]["key"]
+        and first(order_key, 40, 40) == data["ORDER-1"]
+        and first(order_key, 3_000_000_000, 8) == data["ORDER-2"]
     )
 
 

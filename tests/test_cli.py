@@ -272,10 +272,20 @@ def test_names_cannot_control_the_terminal(shell):
     assert result.code == 0 and "1.0" in result.screen and "\x1b" not in result.screen
 
 
+def test_seed_of_a_future_version_is_delivered(shell):
+    future = json.dumps(json.loads(SEED) | {"format": 2}).encode()
+    key = kdf.derive("argon2id", FAST, "pw", bytes(16)).hex()
+    payload = archive.write_7z(Entry("seed.json", future), key)
+    (shell.folder / "b").write_bytes(envelope.build(payload, "argon2id", FAST, bytes(16), "2026-12-19T00:00:00Z", {}))
+    result = shell("i8st-unwrap b | cat", open_inner("pw"))
+    assert result.code == 5 and "abandon" in result.screen and "versione 2 del formato" in result.screen
+    assert shell("i8st-unwrap b -o x", open_inner("pw")).code == 2 and not (shell.folder / "x").exists()
+
+
 @pytest.mark.parametrize("name", COMMANDS)
 def test_help_and_version(shell, name):
     assert "uso: " in shell(f"i8st-{name} --help").screen
-    assert re.search(r"\(commit .+\), formato 1", shell(f"i8st-{name} --version").screen)
+    assert re.search(rf"^i8st-{name} .*\(commit .+\), formato 1\r?$", shell(f"i8st-{name} --version").screen, re.MULTILINE)
 
 
 def test_memory_cannot_be_dumped(shell):

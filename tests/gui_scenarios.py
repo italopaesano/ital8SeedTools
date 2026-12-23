@@ -14,7 +14,8 @@ from samples import FAST, WORDS_12, noise, picture
 
 from ital8_seed_tools import archive, chain, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.archive import Entry
-from ital8_seed_tools.gui import flows, protection, words
+from ital8_seed_tools.cli import gen
+from ital8_seed_tools.gui import app, protection, words
 
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
@@ -135,7 +136,7 @@ def recovery_test(r: Robot, *passwords: str) -> None:
     r.wait("Prova di recupero")
     for value in passwords:
         r.type(value)
-        r.press("Tab", "Tab")
+        r.press("Tab")
     r.shot("prova")
     r.click("Prova")
 
@@ -180,8 +181,7 @@ def generate(r: Robot) -> None:
     inner = note_password(r)
     hide_and_pack(r)
     recovery_test(r, "debole", "nascosta", "abandon ability")
-    r.wait("Prova di recupero")
-    assert "Strato interno: password sbagliata" in r.texts().replace("strato interno:", "Strato interno:")
+    r.wait_text("Strato interno: password sbagliata")
     recovery_test(r, "debole", "nascosta", inner)
     save_files(r, "7z")
     assert not r.exists("Rivedi le parole")
@@ -262,8 +262,7 @@ def protect_and_recover_file(r: Robot) -> None:
     r.wait("Strato interno")
     r.type("password sbagliata")
     r.press("Return")
-    r.wait("Strato interno")
-    assert "password sbagliata o archivio corrotto" in r.texts()
+    r.wait_text("Password sbagliata o archivio corrotto")
     r.shot("password-errata")
     r.type(inner)
     r.press("Return")
@@ -419,14 +418,15 @@ if __name__ == "__main__":
     shots = Path(sys.argv[2]) if len(sys.argv) > 2 else None
     prepare()
     if scenario is generation_command:
-        collected = []
-
-        def path():
-            session = yield from flows.phases(12)
-            collected.append(session.words())
-
-        perform(scenario, shots, path)
-        assert len(collected[0]) == 12
+        # The real command, with its output connected to a pipe as in `i8st-gen | i8st-wrap`.
+        app.show = lambda path: perform(scenario, shots, path)
+        sys.argv = ["i8st-gen", "--parole", "12"]
+        console, (reading, writing) = os.dup(1), os.pipe()
+        os.dup2(writing, 1)
+        code = gen.main()
+        os.dup2(console, 1)
+        os.close(writing)
+        assert code == 0 and len(seedfile.parse(os.read(reading, 65536)).words) == 12
     else:
         perform(scenario, shots)
     print("passed", scenario.__name__)

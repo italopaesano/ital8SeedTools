@@ -1,4 +1,4 @@
-{ lib, python3Packages, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
@@ -11,7 +11,7 @@ python3Packages.buildPythonApplication {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../src ../tests ../vectors ];
+    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../src ../tests ../vectors ../docs ];
   };
 
   # The source commit and the hash of flake.lock end up in every file produced.
@@ -20,7 +20,15 @@ python3Packages.buildPythonApplication {
   '';
 
   build-system = [ python3Packages.hatchling ];
+  nativeBuildInputs = [ wrapGAppsHook4 gobject-introspection ];
+  buildInputs = [ gtk4 ];
   dependencies = with python3Packages; [ argon2-cffi cryptography mnemonic pillow py7zr pygobject3 pyzipper segno ];
+
+  # One wrapper for Python and GTK together, instead of two nested ones.
+  dontWrapGApps = true;
+  preFixup = ''
+    makeWrapperArgs+=("''${gappsWrapperArgs[@]}")
+  '';
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook _7zz openssl strace bash ];
   # Official BIP39 vectors, taken from the source of the reference implementation.

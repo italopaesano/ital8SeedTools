@@ -20,6 +20,19 @@ def _translate_argparse() -> None:
     argparse.ngettext = lambda one, many, n: argparse._(one if n == 1 else many)
 
 
+def version_line(program: str) -> str:
+    version = text("cli.version", version=buildinfo.VERSION, commit=buildinfo.COMMIT, format=buildinfo.FORMAT_VERSION)
+    return f"{program} {version}"
+
+
+class _Version(argparse.Action):
+    """The version action of argparse breaks long lines, and the commit makes this one long."""
+
+    def __call__(self, parser: argparse.ArgumentParser, *_: object) -> None:
+        print(version_line(parser.prog))
+        parser.exit()
+
+
 def parser(command: str, takes_file: bool = True, output: bool = True, recipe_option: bool = False) -> argparse.ArgumentParser:
     _translate_argparse()
     result = argparse.ArgumentParser(
@@ -33,8 +46,7 @@ def parser(command: str, takes_file: bool = True, output: bool = True, recipe_op
     if recipe_option:
         result.add_argument("--ricetta", dest="recipe", metavar="FILE", help=text("help.recipe"))
     result.add_argument("--help", action="help", help=text("help.help"))
-    version = text("cli.version", version=buildinfo.VERSION, commit=buildinfo.COMMIT, format=buildinfo.FORMAT_VERSION)
-    result.add_argument("--version", action="version", version=f"%(prog)s {version}", help=text("help.version"))
+    result.add_argument("--version", action=_Version, nargs=0, help=text("help.version"))
     return result
 
 

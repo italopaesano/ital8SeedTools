@@ -41,10 +41,12 @@ class Browser(Gtk.Box):
         self._places = Gtk.ListBox(css_classes=["list", "places"], width_request=230, activate_on_single_click=True)
         self._places.connect("row-activated", lambda _, row: self._open_place(row.get_index()))
         self._entries = Gtk.ListBox(css_classes=["list"], activate_on_single_click=True)
-        self._entries.connect("row-activated", lambda _, row: self._open_entry(row.get_index()))
+        self._entries.connect("row-activated", lambda _, row: self._activated(row.get_index()))
+        self._entries.connect("row-selected", lambda _, row: row and self._highlighted(row.get_index()))
         self._names: list[tuple[str, bool]] = []
         self._path = caption("", "note")
         self._path.set_ellipsize(Pango.EllipsizeMode.START)
+        self._path.set_max_width_chars(40)
         self.message = label("", "note")
         scroll = Gtk.ScrolledWindow(child=self._entries, hexpand=True, height_request=300)
         self.append(self._places)
@@ -126,13 +128,16 @@ class Browser(Gtk.Box):
             self._entries.append(_row(name, human_size(size), False))
         self._folder_changed(self.folder)
 
-    def _open_entry(self, index: int) -> None:
+    def _activated(self, index: int) -> None:
         name, folder = self._names[index]
-        path = os.path.join(self.folder, name)
         if folder:
-            self.go(path)
-        else:
-            self._picked(path)
+            self.go(os.path.join(self.folder, name))
+
+    def _highlighted(self, index: int) -> None:
+        """A file is chosen as soon as it is highlighted: the two can never disagree."""
+        name, folder = self._names[index]
+        if not folder:
+            self._picked(os.path.join(self.folder, name))
 
 
 class OpenPage(Page):

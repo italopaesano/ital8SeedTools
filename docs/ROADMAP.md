@@ -43,12 +43,12 @@
   - [x] Catena completa in memoria, per una seed e per un file qualsiasi
   - [x] File corrotti e password sbagliate: sempre un errore chiaro
 
-- [ ] **Fase 4 — Seconda implementazione, formato congelato**
+- [x] **Fase 4 — Seconda implementazione, formato congelato**
   *Finita quando* non resta nessun `PENDING`. Da qui in poi, cambiare il formato significa fare la versione 2.
   Requisiti: R-TEST-4, 11.
-  - [ ] Implementazione in Node scritta da un agente separato, che riceve solo i documenti
-  - [ ] Confronto: ogni differenza si risolve sul testo, corretto se è ambiguo
-  - [ ] Valori `PENDING` sostituiti, con i commit delle due implementazioni
+  - [x] Implementazione in Node scritta da un agente separato, che riceve solo i documenti
+  - [x] Confronto: ogni differenza si risolve sul testo, corretto se è ambiguo
+  - [x] Valori `PENDING` sostituiti, con i commit delle due implementazioni
 
 - [x] **Fase 5 — Hardware, ambiente, impostazioni**
   *Finita quando* ogni sorgente e ogni controllo è stato visto riuscire e fallire in macchina virtuale.
@@ -59,23 +59,23 @@
   - [x] `settings.toml`
   - [x] Montaggio della chiavetta di destinazione da utente normale
 
-- [ ] **Fase 6 — Comandi da terminale**
+- [x] **Fase 6 — Comandi da terminale**
   *Finita quando* una seed di prova si recupera sia con i comandi sia con la sola procedura scritta.
   Requisiti: R-CLI; R-PWD-4; R-RIC-2; R-REC-3; R-VER-6; R-TEST-9, 10, 13.
-  - [ ] `i8st-show`, `i8st-wrap`, `i8st-hide`, `i8st-reveal`, `i8st-pack`, `i8st-unwrap`, `i8st-check`
-  - [ ] Password solo dal terminale, codici d'uscita, `--ricetta`
-  - [ ] Parole mostrate senza restare nella cronologia del terminale
-  - [ ] Prove dei comandi in catena e delle scritture su disco
-  - [ ] Procedura di recupero manuale eseguita alla lettera sui file prodotti
+  - [x] `i8st-show`, `i8st-wrap`, `i8st-hide`, `i8st-reveal`, `i8st-pack`, `i8st-unwrap`, `i8st-check`
+  - [x] Password solo dal terminale, codici d'uscita, `--ricetta`
+  - [x] Parole mostrate senza restare nella cronologia del terminale
+  - [x] Prove dei comandi in catena e delle scritture su disco
+  - [x] Procedura di recupero manuale eseguita alla lettera sui file prodotti
 
-- [ ] **Fase 7 — Interfaccia**
+- [x] **Fase 7 — Interfaccia**
   *Finita quando* i tre percorsi arrivano in fondo e su disco ci sono solo i file scelti.
   Requisiti: R-GUI; R-F1, R-F2, R-F3; R-GEN-2; R-EST-1, 2, 3, 4, 5; R-CON; R-RIC-1; R-STEGO-4, 6; R-AMB-5a; R-TEST-9, 13.
-  - [ ] Percorso «Genera», compreso `i8st-gen`
-  - [ ] Percorso «Proteggi», con prova di recupero immediata
-  - [ ] Percorso «Recupera», con salvataggio dei file qualsiasi
-  - [ ] Niente copia e incolla dei segreti, cache di GTK spente
-  - [ ] I tre percorsi eseguiti in macchina virtuale con tasti e clic simulati
+  - [x] Percorso «Genera», compreso `i8st-gen`
+  - [x] Percorso «Proteggi», con prova di recupero immediata
+  - [x] Percorso «Recupera», con salvataggio dei file qualsiasi
+  - [x] Niente copia e incolla dei segreti, cache di GTK spente
+  - [x] I tre percorsi eseguiti su uno schermo virtuale con tasti e clic simulati (in macchina virtuale: Fase 8)
 
 - [ ] **Fase 8 — Immagine live**
   *Finita quando* l'immagine completa tutto il ciclo in macchina virtuale.

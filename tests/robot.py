@@ -9,7 +9,8 @@ import threading
 import time
 from pathlib import Path
 
-from ital8_seed_tools.gui import app, window  # sets up GTK before anything else
+from ital8_seed_tools.gui import window  # sets up GTK before anything else
+from ital8_seed_tools.gui.app import show
 
 from gi.repository import GLib, Graphene, Gtk
 
@@ -72,6 +73,14 @@ class Robot:
             time.sleep(0.05)
         time.sleep(0.15)  # let the page be drawn
 
+    def wait_text(self, value: str, timeout: float = 90) -> None:
+        end = time.monotonic() + timeout
+        while value not in self.texts():
+            if time.monotonic() > end:
+                raise TimeoutError(f"« {value} » never appeared in « {self.title()} »:\n{self.texts()}")
+            time.sleep(0.05)
+        time.sleep(0.15)
+
     def shot(self, name: str) -> None:
         if self._shots:
             self._number += 1
@@ -105,7 +114,18 @@ class Robot:
                 raise TimeoutError(f"« {value} » is not active in « {self.title()} »")
             time.sleep(0.05)
         self._scroll_to(value)
-        self.click_at(*on_screen(lambda: self._centre(self._find(value)[0])))
+        self.click_at(*self._settled(value))
+
+    def _settled(self, value: str) -> tuple[int, int]:
+        """The position of a widget once it stops moving: a new one is first created, then placed."""
+        previous = None
+        for _ in range(100):
+            place = on_screen(lambda: (self._centre(w := self._find(value)[0]), w.get_width() > 1))
+            if place[1] and place == previous:
+                return place[0]
+            previous = place
+            time.sleep(0.04)
+        raise TimeoutError(f"« {value} » keeps moving")
 
     def _scroll_to(self, value: str) -> None:
         """The pages can be taller than the screen."""
@@ -191,7 +211,7 @@ def perform(scenario, shots: Path | None = None, single_path=None):
     thread = threading.Thread(target=act, daemon=True)
     thread.start()
     try:
-        main = app.show(single_path)
+        main = show(single_path)
     finally:
         window.Window.present = original
     thread.join(30)

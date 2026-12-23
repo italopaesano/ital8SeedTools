@@ -5,11 +5,12 @@ from collections.abc import Callable
 from gi.repository import Gtk
 
 from ..messages import text
-from .widgets import VERTICAL, box, button, label
+from .widgets import VERTICAL, box, button, label, sentence
 
 
 class Page(Gtk.Box):
     allows_recall = True  # whether the words of the session can be shown over this page
+    can_cancel = True
 
     def __init__(self, title: str, intro: str = "", problem: str = "") -> None:
         super().__init__(orientation=VERTICAL, spacing=20, css_classes=["page"])
@@ -21,8 +22,8 @@ class Page(Gtk.Box):
             self.append(label(intro, "intro"))
         self.body = box(VERTICAL, spacing=16)
         self.append(self.body)
-        self._problem = label(problem, "problem")
-        self._problem.set_visible(bool(problem))
+        self._problem = label("", "problem")
+        self.problem(problem)
         self.append(self._problem)
         self.actions = Gtk.Box(spacing=12, halign=Gtk.Align.END, css_classes=["actions"])
         self.append(self.actions)
@@ -40,7 +41,7 @@ class Page(Gtk.Box):
         return self.action(value or text("gui.next"), run, primary=True)
 
     def problem(self, value: str) -> None:
-        self._problem.set_label(value)
+        self._problem.set_label(sentence(value))
         self._problem.set_visible(bool(value))
 
     def finish(self, result: object = None) -> None:

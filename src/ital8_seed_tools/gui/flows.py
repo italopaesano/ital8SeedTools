@@ -3,8 +3,6 @@
 import os
 from collections.abc import Callable, Generator
 
-from gi.repository import GLib
-
 from .. import (archive, assurance, chain, detect, generation, outfile, password, png, recipe,
                 seedfile, settings, sources, stego)
 from ..archive import Entry
@@ -22,6 +20,11 @@ from .words import EnterWordsPage, TranscriptionPage, WordsPage
 
 Step = Generator[object, object, object]
 Remember = Callable[[list[str] | None], None]  # words that "show again" can recall, or none
+
+
+def finish(rows: list[tuple[str, str]], notes: list[str]) -> FinishPage:
+    removable.unmount_own()
+    return FinishPage(rows, notes)
 
 
 def read_file(path: str) -> bytes:
@@ -54,7 +57,7 @@ def generate(remember: Remember) -> Path:
     finally:
         session.wipe()
         remember(None)
-    return (yield FinishPage(rows, notes))
+    return (yield finish(rows, notes))
 
 
 def phases(word_count: int | None) -> Step:
@@ -97,7 +100,7 @@ def protect_existing(remember: Remember) -> Path:
         rows += yield from protect(entry, None, notes)
     finally:
         remember(None)
-    return (yield FinishPage(rows, notes))
+    return (yield finish(rows, notes))
 
 
 def existing_entry(path: str) -> Entry:
@@ -225,9 +228,9 @@ def write_files(builder: Builder) -> Step:
     return [(text("gui.finish.backup"), backup), (text("gui.finish.recipe"), written)]
 
 
-def save(data: bytes, title: str, intro: str, name: str, other: str | None = None) -> Step:
+def save(data: bytes, title: str, intro: str, name: str, other: str | None = None, problem: str = "") -> Step:
     """Ask where, warn about unsafe places, write and read back (R-PROVA-2)."""
-    problem, folder = "", None
+    folder = None
     while True:
         path = yield SavePage(title, intro, name, problem, folder)
         folder, name = os.path.split(path)
@@ -255,17 +258,17 @@ def recover(remember: Remember) -> Path:
     if opened.seed:
         page = WordsPage(text("gui.words.seed-title"), text("gui.words.recovered-intro"), opened.seed.words,
                          text("gui.words.done"), with_qr=True)
-        if opened.seed.problem:
-            page.problem(text("cli.unverified", problem=text(f"error.{opened.seed.problem}")))
+        if opened.problem:
+            page.problem(text("cli.unverified", problem=str(opened.problem)))
         yield page
         rows.append((text("gui.finish.fingerprint"), opened.seed.fingerprint))
         rows.append((text("gui.finish.created"), opened.seed.created))
     else:
         size = human_size(len(opened.content))
         path = yield from save(opened.content, text("gui.save.file-title"), text("gui.save.file-intro", size=size),
-                               safe_name(opened.name))
+                               safe_name(opened.name), problem=str(opened.problem or ""))
         rows.append((text("gui.finish.file"), path))
-    return (yield FinishPage(rows, []))
+    return (yield finish(rows, []))
 
 
 def safe_name(name: str | None) -> str:
@@ -296,14 +299,4 @@ def open_layers(data: bytes, known: recipe.Recipe | None) -> Step:
             answer = password.normalize(answer)
         outcome = yield Background(lambda: advance(answer), text("gui.opening"))
     return outcome
-
-
-def eject() -> None:
-    """Unmount the USB sticks, so that they can be removed safely."""
-    try:
-        for stick in removable.sticks() if removable.available() else []:
-            if stick.mount_point:
-                removable.unmount(stick)
-    except (OSError, GLib.Error):
-        pass  # still in use by another program: the user will do it
 

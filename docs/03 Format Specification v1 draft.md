@@ -1,4 +1,4 @@
-# ital8 seed tools — Format Specification v1 (draft)
+# ital8 seed tools — Format Specification v1
 
 Dec 19, 2026, revised Dec 23, 2026 · @Italo
 
@@ -8,7 +8,7 @@ This document specifies, byte by byte, the files produced by the ital8 seed tool
 
 This specification is the contract for recovery without the program (manifesto corollary C11): code may change or disappear, the format must remain readable. It is versioned independently of the program.
 
-Status: draft of format version 1. The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
+Status: format version 1, frozen on 2026-12-23 after two independent implementations agreed on every test vector. From now on a change of the bytes requires a new version (section 10). The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
 
 The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in RFC 2119. Related documents: [Manifesto Part I](01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md), [Manifesto Part II](02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md), [Program specification](../SPEC.md).
 
@@ -199,7 +199,7 @@ Each structure carries its own integer version, and a new version is issued only
 
 ## 11. Test vectors and fixed names
 
-Each section will receive test vectors with known inputs and outputs, published as a separate set so that any reimplementation can be checked against them.
+Each section has test vectors with known inputs and outputs, published as a separate set so that any reimplementation can be checked against them.
 
 Names fixed on 2026-12-19 together with the project name: the magic `I8ST`, the recipe info string `ital8-seed-tools-recipe`, the `program.name` value `ital8-seed-tools`, and the generation labels (HMAC key and HKDF info), which start with `ital8-seed-tools/v1/`; the KDFs of sections 5 and 7 use no label. The `program.name` value belongs to the project’s own program: other writers MUST use their own name, and readers MUST NOT check it.
 
