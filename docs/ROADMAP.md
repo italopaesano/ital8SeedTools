@@ -23,14 +23,14 @@
   - [x] Vettori ufficiali (RFC e BIP39) come primi test
   - [x] Controlli automatici: moduli sotto le 200 righe, niente GTK nel nucleo, niente generatori non crittografici, hash dei documenti
 
-- [ ] **Fase 2 — Generazione**
+- [x] **Fase 2 — Generazione**
   *Finita quando* gli stessi record danno sempre le stesse parole e i valori ufficiali tornano tutti.
   Requisiti: R-ACC; R-EST-0, 5; R-GEN-1; R-CON; R-PWD-1, 2, 3; R-TEST-3, 5.
-  - [ ] Accumulatore ed estrazione di 12 o 24 parole
-  - [ ] Password interna di 8 parole, anche per un contenuto già esistente
-  - [ ] Fingerprint confrontato con i valori ufficiali BIP32
-  - [ ] Crediti e tre livelli di garanzia
-  - [ ] Programma di prova che ripete una generazione da record salvati, fuori dal pacchetto
+  - [x] Accumulatore ed estrazione di 12 o 24 parole
+  - [x] Password interna di 8 parole, anche per un contenuto già esistente
+  - [x] Fingerprint confrontato con i valori ufficiali BIP32
+  - [x] Crediti e tre livelli di garanzia
+  - [x] Programma di prova che ripete una generazione da record salvati, fuori dal pacchetto
 
 - [ ] **Fase 3 — Strati, catena e ricetta**
   *Finita quando* una seed di prova e uno zip fanno andata e ritorno identici, e `7zz` apre i nostri archivi.
