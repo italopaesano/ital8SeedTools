@@ -12,11 +12,11 @@ from pathlib import Path
 from robot import Robot, perform
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import archive, chain, envelope, kdf, recipe, seedfile, wrap
+from ital8_seed_tools import archive, chain, envcheck, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.errors import I8stError
-from ital8_seed_tools.gui import app, protection, words
+from ital8_seed_tools.gui import app, protection, window, words
 
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
@@ -424,6 +424,21 @@ def words_hide_by_themselves(r: Robot) -> None:
     assert r.words() == [] and "Nascoste" in r.texts()
 
 
+def environment_changes(r: Robot) -> None:
+    """Unplugging the cable while the first page is open turns the warning off."""
+    good = [envcheck.Check(name, True) for name in ("network", "swap", "disks", "hwrng", "tpm")]
+    window.envcheck.run = lambda: [envcheck.Check("network", False, "eth9"), *good[1:]]
+    r.wait_text("Rete attiva: eth9")
+    r.shot("cavo-inserito")
+    assert not r.is_active("Avanti")
+    window.envcheck.run = lambda: good
+    r.wait_text("Nessuna rete attiva")
+    r.wait_text("tutti i controlli superati")
+    assert not r.exists("Ho capito")
+    r.click("Avanti")
+    r.wait("Cosa vuoi fare?")
+
+
 def generation_command(r: Robot) -> None:
     """The phases alone, as `i8st-gen --parole 12` runs them."""
     if r.exists("Ho capito"):
@@ -434,7 +449,7 @@ def generation_command(r: Robot) -> None:
 
 
 SCENARIOS = [generate, protect_words, protect_and_recover_file, recover_seed, damaged_seed, too_little_memory, cancel_and_clipboard,
-             words_hide_by_themselves, generation_command]
+             words_hide_by_themselves, environment_changes, generation_command]
 
 
 def prepare() -> None:

@@ -1,6 +1,8 @@
 # The real image, started from a USB stick on a UEFI machine: whole cycle with mouse and
 # keyboard, reading the screen as a person would, down to turning the computer off.
-{ nixpkgs, pkgs, package, iso, memory ? 4096 }:
+{ nixpkgs, pkgs, package, iso, memory ? 4096
+# With TPM support, as on real machines: the firmware starts the chip before Linux does.
+, firmware ? pkgs.OVMFFull }:
 
 let
   inherit (pkgs) lib;
@@ -36,8 +38,8 @@ let
   qemu = (import "${nixpkgs}/nixos/lib/qemu-common.nix" { inherit lib; inherit (pkgs) stdenv; }).qemuBinary pkgs.qemu_test;
   start = lib.concatStringsSep " " [
     qemu "-m ${toString memory} -smp 4 -vga std"
-    "-drive if=pflash,format=raw,unit=0,readonly=on,file=${pkgs.OVMF.firmware}"
-    "-drive if=pflash,format=raw,unit=1,readonly=on,file=${pkgs.OVMF.variables}"
+    "-drive if=pflash,format=raw,unit=0,readonly=on,file=${firmware.firmware}"
+    "-drive if=pflash,format=raw,unit=1,readonly=on,file=${firmware.variables}"
     "-device qemu-xhci -device usb-tablet -device virtio-rng-pci"
     "-drive id=live,if=none,format=raw,readonly=on,file=$(echo ${iso}/iso/*.iso) -device usb-storage,drive=live,removable=on"
     "-drive if=virtio,format=raw,file=$TMPDIR/internal.img -drive if=virtio,format=raw,file=$TMPDIR/swap.img"

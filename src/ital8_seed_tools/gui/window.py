@@ -52,6 +52,7 @@ class Window(Gtk.ApplicationWindow):
         self._single_path, self._runner = single_path, None
         self._words: list[str] | None = None
         self._page: Page | None = None
+        self._checks: list[envcheck.Check] = []
         self._step = caption("", "step")
         self._recall = button(text("gui.recall"), self._show_words_again)
         self._cancel = button(text("gui.cancel"), self._cancel_pressed)
@@ -72,8 +73,11 @@ class Window(Gtk.ApplicationWindow):
     # --- environment -------------------------------------------------------
 
     def _update_environment(self) -> bool:
-        """Checked again during the session: a cable can be plugged in at any time."""
-        self._checks = envcheck.run()
+        """Checked again during the session: a cable can be plugged in, or out, at any time."""
+        previous, self._checks = self._checks, envcheck.run()
+        if self._checks != previous and isinstance(self._page, EnvironmentPage):
+            self._stop()
+            self._run(self._welcome())
         failed = envcheck.failed(self._checks)
         if failed:
             details = " · ".join(text(f"gui.env.short.{item.name}") for item in failed)

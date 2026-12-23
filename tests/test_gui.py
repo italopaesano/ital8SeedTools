@@ -11,7 +11,7 @@ import pytest
 CALLS = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
 TRACED = ["generate"]
 NAMES = ["generate", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed", "too_little_memory", "cancel_and_clipboard",
-         "words_hide_by_themselves", "generation_command"]
+         "words_hide_by_themselves", "environment_changes", "generation_command"]
 
 
 @pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ, reason="needs a virtual screen, see nix/interface.nix")
