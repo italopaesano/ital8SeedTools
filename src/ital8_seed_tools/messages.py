@@ -10,7 +10,7 @@ def _texts() -> dict:
     return tomllib.loads(files(__package__).joinpath("messages_it.toml").read_text("utf-8"))
 
 
-def text(key: str, **values: object) -> str:
+def text(key: str, /, **values: object) -> str:
     """Return the text for a dotted key, for example `error.truncated`."""
     node = _texts()
     for part in key.split("."):

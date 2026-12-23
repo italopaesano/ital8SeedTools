@@ -53,3 +53,8 @@ envelope = "**Busta**: intestazione leggibile, seguita dall'archivio interno."
 7z-inner = "**Archivio interno 7z**: si apre con la chiave ricavata dalla password di 8 parole."
 seed-json = "**`seed.json`**: le parole della seed."
 file = "**File protetto**: il contenuto originale."
+
+[settings]
+invalid = "impostazione ignorata, valore non valido: {key} in {path}"
+unknown = "impostazione ignorata, chiave sconosciuta: {key} in {path}"
+unreadable = "impostazioni ignorate, file non leggibile: {path}"

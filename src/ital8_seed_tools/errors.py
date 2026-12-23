@@ -8,7 +8,7 @@ class I8stError(Exception):
 
     exit_code = 1
 
-    def __init__(self, key: str, **values: object) -> None:
+    def __init__(self, key: str, /, **values: object) -> None:
         super().__init__(text(f"error.{key}", **values))
         self.key = key
 

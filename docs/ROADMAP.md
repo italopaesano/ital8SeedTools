@@ -50,14 +50,14 @@
   - [ ] Confronto: ogni differenza si risolve sul testo, corretto se è ambiguo
   - [ ] Valori `PENDING` sostituiti, con i commit delle due implementazioni
 
-- [ ] **Fase 5 — Hardware, ambiente, impostazioni**
+- [x] **Fase 5 — Hardware, ambiente, impostazioni**
   *Finita quando* ogni sorgente e ogni controllo è stato visto riuscire e fallire in macchina virtuale.
   Requisiti: R-AMB-1, 2, 6; R-G; R-TPM; R-SET; R-TEST-12.
-  - [ ] Sorgenti in cascata: `/dev/hwrng`, TPM, kernel
-  - [ ] Lettura del TPM provata anche su risposte corte, troncate e con errore
-  - [ ] Controlli su rete, swap, dischi e generatori
-  - [ ] `settings.toml`
-  - [ ] Montaggio della chiavetta di destinazione da utente normale
+  - [x] Sorgenti in cascata: `/dev/hwrng`, TPM, kernel
+  - [x] Lettura del TPM provata anche su risposte corte, troncate e con errore
+  - [x] Controlli su rete, swap, dischi e generatori
+  - [x] `settings.toml`
+  - [x] Montaggio della chiavetta di destinazione da utente normale
 
 - [ ] **Fase 6 — Comandi da terminale**
   *Finita quando* una seed di prova si recupera sia con i comandi sia con la sola procedura scritta.
