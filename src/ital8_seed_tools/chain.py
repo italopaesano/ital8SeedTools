@@ -1,6 +1,6 @@
 """Builds and opens a whole chain of layers in memory (§7.4, §7.5)."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 
 from . import detect, envelope, pack, recipe, seedfile, stego, wrap
@@ -38,13 +38,6 @@ class Container:
     password: str
 
 
-@dataclass
-class Protected:
-    data: bytes
-    layers: list[dict] = field(default_factory=list)
-    lost_metadata: list[str] = field(default_factory=list)
-
-
 def inner_layers(data: bytes, entry: Entry) -> list[dict]:
     """The three recipe entries that describe an envelope and what it holds."""
     parsed = envelope.parse(data)
@@ -60,30 +53,49 @@ def container_layer(data: bytes, file: str | None) -> dict:
     return recipe.layer(RECIPE_TYPE[detect.layer_of(data)], data, file)
 
 
+class Builder:
+    """Adds layers from the inside out, one at a time. Every layer can be skipped (C16)."""
+
+    def __init__(self, entry: Entry) -> None:
+        self.entry, self.data = entry, entry.content
+        self.layers: list[dict] = []
+        self.lost_metadata: list[str] = []
+
+    def add_inner(self, inner: Inner) -> None:
+        params = inner.params or DEFAULTS[inner.kdf_name]
+        self.data = wrap.wrap(self.entry, inner.password, inner.kdf_name, params)
+        self.layers = inner_layers(self.data, self.entry)
+
+    def add_hiding(self, hiding: Hiding) -> None:
+        self.data, self.lost_metadata = stego.hide(hiding.cover, self.data, hiding.password, hiding.stricter)
+        self.layers.insert(0, recipe.stego_layer(self.data, None))
+
+    def add_container(self, container: Container) -> None:
+        self.name_outermost(container.entry_name)
+        self.data = pack.pack(Entry(container.entry_name, self.data), container.password, container.kind)
+        self.layers.insert(0, container_layer(self.data, None))
+
+    def name_outermost(self, name: str) -> None:
+        """Record in the recipe the file name of the outermost layer so far."""
+        if self.layers:
+            self.layers[0]["file"] = name
+
+
 def protect(
     entry: Entry, output_name: str,
     inner: Inner | None = None, hiding: Hiding | None = None, container: Container | None = None,
-) -> Protected:
-    """Apply the chosen layers, from the inside out. Every layer can be skipped (C16)."""
-    result = Protected(entry.content)
+) -> Builder:
+    """Apply the chosen layers in one go."""
+    result = Builder(entry)
     if inner:
-        params = inner.params or DEFAULTS[inner.kdf_name]
-        result.data = wrap.wrap(entry, inner.password, inner.kdf_name, params)
-        result.layers = inner_layers(result.data, entry)
+        result.add_inner(inner)
     if hiding:
-        result.data, result.lost_metadata = stego.hide(
-            hiding.cover, result.data, hiding.password, hiding.stricter
-        )
-        result.layers.insert(0, recipe.stego_layer(result.data, None))
+        result.add_hiding(hiding)
     if container:
-        if result.layers:
-            result.layers[0]["file"] = container.entry_name
-        inside = Entry(container.entry_name, result.data)
-        result.data = pack.pack(inside, container.password, container.kind)
-        result.layers.insert(0, container_layer(result.data, None))
+        result.add_container(container)
     if not result.layers:
         raise UsageError("no-layers")
-    result.layers[0]["file"] = output_name
+    result.name_outermost(output_name)
     return result
 
 
@@ -97,8 +109,15 @@ class Opened:
     removed: list[str] = field(default_factory=list)
 
 
-# Asks for the password of a layer, after an error if there was one; None means "stop here".
-Ask = Callable[[str, CorruptError | None], str | None]
+@dataclass(frozen=True)
+class Question:
+    """Request for the password of a layer, after an error if there was one."""
+
+    kind: str
+    error: CorruptError | None = None
+
+
+Opening = Generator[Question, str | None, Opened]
 
 
 def _remove(kind: str, data: bytes, password: str) -> Entry:
@@ -109,9 +128,9 @@ def _remove(kind: str, data: bytes, password: str) -> Entry:
     return pack.unpack(data, password)
 
 
-def _ask_and_remove(kind: str, data: bytes, ask: Ask) -> Entry | None:
+def _ask_and_remove(kind: str, data: bytes) -> Generator[Question, str | None, Entry | None]:
     error = None
-    while (password := ask(kind, error)) is not None:
+    while (password := (yield Question(kind, error))) is not None:
         try:
             return _remove(kind, data, password)
         except CorruptError as failure:
@@ -121,8 +140,11 @@ def _ask_and_remove(kind: str, data: bytes, ask: Ask) -> Entry | None:
     return None
 
 
-def open_chain(data: bytes, ask: Ask, known: recipe.Recipe | None = None) -> Opened:
-    """Remove the layers one at a time, down to the protected content (R-REC-1, R-REC-5)."""
+def opening(data: bytes, known: recipe.Recipe | None = None) -> Opening:
+    """Remove the layers one at a time, down to the protected content (R-REC-1, R-REC-5).
+
+    Yields a question for each password; the answer None means "stop here".
+    """
     result = Opened(None, data)
     steps = [item for item in known.layers if item["type"] in RECIPE_TYPE.values()] if known else None
     while True:
@@ -137,7 +159,7 @@ def open_chain(data: bytes, ask: Ask, known: recipe.Recipe | None = None) -> Ope
             break
         if kind == detect.ENVELOPE:
             envelope.parse(result.content)  # a damaged header needs no password to be found
-        entry = _ask_and_remove(kind, result.content, ask)
+        entry = yield from _ask_and_remove(kind, result.content)
         if entry is None:
             break
         result.name, result.content = entry.name or None, entry.content
@@ -147,3 +169,16 @@ def open_chain(data: bytes, ask: Ask, known: recipe.Recipe | None = None) -> Ope
     if result.name == seedfile.NAME or not result.removed and detect.layer_of(data) is None:
         result.seed = seedfile.parse(result.content)
     return result
+
+
+def open_chain(
+    data: bytes, ask: Callable[[str, CorruptError | None], str | None], known: recipe.Recipe | None = None
+) -> Opened:
+    """The same, with a function that answers the questions."""
+    steps = opening(data, known)
+    try:
+        question = next(steps)
+        while True:
+            question = steps.send(ask(question.kind, question.error))
+    except StopIteration as end:
+        return end.value
