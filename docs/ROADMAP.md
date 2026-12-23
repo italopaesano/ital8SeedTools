@@ -77,14 +77,14 @@
   - [x] Niente copia e incolla dei segreti, cache di GTK spente
   - [x] I tre percorsi eseguiti su uno schermo virtuale con tasti e clic simulati (in macchina virtuale: Fase 8)
 
-- [ ] **Fase 8 — Immagine live**
+- [x] **Fase 8 — Immagine live**
   *Finita quando* l'immagine completa tutto il ciclo in macchina virtuale.
   Requisiti: R-AMB-7, 8, 9; R-REC-4; R-VER-4.
   - [x] Immagine dallo stesso flake: niente rete né swap, dischi interni non montati, tastiera italiana
   - [x] Avvio diretto nel programma
   - [x] Kit di recupero: `7zz`, OpenSSL con Argon2, documenti e un wallet offline
   - [x] Memoria minima misurata
-  - [ ] Ripetere `nix flake check` per intero. `vm-live` era passata tutta, ma nell'ultima esecuzione il TPM simulato non risultava accessibile e la prova si è fermata ai controlli d'ambiente. Causa da accertare: la prova o il programma
+  - [x] `nix flake check` superato per intero il 23/12/2026. Il blocco precedente veniva dalla prova: a PC molto carico il TPM simulato non rispondeva in tempo e il kernel lo scartava
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
