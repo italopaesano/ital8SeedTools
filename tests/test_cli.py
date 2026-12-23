@@ -1,0 +1,298 @@
+import json
+import os
+import re
+import subprocess
+import sys
+
+import pytest
+from console import converse, shown_words
+from samples import FAST, WORDS_12, noise, picture
+
+from ital8_seed_tools import recipe, seedfile, wrap
+from ital8_seed_tools.archive import Entry
+
+COMMANDS = ("show", "wrap", "hide", "reveal", "pack", "unwrap", "check")
+SEED = seedfile.build(WORDS_12)
+QUICK = "--parametro memory_kib=8192 --parametro lanes=1"
+STEGO, CONTAINER = "nascosta è qui", "debole"
+
+# Questions of each command, with their answers.
+LEVEL = [(r"Continuare lo stesso\? \[s/N\] $", "s\n")]
+
+
+def generated(times=1):
+    return [*LEVEL, (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")]
+
+
+NEW_STEGO = [(r"Password della steganografia: $", STEGO + "\n"), (r"Ripeti la password: $", STEGO + "\n")]
+NEW_CONTAINER = [(r"Password del contenitore: $", CONTAINER + "\n"), (r"Ripeti la password: $", CONTAINER + "\n")]
+OPEN_CONTAINER = [(r"Password del contenitore .*: $", CONTAINER + "\n")]
+OPEN_IMAGE = [(r"nascosti dall'immagine\? \[s/N\] $", "s\n"), (r"Password della steganografia .*: $", STEGO + "\n")]
+REVEAL = [(r"Password della steganografia .*: $", STEGO + "\n")]
+
+
+def open_inner(password=None):
+    return [(r"Password dello strato interno.*: $", password + "\n" if password else lambda s: shown_words(s) + "\n")]
+
+
+@pytest.fixture(scope="session")
+def programs(tmp_path_factory):
+    """The commands as they are started by the installed package."""
+    folder = tmp_path_factory.mktemp("bin")
+    for name in COMMANDS:
+        path = folder / f"i8st-{name}"
+        path.write_text(f"#!{sys.executable}\nimport sys\nfrom ital8_seed_tools.cli.{name} import main\nsys.exit(main())\n")
+        path.chmod(0o755)
+    return folder
+
+
+@pytest.fixture
+def shell(programs, tmp_path):
+    env = {**os.environ, "PATH": f"{programs}:{os.environ['PATH']}", "PYTHONDONTWRITEBYTECODE": "1", "TERM": "xterm"}
+    (tmp_path / "seed.json").write_bytes(SEED)
+    (tmp_path / "copertura.png").write_bytes(picture(620, 600))
+
+    def run(script, answers=(), **options):
+        result = converse(script, list(answers), tmp_path, env, **options)
+        assert result.pending == [], result.screen[-1500:]
+        return result
+
+    run.folder = tmp_path
+    run.env = env
+    return run
+
+
+def test_whole_chain_in_a_pipeline(shell):
+    """Questions come one at a time, in order, even if the commands start together (D37)."""
+    made = shell(f"i8st-wrap {QUICK} --ricetta r.md seed.json | i8st-hide --copertura copertura.png --ricetta r.md"
+                 " | i8st-pack --nome vacanza.png --ricetta r.md -o backup.7z", [*generated(), *NEW_STEGO, *NEW_CONTAINER])
+    assert made.code == 0, made.screen[-800:]
+    password = shown_words(made.screen)
+    parsed = recipe.parse((shell.folder / "r.md").read_bytes())
+    assert [item["type"] for item in parsed.layers] == ["7z-outer", "png-lsb-perm", "envelope", "7z-inner", "seed-json"]
+    assert [item.get("file") for item in parsed.layers] == ["backup.7z", "vacanza.png", None, None, None]
+    for secret in (password, STEGO, CONTAINER, "abandon"):
+        assert secret not in (shell.folder / "r.md").read_text()
+
+    opened = shell("i8st-unwrap backup.7z | i8st-show", [
+        *OPEN_CONTAINER, *OPEN_IMAGE, *open_inner(password), (r"Fingerprint: 73c5da0a[\s\S]*Premi un tasto", " ")])
+    assert opened.code == 0 and shown_words(opened.screen) == " ".join(WORDS_12)
+    with_recipe = shell("i8st-unwrap --ricetta r.md backup.7z | i8st-check", [
+        *OPEN_CONTAINER, *REVEAL, *open_inner(password)])
+    assert with_recipe.code == 0 and "fingerprint 73c5da0a" in with_recipe.screen
+
+
+PIECES = {
+    # command -> (script, answers); each reads standard input and writes standard output
+    "wrap": (f"i8st-wrap {QUICK} --nome dati", generated()),
+    "hide": ("i8st-hide --copertura copertura.png", NEW_STEGO),
+    "pack": ("i8st-pack --nome foto.png --formato zip", NEW_CONTAINER),
+    "reveal": ("i8st-reveal", REVEAL),
+}
+
+
+@pytest.mark.parametrize("first, second, undo", [
+    ("wrap", "hide", [*OPEN_IMAGE]), ("wrap", "pack", [*OPEN_CONTAINER]),
+    ("hide", "pack", [*OPEN_CONTAINER, *OPEN_IMAGE]), ("hide", "reveal", []), ("pack", "wrap", None),
+])
+def test_every_pair_of_commands(shell, first, second, undo):
+    """Round trip through each pair that can be composed (R-TEST-9)."""
+    password = "abandon ability able"
+    (shell.folder / "ingresso").write_bytes(wrap.wrap(Entry("seed.json", SEED), password, params=FAST)
+                                            if first != "wrap" else SEED)
+    (one, answers), (two, more) = PIECES[first], PIECES[second]
+    made = shell(f"{one} < ingresso | {two} > uscita", [*answers, *more])
+    assert made.code == 0, made.screen[-800:]
+    if undo is None:  # a zip protected as a file comes back as it is (D38)
+        inner = shown_words(made.screen)
+        assert shell("i8st-unwrap uscita -o zip", open_inner(inner)).code == 0
+        assert (shell.folder / "zip").read_bytes()[:4] == b"PK\x03\x04"
+        assert shell("i8st-unwrap zip | i8st-check", [*OPEN_CONTAINER, *open_inner(password)]).code == 0
+        return
+    inner = shown_words(made.screen) if first == "wrap" else password
+    opened = shell("i8st-unwrap uscita | i8st-check", [*undo, *open_inner(inner)])
+    assert opened.code == 0 and "73c5da0a" in opened.screen
+
+
+def test_any_file(shell):
+    content = b"PK\x03\x04" + noise(500)
+    (shell.folder / "archivio.zip").write_bytes(content)
+    made = shell(f"i8st-wrap {QUICK} archivio.zip -o busta.i8st", generated())
+    assert made.code == 0
+    opened = shell("i8st-unwrap busta.i8st -o copia", open_inner(shown_words(made.screen)))
+    assert opened.code == 0 and "nome originale del file: archivio.zip" in opened.screen
+    assert (shell.folder / "copia").read_bytes() == content
+
+
+def test_dice(shell):
+    answers = [(rf"Lancio {n} di 35", str(n % 6 + 1)) for n in range(35)]
+    made = shell(f"i8st-wrap --dadi {QUICK} seed.json -o b", [
+        *answers, (r"garanzia della password: completo[\s\S]*Premi un tasto", " "),
+        (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")])
+    assert made.code == 0
+
+
+def test_transcription_errors_show_the_words_again(shell):
+    made = shell(f"i8st-wrap {QUICK} seed.json -o b", [
+        *LEVEL, (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", "sbagliata\n"),
+        (r"non coincidono[\s\S]*Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: f"  {shown_words(s).upper()} \n")])
+    assert made.code == 0
+
+
+def test_refusing_the_level_of_assurance(shell):
+    result = shell(f"i8st-wrap {QUICK} seed.json -o b", [(r"Continuare lo stesso\? \[s/N\] $", "n\n")])
+    assert result.code == 4 and not (shell.folder / "b").exists()
+
+
+def test_words_leave_no_trace_in_the_scrollback(shell):
+    result = shell("i8st-show seed.json", [(r"Premi un tasto", " ")])
+    outside = re.sub(r"\x1b\[\?1049h[\s\S]*?\x1b\[\?1049l", "", result.screen)
+    assert "abandon" in result.screen and "abandon" not in outside
+
+
+def test_words_disappear_by_themselves(shell, programs):
+    shell.env["PYTHONPATH"] = os.environ.get("PYTHONPATH", "")
+    program = ("import sys\nfrom ital8_seed_tools.cli import terminal, show\nterminal.SHOW_SECONDS = 1\n"
+               "sys.argv = ['i8st-show', 'seed.json']\nsys.exit(show.main())\n")
+    (shell.folder / "quick.py").write_text(program)
+    result = shell(f"{sys.executable} quick.py", timeout=20)
+    assert result.code == 0 and result.screen.rstrip().endswith("\x1b[?1049l")
+
+
+def test_seedqr(shell):
+    result = shell("i8st-show --qr seed.json", [(r"Non fotografare[\s\S]*Premi un tasto", " ")])
+    assert result.code == 0 and "abandon" not in result.screen and "▄" in result.screen
+
+
+def test_wrong_passwords(shell):
+    (shell.folder / "b").write_bytes(wrap.wrap(Entry("seed.json", SEED), "giusta", params=FAST))
+    wrong = [(r"Password dello strato interno.*: $", "sbagliata\n")] * 3
+    result = shell("i8st-unwrap b > out", wrong)
+    assert result.code == 3 and "strato non aperto: strato interno" in result.screen
+    assert (shell.folder / "out").read_bytes() == b""
+
+
+def test_new_passwords_are_typed_twice(shell):
+    mismatch = [(r"Password del contenitore: $", "uno\n"), (r"Ripeti la password: $", "due\n")]
+    result = shell("i8st-pack seed.json -o x", [(r"Password del contenitore: $", "\n"), *mismatch, *NEW_CONTAINER][1:])
+    assert result.code == 0 and "non coincidono" in result.screen
+    assert shell("i8st-pack seed.json -o y", mismatch * 3).code == 1
+
+
+def test_refusing_the_environment(shell, programs):
+    # The checks are forced to fail, so that the test does not depend on the machine.
+    program = ("import sys\nfrom ital8_seed_tools import envcheck\nfrom ital8_seed_tools.cli import show\n"
+               "envcheck.run = lambda: [envcheck.Check('swap', False, '/dev/x')]\n"
+               "sys.argv = ['i8st-show', 'seed.json']\nsys.exit(show.main())\n")
+    (shell.folder / "forced.py").write_text(program)
+    result = shell(f"{sys.executable} forced.py", accept_environment=False)
+    assert result.code == 4 and "/dev/x" in result.screen and "abandon" not in result.screen
+    assert shell(f"{sys.executable} forced.py", [(r"Premi un tasto", " ")]).code == 0
+
+
+@pytest.mark.parametrize("script, code, message", [
+    ("i8st-wrap seed.json", 2, "non è leggibile su un terminale"),
+    ("i8st-wrap", 2, "non è leggibile su un terminale"),
+    ("i8st-wrap > x", 2, "manca l'ingresso"),
+    ("i8st-wrap < /dev/null > x", 2, "nessun dato in ingresso"),
+    ("echo ciao | i8st-wrap > x", 2, "--nome"),
+    ("i8st-wrap --nome a/b < copertura.png > x", 2, "nome non valido"),
+    ("i8st-wrap --parametro memory_kib=99999999999 seed.json > x", 2, "fuori dai limiti"),
+    ("i8st-wrap --parametro boh=1 seed.json > x", 2, "parametro non valido"),
+    ("i8st-wrap seed.json -o copertura.png", 2, "esiste già"),
+    ("i8st-wrap seed.json -o x --ricetta copertura.png", 2, "esiste già"),
+    ("i8st-wrap mancante -o x", 1, "mancante"),
+    ("i8st-hide --copertura copertura.png seed.json -o x", 2, "si possono nascondere solo"),
+    ("i8st-hide --copertura seed.json copertura.png -o x", 2, "non è un'immagine PNG"),
+    ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "troppo piccola"),
+    ("i8st-pack < seed.json > x", 2, "--nome"),
+    ("i8st-reveal seed.json > x", 2, "non è un'immagine PNG"),
+    ("i8st-show copertura.png", 3, "JSON"),
+    ("i8st-check copertura.png", 2, "i8st-unwrap"),
+    ("i8st-unwrap seed.json -o x", 2, "non si scrive su file"),
+    ("i8st-unwrap seed.json > x", 2, "non si scrive su file"),
+])
+def test_refusals(shell, script, code, message):
+    result = shell(script)
+    assert (result.code, message in result.screen) == (code, True), result.screen
+    assert not (shell.folder / "x").exists() or (shell.folder / "x").read_bytes() == b""
+
+
+def test_without_a_terminal(shell):
+    run = subprocess.run(["i8st-show", "seed.json"], cwd=shell.folder, env=shell.env, stdin=subprocess.DEVNULL,
+                         capture_output=True, start_new_session=True, text=True)
+    assert run.returncode == 1 and "serve un terminale" in run.stderr and run.stdout == ""
+
+
+def test_wrong_recipe_is_refused_before_the_questions(shell):
+    (shell.folder / "r.md").write_bytes(recipe.Recipe([recipe.layer("envelope", b"x")]).to_markdown())
+    before = (shell.folder / "r.md").read_bytes()
+    result = shell("i8st-pack seed.json --ricetta r.md -o x")
+    assert result.code == 2 and "descrive un altro file" in result.screen
+    assert (shell.folder / "r.md").read_bytes() == before
+
+
+def test_check(shell):
+    envelope = wrap.wrap(Entry("seed.json", SEED), "pw", params=FAST)
+    (shell.folder / "b").write_bytes(envelope)
+    result = shell("i8st-check --eta b")
+    assert result.code == 0 and "Da ricifrare: parametri sotto quelli raccomandati" in result.screen
+    old = seedfile.build(WORDS_12, "2010-01-01T00:00:00Z")
+    (shell.folder / "old.json").write_bytes(old)
+    assert "ha più di 10 anni" in shell("i8st-check --eta old.json").screen
+    assert "ricifrare" not in shell("i8st-check old.json").screen
+    layers = [recipe.layer("envelope", envelope, "b"), recipe.layer("file")]
+    (shell.folder / "r.md").write_bytes(recipe.Recipe(layers).to_markdown())
+    assert "b: hash corretto" in shell("i8st-check r.md").screen
+    (shell.folder / "b").write_bytes(b"altro")
+    assert shell("i8st-check r.md").code == 5
+    bad = json.loads(SEED) | {"fingerprint": "00000000"}
+    (shell.folder / "bad.json").write_text(json.dumps(bad))
+    assert shell("i8st-check bad.json").code == 5
+
+
+def test_names_cannot_control_the_terminal(shell):
+    data = json.loads(SEED) | {}
+    envelope = wrap.wrap(Entry("x", b"y"), "pw", params=FAST)
+    evil = envelope.replace(b'"version":"', b'"version":"\\u001b[31m')
+    header = int.from_bytes(envelope[4:8], "big") + len(evil) - len(envelope)
+    (shell.folder / "evil").write_bytes(b"I8ST" + header.to_bytes(4, "big") + evil[8:])
+    result = shell("i8st-check evil")
+    assert result.code == 0 and "\x1b" not in result.screen and data
+
+
+@pytest.mark.parametrize("name", COMMANDS)
+def test_help_and_version(shell, name):
+    assert "uso: " in shell(f"i8st-{name} --help").screen
+    assert re.search(r"\(commit .+\), formato 1", shell(f"i8st-{name} --version").screen)
+
+
+def test_memory_cannot_be_dumped(shell):
+    program = ("import ctypes\nfrom ital8_seed_tools.secret_buffer import forbid_memory_dumps\n"
+               "forbid_memory_dumps()\nprint('dumpable', ctypes.CDLL(None).prctl(3, 0, 0, 0, 0))\n")
+    (shell.folder / "dump.py").write_text(program)
+    assert "dumpable 0" in shell(f"{sys.executable} dump.py").screen
+
+
+def test_nothing_else_is_written(shell):
+    """Only the requested files are opened for writing (R-TEST-13)."""
+    # The commands forbid reading their memory, even to strace: these copies allow it.
+    traceable = shell.folder / "bin"
+    traceable.mkdir()
+    for name in ("wrap", "hide", "pack"):
+        (traceable / f"i8st-{name}").write_text(
+            f"#!{sys.executable}\nimport sys\nfrom ital8_seed_tools.cli import common\n"
+            "common.forbid_memory_dumps = lambda: None\n"
+            f"from ital8_seed_tools.cli.{name} import main\nsys.exit(main())\n")
+        (traceable / f"i8st-{name}").chmod(0o755)
+    calls = "openat,open,creat,mkdir,mkdirat,rename,renameat,renameat2,link,linkat,symlink,symlinkat,truncate"
+    made = shell(f"PATH={traceable}:$PATH strace -f -qq -e trace={calls} -o traccia bash -c 'i8st-wrap {QUICK} --ricetta r.md seed.json"
+                 " | i8st-hide --copertura copertura.png --ricetta r.md | i8st-pack --nome v.png -o backup.7z'",
+                 [*generated(), *NEW_STEGO, *NEW_CONTAINER])
+    assert made.code == 0, made.screen[-800:]
+    trace = (shell.folder / "traccia").read_text()
+    writes = [line for line in trace.splitlines()
+              if re.search(r"O_WRONLY|O_RDWR|O_CREAT|creat\(|mkdir|rename|link|truncate", line)
+              and "ENOENT" not in line and "readlink" not in line and "O_RDONLY" not in line]
+    paths = {match[1] for line in writes if (match := re.search(r'"([^"]*)"', line))}
+    assert {path for path in paths if not path.startswith("/dev/")} == {"r.md", "backup.7z"}, writes

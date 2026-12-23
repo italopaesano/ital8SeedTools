@@ -6,12 +6,10 @@ Entropy cannot be measured from the output: it is counted by construction.
 from dataclasses import dataclass
 from math import ceil, log2
 
-from .password import BITS as PASSWORD_BITS
-
 GENERATOR_CREDIT = 256
 BITS_PER_ROLL = log2(6)
 
-TARGETS = {12: 128, 24: 256, 8: PASSWORD_BITS}  # words -> bits to reach
+TARGETS = {12: 128, 24: 256, 8: 88}  # words -> bits to reach; 8 is the inner password
 QUICK_ROLLS = 3
 VIRTUAL_ROLLS = 3
 

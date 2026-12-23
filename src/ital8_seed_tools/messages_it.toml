@@ -1,8 +1,11 @@
 # Testi per l'utente (D33). Una traduzione è un altro file con le stesse chiavi.
 
 [error]
+assurance = "operazione annullata: livello di garanzia non confermato"
 checksum = "le parole non sono una seed valida: il controllo BIP39 non torna"
+empty-input = "nessun dato in ingresso: il comando precedente si è fermato?"
 entry-name = "nome non valido: serve un semplice nome di file, senza barre"
+environment = "operazione annullata: avvisi sull'ambiente non confermati"
 file-exists = "il file esiste già e non viene sovrascritto: {path}"
 fingerprint = "il fingerprint registrato non corrisponde alle parole"
 header = "intestazione danneggiata"
@@ -15,22 +18,32 @@ image-type = "servono PNG a 8 bit per canale, RGB o RGBA"
 json = "dati danneggiati: il contenuto non è JSON valido"
 kdf = "parametri della password non validi o fuori dai limiti"
 memory = "memoria insufficiente: servono {needed} MiB liberi, ce ne sono {available}"
+name-needed = "indica il nome del file con --nome"
+needs-unwrap = "per controllare un contenitore o un'immagine usa prima i8st-unwrap"
 newer-format = "il file usa la versione {version} del formato: serve un programma più recente"
+no-input = "manca l'ingresso: indica un file o collega un altro comando"
 no-layers = "scegli almeno uno strato di protezione"
 no-recipe = "la ricetta è danneggiata o non ne contiene una"
+no-terminal = "serve un terminale: le password si leggono solo da lì"
 not-container = "il file non è un contenitore 7z o zip"
 not-hideable = "si possono nascondere solo buste, archivi 7z o zip e immagini PNG"
 not-png = "il file non è un'immagine PNG"
 nothing-hidden = "password sbagliata, oppure l'immagine non nasconde niente"
 one-entry = "l'archivio deve contenere un solo file"
+parameter = "parametro non valido: {parameter} (parametri: {known})"
 password-or-corrupt = "password sbagliata o archivio corrotto"
 password-text = "la password contiene caratteri non validi"
 read-back = "la rilettura non coincide con i dati originali: il risultato non è affidabile"
+recipe-files = "un file non corrisponde alla ricetta"
 recipe-mismatch = "la ricetta descrive un altro file"
 reserved-name = "il nome {name} è riservato alle seed: rinomina il file"
+seed-on-disk = "una seed in chiaro non si scrive su file: collega l'uscita a un altro comando, per esempio i8st-show"
 seed-file = "il file della seed è danneggiato"
+terminal-output = "l'uscita non è leggibile su un terminale: indica un file con -o o collega un altro comando"
 too-large = "contenuto troppo grande: il limite è {limit} MiB"
+too-many-attempts = "troppi tentativi"
 truncated = "file incompleto"
+vectors = "alcune prove non sono passate: non usare questo programma con una seed vera"
 write = "impossibile scrivere {path}: {reason}"
 
 [recipe]
@@ -58,3 +71,139 @@ file = "**File protetto**: il contenuto originale."
 invalid = "impostazione ignorata, valore non valido: {key} in {path}"
 unknown = "impostazione ignorata, chiave sconosciuta: {key} in {path}"
 unreadable = "impostazioni ignorate, file non leggibile: {path}"
+
+[layer]
+7z = "contenitore 7z"
+zip = "contenitore zip"
+png = "immagine"
+envelope = "strato interno"
+
+[source]
+hwrng = "generatore hardware (/dev/hwrng)"
+tpm = "TPM letto direttamente: firmware chiuso, sullo stesso chip della CPU"
+kernel = "kernel di riserva: non aggiunge nulla alla prima lettura"
+
+[level]
+complete = "completo"
+intermediate = "intermedio"
+reduced = "ridotto"
+
+[missing]
+dice = "i dadi fisici"
+hardware = "un generatore hardware"
+
+[env]
+title = "Controlli sull'ambiente non superati:"
+network = "rete attiva: {detail}"
+swap = "swap attiva, i segreti potrebbero finire su disco: {detail}"
+disks = "dischi interni montati: {detail}"
+hwrng = "nessun generatore hardware registrato in /dev/hwrng"
+tpm = "TPM assente o non accessibile a questo utente"
+explanation = "Su un sistema installato i primi tre sono normali. Per una seed vera usa il sistema live, scollegato dalla rete."
+question = "Continuare lo stesso?"
+
+[cli]
+again = "Ripeti la password"
+below-complete = "Manca: {missing}. Continuare lo stesso?"
+broken-pipe = "il comando successivo ha chiuso il collegamento"
+dice = "Lancio {done} di {count}: premi il numero uscito (1-6) "
+different = "Le due digitazioni non coincidono."
+empty-password = "La password non può essere vuota."
+failed-layer = "strato non aperto: {layer}"
+fingerprint = "Fingerprint: {fingerprint}"
+found = "Trovato: {layer}"
+hide = "Premi un tasto per nascondere. Si nasconde da solo dopo {seconds} secondi."
+interrupted = "interrotto"
+level = "Livello di garanzia della password: {level}"
+lost-metadata = "metadati dell'immagine non copiati: {names}"
+new-container-password = "Password del contenitore"
+new-stego-password = "Password della steganografia"
+no-photos = "Non fotografare il codice con un dispositivo connesso."
+original-name = "nome originale del file: {name}"
+retype = "Ridigita le 8 parole"
+source = "Secondo generatore: {source}"
+try-image = "Provare a estrarre dati nascosti dall'immagine?"
+version = "{version} (commit {commit}), formato {format}"
+write-down = "Password dello strato interno: trascrivila su carta, in quest'ordine."
+yes = "s sì si"
+yes-no = "[s/N]"
+
+[cli.password]
+7z = "Password del contenitore (Invio per fermarti qui)"
+zip = "Password del contenitore (Invio per fermarti qui)"
+png = "Password della steganografia (Invio per fermarti qui)"
+envelope = "Password dello strato interno, 8 parole (Invio per fermarti qui)"
+
+[check]
+old = "ha più di 10 anni"
+weak = "parametri sotto quelli raccomandati"
+renew = "Da ricifrare: {reasons}"
+recent = "Nessun motivo per ricifrare."
+seed = "Seed valida: {count} parole, fingerprint {fingerprint}"
+envelope = "Busta integra all'esterno, creata il {created} con la versione {version} (commit {commit}); {kdf}: {params}"
+recipe = "Ricetta valida, creata il {created}. Strati dall'esterno:"
+file-ok = "{file}: hash corretto"
+file-wrong = "{file}: hash DIVERSO"
+passed = "superata"
+failed = "NON SUPERATA"
+
+[check.test]
+official = "Valori ufficiali (HKDF, BIP32, SeedQR)"
+generation = "Generazione"
+key_derivation = "Derivazione delle chiavi"
+file_formats = "Formati dei file"
+steganography = "Steganografia"
+round_trip = "Andata e ritorno"
+
+[help]
+epilog = "Le password si digitano solo sul terminale. Codici d'uscita: 0 riuscito, 1 errore, 2 uso errato, 3 password sbagliata o dati corrotti, 4 avviso non confermato, 5 verifica fallita."
+file = "file in ingresso; se manca, si legge l'input standard"
+output = "file in uscita, che non deve esistere; se manca, si usa l'output standard"
+recipe = "ricetta della catena di strati"
+help = "mostra questo aiuto"
+version = "mostra versione, commit e versione del formato"
+
+[help.show]
+description = "Mostra le parole di una seed sul terminale, per un tempo limitato."
+qr = "mostra un SeedQR al posto delle parole"
+
+[help.wrap]
+description = "Strato interno: cifra una seed o un file con una password di 8 parole generata dal programma."
+name = "nome del file da proteggere; obbligatorio se arriva dall'input standard e non è una seed"
+dice = "aggiunge 35 lanci di dadi fisici alla password"
+kdf = "funzione che allunga la password (predefinita: argon2id)"
+parameter = "cambia un parametro della funzione, per esempio memory_kib=1048576; si può ripetere"
+fingerprint = "scrive nella ricetta il fingerprint della seed"
+location = "scrive nella ricetta dove si trova il backup: informazione molto delicata"
+
+[help.hide]
+description = "Nasconde una busta o un archivio in un'immagine PNG."
+cover = "immagine PNG a 8 bit, RGB o RGBA; meglio se nata PNG: una schermata, un grafico, una scansione"
+
+[help.pack]
+description = "Contenitore esterno cifrato: scoraggia i curiosi e protegge l'immagine, ma non aggiunge sicurezza."
+format = "formato del contenitore (predefinito: 7z)"
+name = "nome del file dentro il contenitore; obbligatorio se arriva dall'input standard"
+
+[help.reveal]
+description = "Estrae quello che un'immagine nasconde."
+
+[help.unwrap]
+description = "Toglie gli strati uno alla volta, fino al contenuto protetto."
+
+[help.check]
+description = "Verifica una seed, una busta o una ricetta."
+vectors = "verifica il programma stesso con i vettori di prova (servono circa 2 GiB di memoria)"
+age = "segnala se conviene ricifrare: più di 10 anni o parametri deboli"
+
+[argparse]
+"usage: " = "uso: "
+"positional arguments" = "argomenti"
+"options" = "opzioni"
+"%(prog)s: error: %(message)s\n" = "%(prog)s: %(message)s\n"
+"argument %(argument_name)s: %(message)s" = "%(argument_name)s: %(message)s"
+"expected one argument" = "manca il valore"
+"the following arguments are required: %s" = "argomenti mancanti: %s"
+"unrecognized arguments: %s" = "argomenti sconosciuti: %s"
+"invalid choice: %(value)r (choose from %(choices)s)" = "valore non valido: %(value)r (valori possibili: %(choices)s)"
+"ignored explicit argument %r" = "questa opzione non vuole un valore: %r"

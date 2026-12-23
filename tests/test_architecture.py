@@ -44,6 +44,8 @@ def used_message_keys():
         source = path.read_text("utf-8")
         for key in re.findall(r"""\btext\(\s*["']([a-z0-9_.-]+)["']""", source):
             yield key
+        for name in re.findall(r"""\btable\(\s*["']([a-z]+)["']""", source):
+            yield f"{name}."
         for key in re.findall(r"""\b(?:I8st|Usage|Corrupt|Refused|Verify)Error\(\s*["']([a-z0-9_-]+)["']""", source):
             yield f"error.{key}"
 

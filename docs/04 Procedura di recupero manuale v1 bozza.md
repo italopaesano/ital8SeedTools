@@ -20,6 +20,7 @@ Ambiente: sistema live avviato dalla chiavetta, rete scollegata, dischi interni 
 ```sh
 unset HISTFILE
 mkdir /tmp/recupero && cd /tmp/recupero
+cp <percorso>/backup.7z .   # <percorso>: la cartella della chiavetta che contiene il backup
 sha256sum backup.7z   # confrontare con l'hash scritto nella ricetta
 ```
 

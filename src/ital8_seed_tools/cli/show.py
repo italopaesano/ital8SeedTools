@@ -1,0 +1,34 @@
+"""i8st-show: words or SeedQR on the terminal, for a limited time (R-EST-1)."""
+
+import io
+
+import segno
+
+from .. import extract, seedfile
+from ..messages import text
+from .common import confirm_environment, parser, read_input, run
+from .terminal import Terminal, numbered
+
+
+def seedqr(words: list[str]) -> str:
+    code = segno.make(extract.seedqr_digits(words), error="l", mode="numeric", boost_error=False, micro=False)
+    output = io.StringIO()
+    code.terminal(output, compact=True)
+    return output.getvalue()
+
+
+def command(args) -> None:
+    seed = seedfile.parse(read_input(args.file))
+    terminal = Terminal()
+    confirm_environment(terminal)
+    if args.qr:
+        content = f"{seedqr(seed.words)}\n{text('cli.no-photos')}"
+    else:
+        content = numbered(seed.words)
+    terminal.show_briefly(f"{content}\n\n{text('cli.fingerprint', fingerprint=seed.fingerprint)}")
+
+
+def main() -> int:
+    arguments = parser("show", output=False)
+    arguments.add_argument("--qr", action="store_true", help=text("help.show.qr"))
+    return run(arguments, command)

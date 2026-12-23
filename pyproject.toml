@@ -10,6 +10,15 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = ["argon2-cffi", "cryptography", "mnemonic", "pillow", "py7zr", "pygobject", "pyzipper", "segno"]
 
+[project.scripts]
+i8st-show = "ital8_seed_tools.cli.show:main"
+i8st-wrap = "ital8_seed_tools.cli.wrap:main"
+i8st-hide = "ital8_seed_tools.cli.hide:main"
+i8st-reveal = "ital8_seed_tools.cli.reveal:main"
+i8st-pack = "ital8_seed_tools.cli.pack:main"
+i8st-unwrap = "ital8_seed_tools.cli.unwrap:main"
+i8st-check = "ital8_seed_tools.cli.check:main"
+
 [tool.hatch.version]
 path = "src/ital8_seed_tools/buildinfo.py"
 pattern = 'VERSION = "(?P<version>[^"]+)"'

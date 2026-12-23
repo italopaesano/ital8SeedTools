@@ -1,4 +1,4 @@
-{ lib, python3Packages, _7zz, commit, lockHash }:
+{ lib, python3Packages, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
@@ -22,7 +22,7 @@ python3Packages.buildPythonApplication {
   build-system = [ python3Packages.hatchling ];
   dependencies = with python3Packages; [ argon2-cffi cryptography mnemonic pillow py7zr pygobject3 pyzipper segno ];
 
-  nativeCheckInputs = [ python3Packages.pytestCheckHook _7zz ];
+  nativeCheckInputs = [ python3Packages.pytestCheckHook _7zz openssl strace bash ];
   # Official BIP39 vectors, taken from the source of the reference implementation.
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 

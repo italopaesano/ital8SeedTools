@@ -6,6 +6,7 @@ pkgs.mkShell {
     (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ]))
     pkgs._7zz
     pkgs.nodejs
+    pkgs.openssl
     pkgs.strace
   ];
   env.BIP39_VECTORS = package.BIP39_VECTORS;

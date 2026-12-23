@@ -1,0 +1,71 @@
+"""Runs the commands written in the manual recovery procedure, taken from the document (R-TEST-10).
+
+Only step 2 is replaced: the document asks the reader to write a decoder from the
+format specification. The Node implementation in `crosscheck/` is one; here ours is used.
+"""
+
+import os
+import re
+import shutil
+from pathlib import Path
+
+import pytest
+from console import converse
+from samples import FAST, FAST_SCRYPT, WORDS_12, picture
+
+from ital8_seed_tools import chain, envelope, seedfile, stego
+from ital8_seed_tools.archive import Entry
+
+DOCUMENT = next((Path(__file__).resolve().parent.parent / "docs").glob("04 *.md"))
+SEED = Entry("seed.json", seedfile.build(WORDS_12))
+PASSWORD = "zoo zone zero youth young you yellow year"
+
+
+def blocks() -> list[str]:
+    return re.findall(r"^```sh\n(.*?)^```", DOCUMENT.read_text("utf-8"), re.MULTILINE | re.DOTALL)
+
+
+def test_the_document_has_the_expected_commands():
+    assert [block.split()[0] for block in blocks()] == ["unset", "7zz", "head", "L=$((", "openssl", "openssl", "7zz"]
+
+
+@pytest.mark.parametrize("kdf_name, params, container", [
+    ("argon2id", FAST, "7z"), ("scrypt", FAST_SCRYPT, "zip"),
+    ("argon2id", None, "7z"), ("scrypt", None, "7z"),  # default parameters, 2 GiB
+], ids=["argon2id", "scrypt", "argon2id-default", "scrypt-default"])
+def test_manual_recovery(tmp_path, kdf_name, params, container):
+    prepare, outer, check, split, argon2id, scrypt, inner = blocks()
+    built = chain.protect(
+        SEED, f"backup.{container}", chain.Inner(PASSWORD, kdf_name, params),
+        chain.Hiding(picture(640, 620), "nascosta"), chain.Container(container, "immagine.png", "debole"))
+    stick, work = tmp_path / "chiavetta", tmp_path / "recupero"
+    stick.mkdir()
+    (stick / f"backup.{container}").write_bytes(built.data)
+    env = {**os.environ, "HISTFILE": str(tmp_path / "history")}
+
+    def run(script, answers=(), cwd=work):
+        script = script.replace("/tmp/recupero", str(work)).replace("<percorso>", str(stick))
+        script = script.replace("backup.7z", f"backup.{container}").replace("backup.zip", f"backup.{container}")
+        result = converse(f"set -e\n{script}", list(answers), cwd, env)
+        assert result.code == 0 and not result.pending, result.screen
+        return result.screen
+
+    run(prepare, cwd=tmp_path)
+    run(outer, [(r"Enter password.*:", "debole\n")])
+    (work / "busta.bin").write_bytes(stego.reveal((work / "immagine.png").read_bytes(), "nascosta"))  # step 2
+    assert "I8ST" in run(check)
+
+    header = envelope.parse((work / "busta.bin").read_bytes()).header
+    shown = run(split)
+    assert header["salt"] in shown and str(header["payload_length"]) in shown.split()
+
+    # Step 4: replace the placeholders with the values read in the header.
+    values = {**header["params"], "salt": header["salt"], "N": 2 ** header["params"].get("log2_n", 0)}
+    command = (argon2id if kdf_name == "argon2id" else scrypt)
+    command = re.sub(r"<(\w+)>", lambda m: str(values[m[1]]), command)
+    command = re.sub(r"pass:'parola1[^']*'", f"pass:'{PASSWORD}'", command)
+    key = re.search(r"\b[0-9a-f]{64}\b", run(command))[0]
+
+    run(inner, [(r"Enter password.*:", key + "\n")])
+    assert (work / "seed.json").read_bytes() == SEED.content
+    shutil.rmtree(work)
