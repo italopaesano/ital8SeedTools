@@ -9,7 +9,7 @@ from .extract import hkdf_expand, wordlist
 PASSWORD_INFO = b"ital8-seed-tools/v1/password"
 WORDS = 8
 BITS = WORDS * 11
-FULL_DICE, QUICK_DICE, VIRTUAL_DIE = "F3-dadi-completi", "F3-dadi-rapidi", "F3-dado-virtuale"
+REAL_DICE = "F3-dadi"
 
 
 def words_from_state(state: bytes | bytearray) -> list[str]:
@@ -34,21 +34,20 @@ def normalize(typed: str) -> str:
 class Generated:
     words: list[str]
     source: str  # the one read for G2
-    assurance: assurance.Assurance
+    trust: assurance.Trust
 
 
-def generate(rolls: list[tuple[int, int]] = (), dice_label: str = FULL_DICE) -> Generated:
-    """Password for existing content: kernel, hardware and, if wanted, dice (R-PWD-3).
+def generate(real_rolls: list[tuple[int, int]] = ()) -> Generated:
+    """Password for existing content: kernel, hardware and, if wanted, real dice (R-PWD-3).
 
-    `rolls` are pairs (value, time in ns).
+    `real_rolls` are pairs (value, time in ns).
     """
     accumulator = Accumulator.for_password()
     accumulator.absorb("G1-kernel", sources.read_kernel().record())
     reading = sources.read_hardware(sources.detect())
     accumulator.absorb(f"G2-{reading.source}", reading.record())
-    if rolls:
-        accumulator.absorb(dice_label, b"".join(dice_roll(*roll) for roll in rolls))
+    if real_rolls:
+        accumulator.absorb(REAL_DICE, b"".join(dice_roll(*roll) for roll in real_rolls))
     words = words_from_state(accumulator.state)
     accumulator.wipe()
-    physical = 0 if dice_label == VIRTUAL_DIE else len(rolls)
-    return Generated(words, reading.source, assurance.assess(WORDS, [reading.source], physical))
+    return Generated(words, reading.source, assurance.assess(WORDS, [reading.source], len(real_rolls)))

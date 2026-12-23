@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import struct
 
@@ -9,7 +10,8 @@ from ital8_seed_tools import accumulator, assurance, extract, fingerprint, passw
 from ital8_seed_tools.accumulator import Accumulator, encode_record
 
 DATA = bytes(range(32)).hex()
-LABELS = ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-hwrng", "F3-dadi-completi", "G3-hwrng"]
+LABELS = ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-hwrng", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
+BASE = {"kind": "seed", "records": [{"label": label, "data": DATA} for label in LABELS]}
 
 
 def test_record_layout():
@@ -43,29 +45,26 @@ def test_dice_values_are_checked():
 
 
 def test_every_record_changes_the_result():
-    base = {"kind": "seed", "word_count": 24, "records": [{"label": l, "data": DATA} for l in LABELS]}
-    reference = replay(base)
-    assert replay(base) == reference  # same records, same words
-    for position in range(9):
-        records = [dict(r) for r in base["records"]]
-        records[position]["data"] = DATA[:-1] + "e"
-        assert replay({**base, "records": records})["words"] != reference["words"]
+    reference = replay(BASE)
+    assert replay(BASE) == reference  # same records, same words
+    for position in range(10):
+        for change in ({"data": DATA[:-1] + "e"}, {"label": LABELS[position] + "-saltato"}):
+            records = [dict(r) for r in BASE["records"]]
+            records[position] |= change
+            again = replay({**BASE, "records": records})
+            assert again["words12"] != reference["words12"] and again["words24"] != reference["words24"]
 
 
-def test_word_count_changes_the_words():
-    records = [{"label": l, "data": DATA} for l in LABELS]
-    long = replay({"kind": "seed", "word_count": 24, "records": records})
-    short = replay({"kind": "seed", "word_count": 12, "records": records})
-    assert not set(long["words"].split()[:11]) >= set(short["words"].split()[:11])
-
-
-def test_12_words_use_the_first_16_bytes():
-    result = replay({"kind": "seed", "word_count": 12, "records": []})
-    assert result["words"].split() == extract.words_from_entropy(bytes.fromhex(result["okm"])[:16])
+def test_12_words_and_24_words_are_unrelated():
+    result = replay(BASE)
+    short, long = (bytes.fromhex(result[f"entropy{count}"]) for count in (12, 24))
+    assert (len(short), len(long)) == (16, 32)
+    assert short not in (long[:16], long[16:])
+    assert [len(result[f"words{count}"].split()) for count in (12, 24)] == [12, 24]
 
 
 def test_state_is_wiped():
-    acc = Accumulator.for_seed(12)
+    acc = Accumulator.for_seed()
     acc.absorb("F1-testo", b"x")
     acc.wipe()
     assert acc.state == bytearray(32)
@@ -111,18 +110,19 @@ def test_fingerprint(ext):
         assert fingerprint.of_bip32_seed(bytes.fromhex(v["seed"])) == v["fingerprint"], v["id"]
 
 
-def test_full_rolls():
-    assert [assurance.full_rolls(n) for n in (12, 24, 8)] == [50, 100, 35]
+def test_enough_rolls_is_the_smallest_number_that_reaches_the_target():
+    for words, bits in {12: 128, 24: 256, 8: 88}.items():
+        rolls = assurance.ENOUGH_ROLLS[words]
+        assert (rolls - 1) * math.log2(6) < bits <= rolls * math.log2(6)
 
 
-@pytest.mark.parametrize("sources, rolls, level, missing", [
-    (["hwrng", "hwrng"], 100, "complete", []),
-    (["kernel", "kernel"], 100, "complete", ["hardware"]),
-    (["tpm", "tpm"], 99, "intermediate", ["dice"]),
-    (["tpm", "kernel"], 0, "intermediate", ["dice"]),
-    (["kernel", "kernel"], 3, "reduced", ["dice", "hardware"]),
+@pytest.mark.parametrize("sources, rolls, whom, missing", [
+    (["hwrng", "hwrng"], 100, "dice", 0),
+    (["kernel", "kernel"], 101, "dice", 0),
+    (["tpm", "tpm"], 99, "two-generators", 1),
+    (["kernel", "tpm"], 0, "two-generators", 100),
+    (["tpm", "kernel"], 0, "two-generators", 100),
+    (["kernel", "kernel"], 3, "computer", 97),
 ])
-def test_levels(sources, rolls, level, missing):
-    result = assurance.assess(24, sources, rolls)
-    assert (result.level, result.missing) == (level, missing)
-    assert result.hardware in (0, 256)  # two readings never count twice
+def test_trust(sources, rolls, whom, missing):
+    assert assurance.assess(24, sources, rolls) == assurance.Trust(whom, missing)

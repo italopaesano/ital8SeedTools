@@ -6,7 +6,7 @@ from collections.abc import Iterable
 
 from .secret_buffer import wipe
 
-SEED_INIT = b"ital8-seed-tools/v1/init"
+SEED_INIT = b"ital8-seed-tools/v2/init"
 PASSWORD_INIT = b"ital8-seed-tools/v1/password-init"
 
 PRESSED, RELEASED = 1, 2
@@ -23,14 +23,13 @@ def encode_record(label: str, data: bytes | bytearray) -> bytes:
 class Accumulator:
     """Each state is the HMAC of a new record, keyed by the previous state."""
 
-    def __init__(self, init_label: bytes, first_message: bytes) -> None:
+    def __init__(self, init_label: bytes, first_message: bytes = b"") -> None:
         self.state = bytearray(hmac.digest(init_label, first_message, "sha256"))
 
     @classmethod
-    def for_seed(cls, word_count: int) -> "Accumulator":
-        if word_count not in (12, 24):
-            raise ValueError("word count")
-        return cls(SEED_INIT, bytes([word_count]))
+    def for_seed(cls) -> "Accumulator":
+        """The number of words is chosen at the end, so it does not enter here (R-GEN-1)."""
+        return cls(SEED_INIT)
 
     @classmethod
     def for_password(cls) -> "Accumulator":

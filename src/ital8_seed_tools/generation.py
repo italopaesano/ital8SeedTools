@@ -1,25 +1,20 @@
-"""A generation session: nine records, always in the same order (§6.1, R-ACC-2).
+"""A generation session: ten records, always in the same order (§6.1, R-ACC-2).
 
-The interface only collects the data of the three human phases: which records
-enter the accumulator, and when, is decided here.
+The interface only collects the moves of the three games: which records enter
+the accumulator, with which label and when, is decided here.
 """
 
 from . import assurance, password, sources
 from .accumulator import Accumulator, dice_roll, grid_layout
 from .extract import words_from_state
-from .password import FULL_DICE, QUICK_DICE, VIRTUAL_DIE
+from .secret_buffer import wipe
 
-GRID_LIMIT = 64 * 1024  # bytes of the grid phase; extra movements are dropped (R-F2-2)
-MIN_WORDS, MIN_CLICKS = 3, 12
-CLICK_SIZE, MOTION_SIZE = 29, 24
+KEY_SIZE, MOTION_SIZE = 17, 24
+EVENTS_LIMIT = 16 * 1024 * 1024  # bytes of keys, and of movements; the rest is dropped (R-F1-1, R-F2-2)
+REAL_ROLLS, VIRTUAL_ROLLS = 999, 99
 
-
-def rolls_needed(word_count: int, label: str) -> int:
-    return {
-        FULL_DICE: assurance.full_rolls(word_count),
-        QUICK_DICE: assurance.QUICK_ROLLS,
-        VIRTUAL_DIE: assurance.VIRTUAL_ROLLS,
-    }[label]
+USER, COMPUTER, SKIPPED = "user", "computer", "skipped"
+_SUFFIXES = {USER: "", COMPUTER: "-computer", SKIPPED: "-saltato"}
 
 
 def new_grid() -> list[tuple[int, int]]:
@@ -30,21 +25,29 @@ def new_grid() -> list[tuple[int, int]]:
     return list(zip(numbers, colours))
 
 
+def _limited(events: bytes | bytearray, size: int) -> bytes | bytearray:
+    return events[: EVENTS_LIMIT // size * size]
+
+
 class Generation:
-    def __init__(self, word_count: int) -> None:
-        self.word_count = word_count
+    """Every game is optional: one move of the user is enough for the game to be theirs."""
+
+    def __init__(self) -> None:
         self.source = sources.detect()  # once per session (R-G-2)
         self.used: list[str] = []
-        self._accumulator = Accumulator.for_seed(word_count)
-        self._labels: list[str] = []
-        self._physical_rolls = 0
+        self.played: dict[str, str] = {}
+        self._accumulator = Accumulator.for_seed()
+        self._records = 0
+        self._real_rolls = 0
+        self._before_dice = bytearray()
 
     def _absorb(self, label: str, data: bytes | bytearray) -> None:
         self._accumulator.absorb(label, data)
-        self._labels.append(label.split("-")[0])
+        self._records += 1
 
-    def _expect(self, *done: str) -> None:
-        if tuple(self._labels) != done:
+    def _expect(self, records: int) -> None:
+        """A phase that failed halfway leaves another count: nothing can follow it."""
+        if self._records != records:
             raise RuntimeError("phases out of order")
 
     def _read_hardware(self, name: str) -> None:
@@ -52,47 +55,71 @@ class Generation:
         self.used.append(reading.source)
         self._absorb(f"{name}-{reading.source}", reading.record())
 
-    def add_phrase(self, phrase: str, key_events: bytes | bytearray) -> None:
-        self._expect()
-        if len(phrase.split()) < MIN_WORDS:
-            raise ValueError("phrase too short")
-        self._absorb("F1-testo", phrase.encode("utf-8", "surrogatepass"))
-        self._absorb("F1-tasti", key_events)
+    def _play(self, game: str, moves: dict[str, bytes | bytearray], played: bool, computer: bool) -> None:
+        """The label of each record says who played, whoever it was (R-ACC-2)."""
+        player = USER if played else COMPUTER if computer else SKIPPED
+        for label, data in moves.items():
+            if player != USER:
+                data = sources.kernel_bytes() if player == COMPUTER else b""
+            self._absorb(label + _SUFFIXES[player], data)
+        self.played[game] = player
+
+    def add_keys(self, typed: str = "", events: bytes | bytearray = b"", computer: bool = False) -> None:
+        self._expect(0)
+        characters = typed.encode("utf-8", "surrogatepass")
+        self._play("keys", {"F1-testo": characters, "F1-tasti": _limited(events, KEY_SIZE)}, bool(events), computer)
         self._absorb("G1-kernel", sources.read_kernel().record())
 
-    def add_grid(self, cells: list[tuple[int, int]], clicks: bytes | bytearray, motions: bytes | bytearray) -> None:
-        self._expect("F1", "F1", "G1")
-        layout = grid_layout(cells)
-        if len(clicks) < MIN_CLICKS * CLICK_SIZE:
-            raise ValueError("too few clicks")
-        room = max(GRID_LIMIT - len(layout) - len(clicks), 0) // MOTION_SIZE * MOTION_SIZE
-        self._absorb("F2-griglia", layout)
-        self._absorb("F2-clic", clicks)
-        self._absorb("F2-moto", motions[:room])
+    def add_grid(self, cells: list[tuple[int, int]], clicks: bytes | bytearray = b"",
+                 motions: bytes | bytearray = b"", computer: bool = False) -> None:
+        """Movements count from the first click: before it, the pointer is only passing by (R-F2-2)."""
+        self._expect(3)
+        moves = {"F2-griglia": grid_layout(cells), "F2-clic": clicks, "F2-moto": _limited(motions, MOTION_SIZE)}
+        self._play("grid", moves, bool(clicks), computer)
         self._read_hardware("G2")
+        self._before_dice[:] = self._accumulator.state
 
-    def add_dice(self, label: str, rolls: list[tuple[int, int]]) -> None:
-        self._expect("F1", "F1", "G1", "F2", "F2", "F2", "G2")
-        if len(rolls) != rolls_needed(self.word_count, label):
-            raise ValueError("wrong number of rolls")
-        self._absorb(label, b"".join(dice_roll(*roll) for roll in rolls))
-        self._physical_rolls = 0 if label == VIRTUAL_DIE else len(rolls)
+    def add_dice(self, real: list[tuple[int, int]] = (), virtual: list[tuple[int, int]] = (), computer: bool = False) -> None:
+        self._expect(7)
+        if len(real) > REAL_ROLLS or len(virtual) > VIRTUAL_ROLLS:
+            raise ValueError("too many rolls")
+        for game, label, rolls, by_computer in (("dice", password.REAL_DICE, real, False),
+                                                ("virtual-dice", "F3-dadi-virtuali", virtual, computer)):
+            self._play(game, {label: b"".join(dice_roll(*roll) for roll in rolls)}, bool(rolls), by_computer)
+        self._real_rolls = len(real)
         self._read_hardware("G3")
 
-    def _finished(self) -> bytearray:
-        self._expect("F1", "F1", "G1", "F2", "F2", "F2", "G2", "F3", "G3")
+    @property
+    def settled(self) -> bool:
+        """True once some words have left this object: nothing can change them any more (R-F3-3)."""
+        return not self._before_dice
+
+    def back_to_dice(self) -> None:
+        """Forget the last game, and only that: it can be played again with more rolls."""
+        self._expect(10)
+        if self.settled:
+            raise RuntimeError("the words have already been shown")
+        self._accumulator.state[:] = self._before_dice
+        self._records = 7
+        del self.used[1:]
+
+    def _settle(self) -> bytearray:
+        self._expect(10)
+        wipe(self._before_dice)
+        self._before_dice = bytearray()
         return self._accumulator.state
 
-    def assurance(self) -> assurance.Assurance:
-        self._finished()
-        return assurance.assess(self.word_count, self.used, self._physical_rolls)
+    def trust(self, word_count: int) -> assurance.Trust:
+        self._expect(10)
+        return assurance.assess(word_count, self.used, self._real_rolls)
 
-    def words(self) -> list[str]:
-        return words_from_state(self._finished(), self.word_count)
+    def words(self, word_count: int) -> list[str]:
+        return words_from_state(self._settle(), word_count)
 
     def password_words(self) -> list[str]:
         """Inner password from the same accumulator, with another label (R-PWD-2, D30)."""
-        return password.words_from_state(self._finished())
+        return password.words_from_state(self._settle())
 
     def wipe(self) -> None:
         self._accumulator.wipe()
+        wipe(self._before_dice)

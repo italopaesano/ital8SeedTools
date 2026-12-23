@@ -5,8 +5,8 @@ from functools import cache
 
 from mnemonic import Mnemonic
 
-SEED_INFO = b"ital8-seed-tools/v1/bip39"
 WORD_COUNTS = {12: 16, 24: 32}  # words -> bytes of entropy
+SEED_INFO = {12: b"ital8-seed-tools/v2/bip39/12", 24: b"ital8-seed-tools/v2/bip39/24"}
 
 
 @cache
@@ -35,9 +35,13 @@ def words_from_entropy(entropy: bytes) -> list[str]:
     return _codec().to_mnemonic(bytes(entropy)).split(" ")
 
 
+def entropy_from_state(state: bytes | bytearray, word_count: int) -> bytes:
+    """One label for each length: the 12 words reveal nothing about the 24 (R-EST-0)."""
+    return hkdf_expand(state, SEED_INFO[word_count], WORD_COUNTS[word_count])
+
+
 def words_from_state(state: bytes | bytearray, word_count: int) -> list[str]:
-    """Always expand to 32 bytes; 12 words use the first 16 (R-EST-0)."""
-    return words_from_entropy(hkdf_expand(state, SEED_INFO, 32)[: WORD_COUNTS[word_count]])
+    return words_from_entropy(entropy_from_state(state, word_count))
 
 
 def is_valid(words: list[str]) -> bool:

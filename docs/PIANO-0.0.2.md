@@ -71,20 +71,20 @@
 
 ### Passo 0 — Avvio (piccolo)
 
-- [ ] **0.1** Leggere tutto questo file, `dev/piano.py stato`, `git log --oneline -3`
-- [ ] **0.2** Tenere sveglio il PC: `setsid nohup systemd-inhibit --what=idle:sleep --why="Ital8SeedTools 0.0.2" sleep 14h >/dev/null 2>&1 &`. Con una partenza a ora stabilita va fatto **subito**, appena il maintainer dice sì, altrimenti il PC può addormentarsi prima
-- [ ] **0.3** Prove di partenza verdi: `nix develop --command pytest -n 6 -W ignore`
+- [x] **0.1** Leggere tutto questo file, `dev/piano.py stato`, `git log --oneline -3`
+- [x] **0.2** Tenere sveglio il PC: `setsid nohup systemd-inhibit --what=idle:sleep --why="Ital8SeedTools 0.0.2" sleep 14h >/dev/null 2>&1 &`. Con una partenza a ora stabilita va fatto **subito**, appena il maintainer dice sì, altrimenti il PC può addormentarsi prima
+- [x] **0.3** Prove di partenza verdi: `nix develop --command pytest -n 6 -W ignore`
 
 **Se non va:** se le prove di partenza sono rosse, prima si capisce perché; nessun altro passo comincia.
 
 ### Passo 1 — Calcolo: dieci record, 12 o 24 alla fine (medio)
 
-- [ ] **1.1** `accumulator.py`: `for_seed()` senza argomenti, etichetta e messaggio dell'appendice A
-- [ ] **1.2** `extract.py`: `words_from_state(state, count)` con `info` e lunghezza diverse per 12 e 24
-- [ ] **1.3** `generation.py`: chi ha giocato (`user`, `computer`, `skipped`), suffissi delle etichette, nessun minimo, limiti nuovi, ritorno ai dadi dallo stato salvato dopo G2
-- [ ] **1.4** `password.py` e `assurance.py`: etichetta `F3-dadi`, lanci liberi, fiducia al posto dei livelli
-- [ ] **1.5** Prove riscritte (`test_generation.py`, `test_session.py`, `replay_records.py`): ordine imposto, ogni record conta, 12 e 24 indipendenti, tutto saltato, computer, ritorno ai dadi
-- [ ] **1.6** `dev/mutate.py` su questi moduli: ogni difetto introdotto apposta dev'essere colto
+- [x] **1.1** `accumulator.py`: `for_seed()` senza argomenti, etichetta e messaggio dell'appendice A
+- [x] **1.2** `extract.py`: `words_from_state(state, count)` con `info` e lunghezza diverse per 12 e 24
+- [x] **1.3** `generation.py`: chi ha giocato (`user`, `computer`, `skipped`), suffissi delle etichette, nessun minimo, limiti nuovi, ritorno ai dadi dallo stato salvato dopo G2
+- [x] **1.4** `password.py` e `assurance.py`: etichetta `F3-dadi`, lanci liberi, fiducia al posto dei livelli
+- [x] **1.5** Prove riscritte (`test_generation.py`, `test_session.py`, `replay_records.py`): ordine imposto, ogni record conta, 12 e 24 indipendenti, tutto saltato, computer, ritorno ai dadi
+- [x] **1.6** `dev/mutate.py` su questi moduli: ogni difetto introdotto apposta dev'essere colto
 
 **Fatto quando** gli stessi record danno le stesse parole, e le 12 non sono contenute nelle 24.
 **Se non va:** il ritorno ai dadi si può togliere (si nasconde il pulsante); il resto è obbligatorio.
