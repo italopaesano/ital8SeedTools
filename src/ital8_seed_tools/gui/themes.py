@@ -50,11 +50,12 @@ TABLE = Theme(
     piece("#f3ead7", "#c9bb9b"),
     (piece("#c8614f", "#94402f"), piece("#dba745", "#a27424"), piece("#5f9e7c", "#3d7254"),
      piece("#5a89b8", "#385f88"), piece("#8f78aa", "#665180")), (1,),
-    ("#e2ad48", "#a67a26"), ("#c8614f", "#94402f"), ("#8fa3c4", "#5f7397"), "#7cc29b", "Rubik Black", False, 0.10, 0.12, 0.8,
+    ("#e2ad48", "#a67a26"), ("#bb5543", "#8a3a2a"), ("#8fa3c4", "#5f7397"), "#7cc29b", "Rubik Black", False, 0.10, 0.12, 0.8,
 )
 TABLE_LIGHT = replace(
     TABLE, name="Tavolo chiaro", dark=False, table=("#eef1f6", "#d9e0ea"), board="#ffffff", edge="#c6cfde", hollow="#e8ecf3",
-    text="#1f2738", muted="#5d6880", ivory=piece("#fffaf0", "#d6c9ad"), machine=("#7189b0", "#4e648a"), good="#2f7d57",
+    text="#1f2738", muted="#56617a", ivory=piece("#fffaf0", "#d6c9ad"), accent=("#e2ad48", "#8f6819"),
+    machine=("#7189b0", "#4e648a"), good="#27704d",
 )
 CHESS = Theme(
     "Scacchi", True, ("#2b1d14", "#150e09"), "#3b291c", "#5e4430", "#23180f", "#f6ecd9", "#c6ae8d", "#2a1c12",
@@ -65,8 +66,8 @@ CHESS = Theme(
 )
 CHESS_LIGHT = replace(
     CHESS, name="Scacchi chiaro", dark=False, table=("#efe4d1", "#d8c4a1"), board="#fbf5e9", edge="#c9b088", hollow="#ebdfc8",
-    text="#33241a", muted="#79624a", ivory=piece("#fffaf0", "#cbb68b"), accent=("#b88f3c", "#836325"),
-    machine=("#8d7f6b", "#645845"), good="#4f7440",
+    text="#33241a", muted="#6d573f", ivory=piece("#fffaf0", "#cbb68b"), accent=("#b88f3c", "#7c5d20"),
+    machine=("#8d7f6b", "#645845"), good="#446736",
 )
 THEMES = dict(zip(settings.THEMES, (CHESS_LIGHT, TABLE_LIGHT, CHESS, TABLE)))
 
@@ -82,12 +83,6 @@ def css(theme: Theme) -> str:
 window {{ font-family: Rubik, sans-serif; font-size: 15px; background: linear-gradient({theme.table[0]}, {theme.table[1]}); color: {theme.text}; }}
 headerbar {{ background: transparent; box-shadow: none; border: none; min-height: 52px; padding: 0 12px; color: inherit; }}
 headerbar .name {{ font-weight: 700; }}
-.step {{ border-radius: 999px; padding: 4px 12px 4px 6px; font-weight: 500; opacity: 0.55; }}
-.step .number {{ border-radius: 999px; min-width: 24px; min-height: 24px; font-weight: 700; background: {veil(0.14)}; }}
-.step.now {{ opacity: 1; background: {veil(0.08)}; }}
-.step.now .number {{ background: {theme.accent[0]}; color: {theme.ink}; }}
-.step.done {{ opacity: 0.9; }}
-.step.done .number {{ background: {theme.good}; color: {theme.table[1] if theme.dark else '#ffffff'}; }}
 windowcontrols button {{ color: {theme.text}; }}
 windowcontrols button image {{ background: {veil(0.12)}; border-radius: 999px; }}
 windowcontrols button.close image {{ background: {theme.stop[0]}; color: #ffffff; }}
@@ -115,8 +110,8 @@ popover listview, popover row {{ background: transparent; color: inherit; }}
 .switch button:checked {{ background: {veil(0.17)}; }}
 
 .question {{ font-size: 17px; font-weight: 700; }}
-.environment {{ font-size: 12.5px; color: {theme.muted}; padding: 0 30px 9px 30px; }}
-.environment.failed {{ color: {theme.accent[0] if theme.dark else theme.stop[0]}; }}
+.environment {{ font-size: 12.5px; color: {theme.muted if theme.dark else theme.text}; padding: 0 30px 9px 30px; }}
+.environment.failed {{ color: {theme.accent[0] if theme.dark else theme.stop[1]}; }}
 
 .board {{ background: {theme.board}; border-radius: 22px; box-shadow: 0 5px 0 {theme.edge}; margin: 8px 28px 14px 28px; padding: 26px 32px 22px 32px; }}
 .title {{ font-family: "{theme.title_font}", sans-serif; font-size: {size}px; font-weight: {weight}; }}

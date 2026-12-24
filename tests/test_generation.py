@@ -136,6 +136,7 @@ def test_a_code_copied_from_paper():
     assert password.readings("7K3F9A2MWQ8XH4TZ10") == [code, "7K3F9A2MWQ8XH4TZ10"]
     for typed in (code[:-1], code + "0", code[:-1] + "u", code[:-1] + "!"):
         assert password.readings(typed) == [typed]
+    assert password.readings("Gatto Nero Vecchio") == ["Gatto Nero Vecchio"]  # the letters would do, the length does not
     assert password.grouped(code) == ["7k3f9a", "2mwq8x", "h4tz10"]
 
 

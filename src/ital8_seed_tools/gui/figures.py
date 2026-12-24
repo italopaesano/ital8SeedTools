@@ -150,7 +150,8 @@ def lighthouse(c, x: float, y: float, size: float, theme: Theme, light: float) -
         line(c, (x, y - size * 0.86), (x + side * size * 1.7, y - size * 1.25), (x + side * size * 1.7, y - size * 0.45))
         board.fill(c, theme.accent[0], 0.28 * light)
     half = lambda height: size * (0.24 - 0.10 * height / 0.72)
-    stripe = lambda low, high: [(x - half(low), y - size * low), (x - half(high), y - size * high), (x + half(high), y - size * high), (x + half(low), y - size * low)]
+    stripe = lambda low, high: [(x - half(low), y - size * low), (x - half(high), y - size * high),
+                                (x + half(high), y - size * high), (x + half(low), y - size * low)]
     polygon(c, theme.ivory[0], *stripe(0, 0.72))
     for low, high in ((0.16, 0.34), (0.50, 0.66)):
         polygon(c, dark, *stripe(low, high))
@@ -312,7 +313,9 @@ def cowboy(c, x: float, y: float, height: float, theme: Theme) -> None:
     polygon(c, theme.accent[0], (-7, -81.5), (0, -83.5), (7, -81.5), (0, -70.5))
     polygon(c, "#3a2a1c", (-6, -90), (6, -90), (5.2, -83.5), (-5.2, -83.5))
     crown, brim = mix(WOOD[1], WOOD[0], 0.45), mix(WOOD[1], WOOD[0], 0.12)
-    polygon(c, crown, (-10.6, -88), (-11, -97, -9, -103, -5.4, -102.6), (-3, -102.4, -1.5, -100, 0, -100), (1.5, -100, 3, -102.4, 5.4, -102.6), (9, -103, 11, -97, 10.6, -88))
+    polygon(c, crown, (-10.6, -88), (-11, -97, -9, -103, -5.4, -102.6), (-3, -102.4, -1.5, -100, 0, -100),
+            (1.5, -100, 3, -102.4, 5.4, -102.6), (9, -103, 11, -97, 10.6, -88))
     polygon(c, LEATHER, (-10.8, -91.6), (10.8, -91.6), (10.7, -88), (-10.7, -88))
-    polygon(c, brim, (-23, -93), (-15, -90, -8, -89.4, 0, -89.4), (8, -89.4, 15, -90, 23, -93), (17, -85.6, 8, -84.6, 0, -84.6), (-8, -84.6, -17, -85.6, -23, -93))
+    polygon(c, brim, (-23, -93), (-15, -90, -8, -89.4, 0, -89.4), (8, -89.4, 15, -90, 23, -93),
+            (17, -85.6, 8, -84.6, 0, -84.6), (-8, -84.6, -17, -85.6, -23, -93))
     c.restore()

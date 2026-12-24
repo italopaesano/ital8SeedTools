@@ -475,11 +475,13 @@ def played_by_the_computer(r: Robot) -> None:
     r.wait_text("Vai alla tastiera")
     r.click("Vai alla tastiera")
     r.wait("Batti i tasti a caso")
+    games.COMPUTER_SECONDS = 6
     r.click("Fallo tu")
     r.click("Perché?")  # the computer stops playing too
-    time.sleep(2.5)
+    time.sleep(7)
     r.click("Torna al gioco")
     r.wait("Batti i tasti a caso")
+    games.COMPUTER_SECONDS = 1.5
     r.click("Fallo tu")
     r.shot("da-solo-tasti")
     r.wait("La mappa delle chiavi")
@@ -873,17 +875,18 @@ def leaving(r: Robot) -> None:
     r.click("Resta qui")
     r.click("Avanti")
     r.wait("La mappa delle chiavi")
-    sea.SeaMap.SECONDS = 1.15
+    sea.SeaMap.SECONDS = games.COMPUTER_SECONDS = 6  # time for the robot, even on a busy machine
     r.click("Vai ai dadi")
     r.click("Interrompi")  # the boat stops too
-    time.sleep(2)
+    time.sleep(7)
     assert r.title() == "La mappa delle chiavi"
     r.click("Resta qui")
+    sea.SeaMap.SECONDS = 0.25
     r.click("Vai ai dadi")
     r.wait("Lancia i dadi")
     r.click("Fallo tu")
     r.click("Interrompi")  # and the computer stops playing
-    time.sleep(2.5)
+    time.sleep(7)
     assert r.title() == "Lancia i dadi"
     session = on_screen(lambda: next(value for value in _locals(r) if isinstance(value, Generation)))
     r.click("Esci e cancella")
@@ -968,6 +971,27 @@ def environment_changes(r: Robot) -> None:
     window.envcheck.run = lambda: good
     r.wait_text("Ambiente: tutti i controlli superati.")
     r.shot("cavo-tolto")
+
+
+def _contrast(first: str, second: str) -> float:
+    """As defined by WCAG 2: at least 4.5 for a small text."""
+    def luminance(colour: str) -> float:
+        red, green, blue = (value / 12.92 if value <= 0.03928 else ((value + 0.055) / 1.055) ** 2.4 for value in themes.rgb(colour))
+        return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def readable_colours(r: Robot) -> None:
+    """Small texts can be read in every theme, against everything they are written on (R-GUI-7)."""
+    for name, theme in themes.THEMES.items():
+        emphasis = theme.accent[0 if theme.dark else 1]
+        pairs = [(theme.muted if theme.dark else theme.text, theme.table[1]), (theme.accent[0] if theme.dark else theme.stop[1], theme.table[1]),
+                 (theme.ink, theme.accent[0]), ("#ffffff", theme.stop[0]), (emphasis, theme.board),
+                 *((colour, background) for colour in (theme.text, theme.muted, theme.good) for background in (theme.board, theme.hollow))]
+        weak = [(colour, background, round(_contrast(colour, background), 1)) for colour, background in pairs if _contrast(colour, background) < 4.5]
+        assert not weak, f"{name}: {weak}"
 
 
 def every_page_in_every_theme(r: Robot) -> None:
@@ -1158,7 +1182,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, environment_changes, every_page_in_every_theme, theme_menu, *COMMANDS]
+             words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

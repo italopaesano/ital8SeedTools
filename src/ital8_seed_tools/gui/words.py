@@ -178,7 +178,8 @@ class SecretPage(WordsPage):
     def __init__(self, kind: str, secret: str, seen: bool = False, outcome: Note | None = None) -> None:
         self._kind = kind
         note = Note(text(f"gui.secret.{kind}"), text(f"gui.secret.{kind}-detail"))
-        super().__init__(text("gui.secret.title"), grouped(secret) if kind == CODE else secret.split(), note, text("gui.secret.close"), seen=seen, outcome=outcome)
+        shown = grouped(secret) if kind == CODE else secret.split()
+        super().__init__(text("gui.secret.title"), shown, note, text("gui.secret.close"), seen=seen, outcome=outcome)
         self.offer_check(bar_button(text("gui.words.check"), lambda: self.finish("check")))
 
     def draw_words(self, c, theme: Theme) -> None:

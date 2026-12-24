@@ -60,6 +60,7 @@ pkgs.testers.runNixOSTest {
     import subprocess
     import threading
     import time
+    import unicodedata
     from pathlib import Path
 
     os.environ["PATH"] += ":${tools}"
@@ -89,27 +90,39 @@ pkgs.testers.runNixOSTest {
     # --- eyes ------------------------------------------------------------------
 
     def tokens():
-        """Words on the screen with their centre, read as they are and in negative."""
+        """Words on the screen with their centre, read as they are, in negative, and once more the strip at the bottom."""
         found = []
+        # A pointer resting on a button spoils the reading of everything around it: away with it.
+        event("abs", axis="x", value=32700)
+        event("abs", axis="y", value=32700)
+        time.sleep(0.2)
         with machine._managed_screenshot() as shot:
-            for number, extra in enumerate(([], ["-negate"])):
-                run("magick", shot, "-colorspace", "gray", "-resize", "300%", *extra, here / "big.png")
+            for top, extra in ((0, []), (0, ["-negate"]), (690, [])):
+                run("magick", shot, "-crop", f"{WIDTH}x{HEIGHT - top}+0+{top}", "+repage", "-colorspace", "gray", "-resize", "300%", *extra, here / "big.png")
                 table = run("tesseract", here / "big.png", "-", "-l", "ita+eng", "--psm", "11", "tsv").decode()
                 for row in csv.DictReader(io.StringIO(table), delimiter="\t", quoting=csv.QUOTE_NONE):
                     if (row["text"] or "").strip() and float(row["conf"]) > 20:
-                        centre = [(int(row[a]) + int(row[b]) / 2) / 3 for a, b in (("left", "width"), ("top", "height"))]
-                        found.append((row["text"].strip(), *centre))
+                        x, y = ((int(row[a]) + int(row[b]) / 2) / 3 for a, b in (("left", "width"), ("top", "height")))
+                        found.append((row["text"].strip(), x, top + y))
         return found
 
     def squeeze(text):
-        return re.sub(r"[^a-z0-9]", "", text.lower())
+        """Letters and digits only, without the accents, and the same sign for those that are often confused."""
+        plain = re.sub(r"[^a-z0-9|]", "", unicodedata.normalize("NFKD", text.lower()))
+        return plain.translate(str.maketrans("1l|0", "iiio"))
+
+    def shows(seen, text):
+        """One character may be misread: the exact texts are checked by the interface tests."""
+        wanted, found = squeeze(text), squeeze("".join(seen))
+        close = lambda start: difflib.SequenceMatcher(None, wanted, found[start:start + len(wanted)]).ratio() > 0.92
+        return wanted in found or any(close(start) for start in range(len(found) - len(wanted) + 1))
 
     def see(text, timeout=120):
         """Wait until the screen shows a text; spaces and punctuation do not count."""
         end = time.monotonic() + timeout
         while True:
             seen = [t[0] for t in tokens()]
-            if squeeze(text) in squeeze("".join(seen)):
+            if shows(seen, text):
                 return seen
             if time.monotonic() > end:
                 machine.screenshot("not-found")

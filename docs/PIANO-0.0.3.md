@@ -110,7 +110,7 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 ### Passo 8 — Macchine virtuali e immagine
 
-- [ ] **8.1** Prova dell'immagine live riscritta per i due viaggi
+- [x] **8.1** Prova dell'immagine live riscritta per i due viaggi
 - [ ] **8.2** `nix flake check` per intero
 - [ ] **8.3** Immagine live costruita, SHA-256 annotato
 

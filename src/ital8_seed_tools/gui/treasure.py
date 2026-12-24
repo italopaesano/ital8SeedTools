@@ -117,6 +117,7 @@ def page_to_print(value: recipe.Recipe) -> bytes:
         for line in details:
             y = board.paragraph(c, line, left + 12, y, wide - 12, 8, INK)
         y += 3
-    board.paragraph(c, text("gui.treasure.made", created=value.created, version=value.author["version"], commit=value.author["commit"]), left, PAGE[1] - 40, wide, 7.5, INK)
+    made = text("gui.treasure.made", created=value.created, version=value.author["version"], commit=value.author["commit"])
+    board.paragraph(c, made, left, PAGE[1] - 40, wide, 7.5, INK)
     surface.finish()
     return output.getvalue()

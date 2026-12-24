@@ -1,7 +1,7 @@
 import pytest
 from replay_records import replay
 
-from ital8_seed_tools import accumulator, assurance, sources
+from ital8_seed_tools import accumulator, assurance, password, sources
 from ital8_seed_tools.generation import Generation
 
 KEYS = accumulator.key_event(1, 30, 1, 2) * 5
@@ -177,6 +177,16 @@ def test_settling_wipes_the_copy_of_the_state():
     copy = session._before_dice
     session.words(12)
     assert copy == bytearray(32)
+
+
+@pytest.mark.parametrize("kind", [password.WORDS, password.CODE])
+@pytest.mark.parametrize("rolls", [[], [(3, 7), (6, 9)]])
+def test_password_for_something_that_already_exists(records, kind, rolls):
+    """Kernel, hardware and, if there are any, real dice (R-PWD-3)."""
+    made = password.generate(kind, rolls)
+    assert labels(records) == ["G1-kernel", "G2-tpm"] + ["F3-dadi"] * bool(rolls)
+    assert replay({"kind": "password", "records": list(records)})[f"password_{kind}"] == made.value
+    assert (made.source, made.trust.missing_rolls) == ("tpm", 35 - len(rolls)) and password.generate(kind, rolls).value != made.value
 
 
 def test_source_is_chosen_once(monkeypatch):

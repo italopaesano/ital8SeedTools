@@ -51,7 +51,8 @@ class Trip(Match, Journey):
     def _replaced(self, stop: int, name: str, said: str) -> Lane:
         """The computer in the place of the user: the same generator again, so the lock closes badly."""
         since = time.monotonic() - self._closed_at[stop]
-        return Lane(text(f"gui.lanes.{name}"), said, (SQUARES + 0.01) * min(1, since / POUR), PALE, True, badly=True, order=self._orders[stop])
+        full = (SQUARES + 0.01) * min(1, since / POUR)
+        return Lane(text(f"gui.lanes.{name}"), said, full, PALE, True, badly=True, order=self._orders[stop])
 
     def lanes(self) -> list[Lane]:
         rows = [self._drawn(MACHINE, "machine", text("gui.lanes.first"))]

@@ -28,7 +28,8 @@ def _box(room: int, state: str, kind: str = "") -> Box:
     """`kind` is the password of the crypt, when it is known."""
     name = STAGES[room]
     what = text(f"gui.boxes.kind.{kind}") if room == CRYPT and kind else text(f"gui.boxes.{name}")
-    return text(f"gui.ground.{name}"), text("gui.ground.open") if state == OPEN else f"{what}: {text(f'gui.boxes.{name}-role')}", state
+    said = text("gui.ground.open") if state == OPEN else f"{what}: {text(f'gui.boxes.{name}-role')}"
+    return text(f"gui.ground.{name}"), said, state
 
 
 def draw_boxes(c, theme: Theme, boxes: list[Box], said: str) -> None:
