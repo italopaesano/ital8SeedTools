@@ -19,6 +19,7 @@
         default = package;
         # Bootable image, with its SHA-256 to note down (R-AMB-9).
         live = live.image;
+        bozzetto = import ./nix/sketch.nix { inherit pkgs package; };
       };
 
       # The program as one of the tools of another system: see the example in nix/module.nix.
