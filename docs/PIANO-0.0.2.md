@@ -182,9 +182,9 @@
 
 - [x] **11.1** Versione 0.0.2 in `buildinfo.py`
 - [x] **11.2** Rilettura di sicurezza delle sole differenze da `main`: segreti nei messaggi, scritture su disco, uscite, appunti, tempi delle parole scoperte; più `dev/mutate.py` sui moduli nuovi
-- [ ] **11.3** `nix flake check` per intero, in sottofondo (circa 8 minuti)
-- [ ] **11.4** `nix build -o result .#live`, con il suo SHA-256
-- [ ] **11.5** Compilare « Cosa guardare al mattino » qui sotto, `dev/salva.sh`, messaggio finale breve al maintainer
+- [x] **11.3** `nix flake check` per intero, in sottofondo (circa 8 minuti)
+- [x] **11.4** `nix build -o result .#live`, con il suo SHA-256
+- [x] **11.5** Compilare « Cosa guardare al mattino » qui sotto, `dev/salva.sh`, messaggio finale breve al maintainer
 
 **Fatto quando** la verifica completa è verde e il ramo `interfaccia-0.0.2` è caricato. L'unione a `main` aspetta il maintainer.
 
@@ -192,7 +192,11 @@
 
 ## Cosa guardare al mattino
 
-**Provarla:** `nix run .` da questo ramo. **Da decidere**, in ordine di importanza:
+**Provarla:** `nix run .` da questo ramo.
+
+**Verificata** per intero sul commit `1e12eeb` con `nix flake check`: nucleo e comandi, i due programmi l'uno contro l'altro, 18 percorsi dell'interfaccia, hardware simulato, immagine live dall'accensione allo spegnimento. Un backup completo creato con la 0.0.1 si apre con la 0.0.2, con e senza ricetta. Immagine live dallo stesso commit, SHA-256 `fd7a8b4bb517da4241d62b667b8f8f0ecc14363294d9b472e2c8a88c545ca9ae`.
+
+**Da decidere**, in ordine di importanza:
 
 1. **Il manifesto chiede i dadi (C3), il programma non più.** C3 dice « almeno due fonti forti e indipendenti, di cui una fisica ed esterna al computer ». Con i giochi facoltativi il programma non la impone: dice di chi ti fidi. Il testo di C3 non è stato toccato: va bene come raccomandazione, o si riscrive?
 2. **Lettori di schermo spenti (D61).** Misurato: su un desktop comune un altro programma poteva leggere le parole mentre si digitano. Il prezzo è l'accessibilità. Si torna indietro togliendo `GTK_A11Y` da `gui/__init__.py`.
