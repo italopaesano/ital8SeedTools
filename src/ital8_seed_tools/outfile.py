@@ -40,6 +40,19 @@ def create(path: str, data: bytes) -> None:
         os.close(descriptor)
 
 
+def create_together(files: dict[str, bytes]) -> None:
+    """All of them or none: what was already written goes away if another one fails (R-RIC-6)."""
+    written = []
+    try:
+        for path, data in files.items():
+            create(path, data)
+            written.append(path)
+    except BaseException:
+        for path in written:
+            os.unlink(path)
+        raise
+
+
 def update(path: str, data: bytes) -> None:
     """Rewrite in place an existing recipe, the only file the program changes."""
     try:

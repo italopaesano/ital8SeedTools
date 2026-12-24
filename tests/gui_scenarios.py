@@ -3,6 +3,7 @@
     python gui_scenarios.py NAME [FOLDER FOR SCREENSHOTS]
 """
 
+import gc
 import json
 import os
 import re
@@ -196,10 +197,40 @@ def save_files(r: Robot, name: str) -> None:
     r.click("Salva la mappa")
     r.wait("Dove salvo la mappa?")
     r.click("chiavetta2")
+    on_screen(lambda: r._page()._name.set_text("ricetta.pdf"))
+    r.click("Salva")
+    confirm_if_asked(r, "Dove salvo la mappa?")
+    r.wait_text("un nome che non finisca in .pdf")
+    on_screen(lambda: r._page()._name.set_text("ricetta.md"))
     r.click("Salva")
     confirm_if_asked(r, "Il tesoro è nascosto")
     r.shot("nascosto")
     assert (HOME / "chiavetta2/ricetta.pdf").read_bytes().startswith(b"%PDF")
+    nothing_is_known(r)
+
+
+def nothing_is_known(r: Robot) -> None:
+    """After writing the files no secret is left in the program, not even in the pages already seen (R-PROVA-1, R-AMB-5)."""
+    def holds(item) -> bool:
+        if isinstance(item, (chain.Builder, chain.Inner, chain.Hiding, chain.Container, Entry)):
+            return True
+        if isinstance(item, Generation):
+            return any(item._accumulator.state) or any(item._before_dice)
+        if isinstance(item, games.Match):
+            return bool(item.real or item.virtual)
+        if isinstance(item, (words.WordsPage, words.CheckPage, words.EnterWordsPage)):
+            return bool(item._words)
+        private = isinstance(item, (Gtk.Entry, Gtk.PasswordEntry)) and item.get_delegate().get_input_hints() & Gtk.InputHints.PRIVATE
+        return bool(private and item.get_text())
+
+    def left():
+        gc.collect()
+        return sorted({type(item).__name__ for item in gc.get_objects() if holds(item)})
+
+    end = time.monotonic() + 5
+    while (found := on_screen(left)) and time.monotonic() < end:
+        time.sleep(0.2)
+    assert not found, found
 
 
 def open_door(r: Robot, button: str, title: str, value: str, wrong: str = "") -> None:
@@ -257,7 +288,7 @@ def by_hand(r: Robot) -> None:
     r.shot("due-mappe")
     r.click("Si parte")
     r.wait("La mappa delle chiavi")
-    r.wait_text("Ora tocca al suo chip")
+    time.sleep(2)
     r.shot("computer")
     r.wait_text("Vai alla tastiera")
     time.sleep(1.5)
@@ -421,7 +452,7 @@ def passing_by(r: Robot) -> None:
 def played_by_the_computer(r: Robot) -> None:
     """« Fallo tu » closes badly; « Perché? » stops whatever moves; a password of the user closes the crypt."""
     pretend_a_chip()
-    sea.SeaMap.SECONDS = 1.15
+    sea.SeaMap.REST = 8
     begin(r, "Genera una nuova seed")
     r.wait_text("mai più debole")
     r.click("Salta")
@@ -429,7 +460,8 @@ def played_by_the_computer(r: Robot) -> None:
     r.wait_text("Ora tocca al suo chip")
     r.click("Perché?")  # the boat stops, and starts again later from where it was
     r.wait_text("mai più debole")
-    time.sleep(3.5)
+    sea.SeaMap.REST = 0
+    time.sleep(8.5)
     assert sea.CHIP not in journey(r).played
     r.click("Avanti")
     r.click("Avanti")
@@ -499,6 +531,40 @@ def warnings_on_passwords(r: Robot) -> None:
     r.type("perchi")
     r.press("Return")
     assert "Le due digitazioni non coincidono." in r.texts()
+
+
+def printed_page(r: Robot) -> None:
+    """What the page to print says, and that it stays inside its margins, for every map the program can draw (R-RIC-6)."""
+    written = []
+
+    def write(c, value, x, y, *arguments, original=treasure.board.write, **options):
+        width = original(c, value, x, y, *arguments, **options)
+        align = options.get("align", arguments[4] if len(arguments) > 4 else 0.5)
+        written.append((value, x - width * align, x + width * (1 - align), y))
+        return width
+
+    def lines(value):
+        written.clear()
+        treasure.board.write = write
+        try:
+            return treasure.page_to_print(value)
+        finally:
+            treasure.board.write = write.__kwdefaults__["original"]
+
+    doors = {"7z-outer": recipe.layer("7z-outer", b"a", "backup.7z"), "png": recipe.stego_layer(b"b", "immagine.png")}
+    for chosen in ((), ("png",), ("7z-outer",), ("7z-outer", "png")):
+        for kind, said in (("words", "8 parole"), ("code", "18 caratteri"), ("own", "scelta da te")):
+            crypt = recipe.layer("envelope", b"c", "busta.i8st", kdf="argon2id", params=kdf.DEFAULTS["argon2id"], password=kind)
+            layers = [*(doors[name] for name in chosen), crypt, recipe.layer("7z-inner", b"d"), recipe.layer("seed-json" if kind != "own" else "file")]
+            value = recipe.Recipe(layers, fingerprint="73c5da0a" if kind == "words" else None, location="nella scatola dei bottoni" if kind == "code" else None)
+            data = on_screen(lambda: lines(value))
+            text = " ".join(line for line, *_ in written)
+            assert data.startswith(b"%PDF") and data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") <= 1
+            assert said in text and "2 GiB" in text and all(item["sha256"] in text for item in layers[:-1])
+            assert ("73c5da0a" in text) == (kind == "words") and ("bottoni" in text) == (kind == "code")
+            assert ("Apri la botola" in text, "Guarda dietro la parete" in text) == ("7z-outer" in chosen, "png" in chosen)
+            outside = [line for line, left, right, y in written if not (40 <= left <= right <= 555 or line.isdigit()) or y > 825]
+            assert not outside, outside
 
 
 def second_thoughts(r: Robot) -> None:
@@ -1090,7 +1156,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, every_page_in_every_theme, theme_menu, *COMMANDS]
 

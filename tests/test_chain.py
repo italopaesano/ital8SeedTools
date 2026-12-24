@@ -166,3 +166,14 @@ def test_failed_writes_leave_nothing(tmp_path, monkeypatch):
 def test_same_device(tmp_path):
     assert outfile.same_device(str(tmp_path / "a"), str(tmp_path / "b"))
     assert not outfile.same_device(str(tmp_path / "a"), "/dev/shm/b")
+
+
+def test_two_files_together_or_none(tmp_path):
+    first, second = str(tmp_path / "ricetta.md"), str(tmp_path / "ricetta.pdf")
+    outfile.create(second, b"already here")
+    with pytest.raises(UsageError):
+        outfile.create_together({first: b"one", second: b"two"})
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["ricetta.pdf"]
+    assert (tmp_path / "ricetta.pdf").read_bytes() == b"already here"
+    outfile.create_together({first: b"one", str(tmp_path / "x.pdf"): b"two"})
+    assert (tmp_path / "ricetta.md").read_bytes() == b"one" and (tmp_path / "x.pdf").read_bytes() == b"two"

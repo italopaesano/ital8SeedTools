@@ -60,10 +60,12 @@ def read_recipe(path: str) -> recipe.Recipe:
 def generate(progress: Progress) -> Path:
     """By sea to make the key; then, at the crossroads, either it ends there or the key is hidden."""
     session = yield from sail(progress)
+    trip = progress.journey
     try:
         hidden, rows = yield from crossroads(progress, session)
     finally:
         session.wipe()
+        trip.forget()
     if hidden:
         return (yield from after_hiding(progress, hidden, NEW))
     return (yield finish(rows, [text("gui.finish.on-paper")]))
@@ -234,10 +236,11 @@ def new_secret(kind: str, session: Generation | None, with_dice: bool) -> Step:
     if session:
         secret = session.inner_password(kind)
     else:
-        rolls = []
+        match = Match()
         if with_dice:
-            rolls, *_ = yield DicePage(Match(), enough=assurance.ENOUGH_ROLLS[password.WORD_COUNT])
-        secret = (yield Background(lambda: password.generate(kind, rolls), text("gui.reading"))).value
+            yield DicePage(match, enough=assurance.ENOUGH_ROLLS[password.WORD_COUNT])
+        secret = (yield Background(lambda: password.generate(kind, match.real), text("gui.reading"))).value
+        match.forget()
     seen, outcome = False, None
     while (yield SecretPage(kind, secret, seen, outcome)) == "check":
         seen, typed = True, (yield RetypePage())
@@ -293,11 +296,10 @@ def draw_map(builder: Builder, backup: str) -> Step:
     yield TreasurePage(value)
 
     def write(path: str) -> None:
-        page = os.path.splitext(path)[0] + ".pdf"
-        if os.path.lexists(page):  # either both or none
-            raise UsageError("file-exists", path=page)
-        outfile.create(path, value.to_markdown())
-        outfile.create(page, page_to_print(value))
+        name, extension = os.path.splitext(path)
+        if extension.lower() == ".pdf":
+            raise UsageError("recipe-name")
+        outfile.create_together({path: value.to_markdown(), name + ".pdf": page_to_print(value)})
 
     return (yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md", write, backup))
 

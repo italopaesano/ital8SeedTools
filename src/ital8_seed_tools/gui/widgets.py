@@ -114,6 +114,8 @@ def _isolate(entry: Gtk.Editable) -> None:
     # Selecting text would publish it as the primary selection.
     inner.connect("notify::selection-bound", lambda w, _: w.get_primary_clipboard().set_content(None))
     inner.set_input_hints(Gtk.InputHints.PRIVATE | Gtk.InputHints.NO_SPELLCHECK | Gtk.InputHints.NO_EMOJI)
+    # A page that has been left is not freed at once: what was typed there goes away with it (R-AMB-5).
+    entry.connect("unmap", lambda widget: widget.set_text(""))
 
 
 def text_entry(placeholder: str = "", private: bool = True) -> Gtk.Entry:

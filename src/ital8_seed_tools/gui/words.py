@@ -80,6 +80,7 @@ class WordsPage(BoardPage):
         super().__init__(title)
         self.seen = seen  # at least once: only then one can go on
         self._words, self._note, self._outcome, self._with_qr = words, note, outcome, with_qr
+        self._count = len(words)
         self._shown = self._as_qr = False
         self._timer = self._left = 0
         self._check: Gtk.Widget | None = None
@@ -109,6 +110,7 @@ class WordsPage(BoardPage):
 
     def closed(self) -> None:
         self.cover()
+        self._words = []  # the page may stay in memory for a while: the words do not (R-AMB-5)
 
     def _arrange(self) -> None:
         self.default.set_sensitive(self.seen)
@@ -145,7 +147,7 @@ class WordsPage(BoardPage):
         board.write(c, text("gui.words.time-left", seconds=self._left) if self._shown else text("gui.words.covered"), 48, 509, 13.5, theme.muted, align=0)
 
     def draw_words(self, c, theme: Theme) -> None:
-        draw_words(c, theme, len(self._words), self._words if self._shown else None)
+        draw_words(c, theme, self._count, self._words if self._shown else None)
 
 
 class SeedPage(WordsPage):
@@ -183,11 +185,11 @@ class SecretPage(WordsPage):
         if self._kind != CODE:
             super().draw_words(c, theme)
             return
-        for number, group in enumerate(self._words):
+        for number in range(self._count):
             x = 60 + number * 284
             board.panel(c, x, 226, 272, 92, theme.hollow, 16)
             if self._shown:
-                board.write(c, group, x + 136, 272, 42, theme.text, bold=True)
+                board.write(c, self._words[number], x + 136, 272, 42, theme.text, bold=True)
             else:
                 board.panel(c, x + 46, 267, 180, 10, theme.edge, 5)
         board.write(c, text("gui.secret.letters"), 480, 372, 15, theme.muted)
@@ -243,6 +245,9 @@ class CheckPage(FormPage):
             self._entries[typed.index("")].grab_focus()
         else:
             self.finish([position for position, word in zip(self._positions, typed) if word != self._words[position]])
+
+    def closed(self) -> None:
+        self._words = []
 
     def shown(self) -> None:
         self._entries[0].grab_focus()
@@ -315,6 +320,11 @@ class EnterWordsPage(FormPage):
         state = "valid" if valid else "invalid" if count in extract.WORD_COUNTS else "partial"
         self._status.set_label(text(f"gui.enter.{state}", count=count))
         self._entry.grab_focus()
+
+    def closed(self) -> None:
+        self._words = []
+        clear(self._holder)
+        clear(self._suggestions)
 
     def shown(self) -> None:
         self._entry.grab_focus()

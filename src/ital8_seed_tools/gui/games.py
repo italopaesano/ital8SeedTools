@@ -29,6 +29,11 @@ class Match:
     def draw(self, c, theme: Theme) -> None:
         """What has been gathered so far, below the game: a journey knows how to show it."""
 
+    def forget(self) -> None:
+        """The rolls went into the key: nobody has to find them here afterwards."""
+        self.real.clear()
+        self.virtual.clear()
+
 
 def settle(t: float) -> float:
     """From 0 to 1 with a small bounce, like a piece dropped on the table."""

@@ -16,7 +16,8 @@ from ital8_seed_tools import chain, seedfile, stego, wrap
 from ital8_seed_tools.archive import Entry
 
 NODE, WORK = Path(sys.argv[1]), Path(sys.argv[2])
-PASSWORDS = {"container": "perché no", "stego": "città nascosta", "inner": "zoo zone zero youth young you yellow year"}
+PASSWORDS = {"container": "perché no", "stego": "città nascosta"}
+WORDS, CODE, OWN = "zoo zone zero youth young you yellow year", "7k3f9a2mwq8xh4tz10", "perché l'ho scelta io"
 
 
 def node(program: str, *arguments: object) -> subprocess.CompletedProcess:
@@ -26,10 +27,11 @@ def node(program: str, *arguments: object) -> subprocess.CompletedProcess:
 assert json.loads(node("vectors.mjs", own_vectors.VECTORS).stdout) == own_vectors.accepted()
 print("vectors: the Node implementation gives the accepted values")
 
-(WORK / "passwords.json").write_text(json.dumps(PASSWORDS), "utf-8")
 seed, other = Entry("seed.json", seedfile.build(WORDS_12)), Entry("appunti.zip", b"PK\x03\x04" + noise(700))
-for entry, inner, mode, kind in ((seed, chain.Inner(PASSWORDS["inner"], "argon2id", FAST), "RGBA", "7z"),
-                                 (other, chain.Inner(PASSWORDS["inner"], "scrypt", FAST_SCRYPT), "RGB", "zip")):
+for entry, inner, mode, kind in ((seed, chain.Inner(WORDS, "argon2id", FAST), "RGBA", "7z"),
+                                 (other, chain.Inner(OWN, "scrypt", FAST_SCRYPT), "RGB", "zip"),
+                                 (seed, chain.Inner(CODE, "argon2id", FAST), "RGB", "7z")):
+    (WORK / "passwords.json").write_text(json.dumps({**PASSWORDS, "inner": inner.password}), "utf-8")
     built = chain.protect(entry, "backup", inner, chain.Hiding(picture(760, 700, mode), PASSWORDS["stego"]),
                           chain.Container(kind, "foto.png", PASSWORDS["container"]))
     (WORK / "backup").write_bytes(built.data)
@@ -42,5 +44,5 @@ for entry, inner, mode, kind in ((seed, chain.Inner(PASSWORDS["inner"], "argon2i
     (WORK / "hidden.png").unlink(missing_ok=True)
     node("protect.mjs", WORK / "content", entry.name, WORK / "cover.png", WORK / "passwords.json", WORK / "hidden.png")
     envelope = stego.reveal((WORK / "hidden.png").read_bytes(), PASSWORDS["stego"])
-    assert wrap.unwrap(envelope, PASSWORDS["inner"]) == entry
+    assert wrap.unwrap(envelope, inner.password) == entry
     print(f"Node -> Python: {mode}, {entry.name}, envelope {hashlib.sha256(envelope).hexdigest()[:12]}")

@@ -174,6 +174,7 @@ class OpenPage(FormPage):
 
     def closed(self) -> None:
         self._browser.stop()
+        self._selected = None  # it can be the content of a file to protect (R-AMB-5)
 
 
 class SavePage(FormPage):

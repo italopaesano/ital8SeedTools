@@ -144,7 +144,7 @@ pkgs.testers.runNixOSTest {
                 raise TimeoutError(f"nothing to click called {word!r}: {[t[0] for t in tokens()]}")
 
     BAR = 700  # the buttons are below this line
-    MAIN, STOP = "#e2ad48", "#c8614f"  # colours of the theme « Tavolo »
+    MAIN, STOP = "#b88f3c", "#8a4640"  # colours of the theme « Scacchi chiaro »
 
     def press(colour, timeout=30):
         """Press the only large area of this colour in the bar: its text is hard to read."""
@@ -183,7 +183,7 @@ pkgs.testers.runNixOSTest {
 
     def read_words(count):
         """The words by position, column after column: single digits cannot be read reliably."""
-        columns = {8: 2, 12: 3}[count]
+        columns = {8: 2, 24: 4}[count]
         left, top = on_board(48, 150)
         width, bottom = 864 * SCALE / columns, on_board(0, 500)[1]
         found = []
@@ -233,33 +233,43 @@ pkgs.testers.runNixOSTest {
         see("tutti i controlli superati")
         machine.screenshot("01-inizio")
 
-    with subtest("a new seed, with enough real dice"):
+    with subtest("by sea: a new seed, with enough real dice"):
         click("Genera")
-        see("Come nasce la tua chiave")
-        machine.screenshot("02-perche")
+        see("mai più debole")
+        machine.screenshot("02-scopo")
+        go_on()
+        see("Due viaggi, due mappe")
+        go_on()
+        see("Hanno pescato in due")  # the computer and its simulated chip, by themselves
+        machine.screenshot("03-mare")
         go_on()
         see("Batti i tasti a caso")
         write("gatto verde slkdj wqoei zmxnc", "ret", "tab")
-        machine.screenshot("03-tasti")
+        machine.screenshot("04-tasti")
         go_on()
-        see("Tocca le caselle")
-        for index in range(13):
-            click_at(*on_board(82 + index * 7 % 5 * 51.5, 134 + index * 3 % 5 * 51.5))
-        machine.screenshot("04-caselle")
+        see("Prossima tappa")
         go_on()
         see("Lancia i dadi")
-        write("123456" * 8 + "12")
+        write("123456" * 16 + "1234")
+        see("100 lanci: bastano")
         machine.screenshot("05-dadi")
         go_on()
+        see("Le tappe sono finite")
+        go_on()
+
+    with subtest("the crossroads: the words are there, and can be checked"):
         see("Bastano i tuoi dadi")
-        see("Tasti: tu · Caselle: tu · Dadi: tu")
+        see("Tastiera: tu · Dadi: tu")
+        machine.screenshot("06-bivio")
+        click_at(*on_board(300, 166))  # the sign on the left
+        see("Le tue parole")
         click("Scopri")
-        see("Si ricoprono da sole")
-        machine.screenshot("06-parole")
-        shown = read_words(12)
+        see("Si copre da solo")
+        machine.screenshot("07-parole")
+        shown = read_words(24)
         click("SeedQR")
         digits = scan_seedqr()
-        assert re.fullmatch(r"\d{48}", digits), digits
+        assert re.fullmatch(r"\d{96}", digits), digits
         seed = json.loads(run("${python}/bin/python3", "${verify}", "-", "-", digits))
         assert shown == seed["words"], (shown, seed["words"])
         click("Copri")
@@ -269,58 +279,100 @@ pkgs.testers.runNixOSTest {
         for word in shown:
             write(word, "ret")
         see("La trascrizione è giusta")
+        click("bivio")
+        see("hai già guardate")
 
-    with subtest("three layers, tested and saved on two sticks"):
+    with subtest("under the ground: three doors, a file and a map, on two sticks"):
         plug("backup")
         plug("recipe")
         go_on()
-        see("Scegli le protezioni")
-        write("", "tab", "spc", "tab", "spc")
-        machine.screenshot("07-protezioni")
+        see("Progetta il nascondiglio")
+        write("23")  # the numbers of the cards
+        see("Tre password da scrivere")
+        machine.screenshot("08-progetto")
         go_on()
-        see("La password del backup")
+        see("Si comincia dal fondo")
+        go_on()
+        see("Con cosa chiudi la cripta")
+        click("consigliata")
+        see("La password della cripta")
         click("Scopri")
-        see("Si ricoprono da sole")
+        see("Si copre da solo")
         password = read_words(8)
-        machine.screenshot("08-password")
+        machine.screenshot("09-password")
         go_on()
-        see("Scegli l'immagine", timeout=180)
+        see("Il pozzo si è richiuso", timeout=180)
+        go_on()
+        see("Scegli l'immagine")
         see("RICETTA")
         assert "INTERNO" not in " ".join(t[0] for t in tokens())
         click("BACKUP")
         click("copertura.png")
-        machine.screenshot("09-immagine")
+        machine.screenshot("10-immagine")
         go_on()
-        see("Password dell'immagine")
+        see("Password della parete")
         write("nascosta", "ret")
         write("nascosta", "ret")
-        see("Contenitore esterno")
+        see("Quasi in superficie")
         go_on()
-        see("Password del contenitore")
+        see("Che botola")
+        go_on()
+        see("Password della botola")
         write("debole", "ret")
         write("debole", "ret")
-        see("Prova di recupero")
-        write("debole", "tab")
-        write("nascosta", "tab")
-        write(" ".join(password), "ret")
-        see("Dove salvo il backup", timeout=180)
+        see("Il nascondiglio è finito")
+        machine.screenshot("11-nascondiglio")
+        go_on()
+        see("Dove salvo il file")
         click("BACKUP")
         see("copertura.png")
-        machine.screenshot("10-salva")
         go_on()
-        see("La ricetta")
+        see("proprio sopra il tesoro")
         go_on()
-        see("Dove salvo la ricetta")
+        see("Cosa può dire la mappa")
+        go_on()
+        see("La tua mappa del tesoro")
+        machine.screenshot("12-mappa")
+        go_on()
+        see("Dove salvo la mappa")
         click("RICETTA")
         time.sleep(1)
         go_on()
+        see("Il tesoro è nascosto")
+
+    def dig_up(picture):
+        """From the open air to the chest, with the passwords read from the paper."""
+        see("Si rifà la strada al contrario")
+        go_on()
+        see("È un archivio 7z")
+        write("debole", "ret")
+        see("La porta si è aperta")
+        go_on()
+        see("Dietro questa immagine")
+        write("nascosta", "ret")
+        see("La porta si è aperta")
+        machine.screenshot(picture)
+        go_on()
+        see("quella vera")
+        write(" ".join(password), "ret")
+        see("il forziere è davanti a te", timeout=180)
+        go_on()
+        see("Il ritorno è riuscito")
+        click("Scopri")
+        click("SeedQR")
+        assert scan_seedqr() == digits
+        go_on()
         see("Fingerprint della seed, da annotare")
+
+    with subtest("the way back, at once"):
+        click("prenderlo")
+        dig_up("13-ritorno")
         # A mistaken character is a fault of the reader: the exact text is checked by the interface tests.
         alike = lambda text: difflib.SequenceMatcher(None, text.lower(), seed["fingerprint"]).ratio()
         assert max(alike(token[0]) for token in tokens()) >= 0.75, seed["fingerprint"]
-        machine.screenshot("11-fatto")
+        machine.screenshot("14-fatto")
 
-    with subtest("recovery from the two sticks"):
+    with subtest("the way back another day, from the two sticks"):
         go_on()
         see("Cosa vuoi fare")
         click("Recupera")
@@ -328,37 +380,25 @@ pkgs.testers.runNixOSTest {
         click("BACKUP")
         click("backup.7z")
         go_on()
-        see("Hai la ricetta")
+        see("Hai la mappa del tesoro")
         click("RICETTA")
         click("ricetta.md")
         go_on()
-        see("Digita la password del contenitore")
-        write("debole", "ret")
-        see("Digita la password dell'immagine")
-        write("nascosta", "ret")
-        see("Digita le 8 parole")
-        write(" ".join(password), "ret")
-        see("Il backup si è aperto", timeout=180)
-        click("Scopri")
-        click("SeedQR")
-        assert scan_seedqr() == digits
-        machine.screenshot("12-recuperata")
-        go_on()
-        see("Fatto")
+        dig_up("15-un-altro-giorno")
 
     with subtest("another terminal, with the offline wallet, while the program is open"):
         machine.send_key("ctrl-alt-f2")
         see("riapre il programma")
         write("wallet", "ret")
         see("Welcome to Sparrow", timeout=180)  # the guide in the terminal names it too
-        machine.screenshot("13-wallet")
+        machine.screenshot("16-wallet")
         machine.send_key("ctrl-alt-f1")
         see("Fatto")
 
     with subtest("leaving the program leads to the terminal, and back"):
         press(STOP)
         see("riapre il programma")
-        machine.screenshot("14-terminale")
+        machine.screenshot("17-terminale")
         write("i8st", "ret")
         see("Cosa vuoi fare")
         press(STOP)
@@ -369,6 +409,8 @@ pkgs.testers.runNixOSTest {
     with subtest("the files open on another computer, and the disks were not touched"):
         run("mcopy", "-i", here / "backup.img", "::/backup.7z", here / "backup.7z")
         run("mcopy", "-i", here / "recipe.img", "::/ricetta.md", here / "ricetta.md")
+        run("mcopy", "-i", here / "recipe.img", "::/ricetta.pdf", here / "ricetta.pdf")
+        assert (here / "ricetta.pdf").read_bytes().startswith(b"%PDF")
         print(run("${python}/bin/python3", "${verify}", here / "backup.7z", here / "ricetta.md", digits,
                   "debole", "nascosta", " ".join(password)).decode())
         for name, digest in untouched.items():

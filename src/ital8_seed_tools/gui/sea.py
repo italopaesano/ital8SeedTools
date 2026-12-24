@@ -205,6 +205,8 @@ def draw_sea(c, theme: Theme, trip: Trip, here: float, target: int, leg: tuple[f
 class SeaMap(MapPage):
     """The computer and its chip have already drawn: here one sees it happen (R-GUI-9)."""
 
+    REST = 1.7  # seconds on the first island, to see its lane fill up
+
     def __init__(self, trip: Trip, target: int) -> None:
         super().__init__(trip, target, text(f"gui.sea.{NAMES[target - 1]}.hint"))
         self._drawn_at = 0.0
@@ -229,7 +231,7 @@ class SeaMap(MapPage):
         self.animate(2)
         if trip.place == MACHINE and trip.chip:
             self.hint, self._target = text("gui.sea.chip.hint"), CHIP
-            self.travel(CHIP, "draw", pause=1.7)
+            self.travel(CHIP, "draw", pause=self.REST)
             return
         self._automatic = False
         if not trip.chip:
