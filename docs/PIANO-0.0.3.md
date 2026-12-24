@@ -48,6 +48,11 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 | E7 | « Rivedi le parole » sparisce | Al suo posto c'è il bivio |
 | E8 | I comandi restano componibili: `i8st-hide` e `i8st-pack` lavorano su qualunque file | La decisione 10 riguarda l'interfaccia |
 | E9 | Nessun agente per la seconda implementazione: la aggiorna chi scrive questo piano, a partire dai documenti | Non è stato chiesto. È meno indipendente di un'altra persona: va detto nel riepilogo |
+| E10 | Guardate le parole, lunghezza e dadi non si cambiano più; lo stesso quando nasce la password della cripta | Una chiave già scritta su carta non deve poter diventare un'altra |
+| E11 | Le pagine già viste svuotano parole e password appena lasciano lo schermo | La pagina dice « il programma ha dimenticato »: deve essere vero. Una prova lo controlla |
+| E12 | Nei temi chiari i testi piccoli e il verde sono più scuri; nei temi Tavolo il rosso è più scuro | La riga in fondo aveva poco contrasto proprio nel tema iniziale |
+| E13 | Una catena in un ordine insolito, fatta con i comandi, si apre senza mappa | Il disegno conosce solo l'ordine botola, parete, cripta |
+| E14 | Le stanze si scelgono anche con i tasti 1, 2 e 3 | Chi non usa il mouse deve poter fare tutto |
 
 ## Passi
 
@@ -119,6 +124,19 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - [x] **9.1** Rilettura di sicurezza del codice nuovo
 - [x] **9.2** Errori messi apposta nel codice nuovo: le prove li vedono?
 - [ ] **9.3** Bozzetto tolto, dati personali cercati nel ramo, riepilogo « Cosa guardare »
+
+## Cosa guardare
+
+**Domande rimaste al maintainer**
+
+1. **Nascondere senza cifratura.** Alla domanda A o B non c'è stata risposta: vale A, la cripta c'è sempre (decisione 10, D64).
+2. **Il corollario C3 del manifesto** chiede una fonte fisica esterna al computer; il programma la consiglia e dice quando manca, ma non la impone. Il testo di C3 è ancora quello di prima.
+3. **I lettori di schermo restano spenti** (D61): chi ne usa uno ha solo i comandi, che non generano una seed nuova.
+4. **Il ramo remoto `implementazione-v1`** è un doppione e si può cancellare.
+
+**Da rivedere quando capita:** le scelte E1–E14 qui sopra e, in `SPEC.md`, quelle segnate « Decisa, da rivedere ».
+
+**Cosa resta da provare:** tutto quello che un computer non può fare da solo, cioè la Fase 9: un PC vero con il suo chip, chiavette vere, un altro wallet, un'altra persona. La seconda implementazione stavolta l'ha aggiornata lo stesso autore della prima (E9): il confronto vale meno di quello della 0.0.1.
 
 ## Appendice — Testo della prima pagina
 

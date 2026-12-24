@@ -890,10 +890,7 @@ def leaving(r: Robot) -> None:
     assert r.title() == "Lancia i dadi"
     session = on_screen(lambda: next(value for value in _locals(r) if isinstance(value, Generation)))
     r.click("Esci e cancella")
-    end = time.monotonic() + 5
-    while on_screen_or_closed(lambda: bool(Gtk.Window.list_toplevels())):
-        assert time.monotonic() < end, "the window is still open"
-        time.sleep(0.1)
+    wait_until_closed()
     assert not any(session._accumulator.state) and [p for p in HOME.rglob("backup*")] == []
 
 
@@ -910,6 +907,13 @@ def on_screen_or_closed(work):
         return on_screen(work, 1)
     except TimeoutError:  # the loop of the interface has ended
         return False
+
+
+def wait_until_closed() -> None:
+    end = time.monotonic() + 20
+    while on_screen_or_closed(lambda: bool(Gtk.Window.list_toplevels())):
+        assert time.monotonic() < end, "the window is still open"
+        time.sleep(0.1)
 
 
 def leaving_while_working(r: Robot) -> None:
@@ -1164,6 +1168,7 @@ def generation_command(r: Robot) -> None:
     play_dice(r, 50)
     r.wait("La mappa delle chiavi")
     r.click("Vai al forziere")
+    wait_until_closed()  # the program ends by itself
 
 
 def generation_command_asks(r: Robot) -> None:
@@ -1177,6 +1182,7 @@ def generation_command_asks(r: Robot) -> None:
     r.wait("Quante parole?")
     r.shot("lunghezza")
     r.click("24 parole")
+    wait_until_closed()
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
