@@ -3,6 +3,7 @@
 [error]
 checksum = "le parole non sono una seed valida: il controllo BIP39 non torna"
 empty-input = "nessun dato in ingresso: il comando precedente si è fermato?"
+dice-for-nothing = "i dadi servono solo a una password generata dal programma: togli --dadi, oppure cambia --password"
 entry-name = "nome non valido: serve un semplice nome di file, senza barre"
 environment = "operazione annullata: avvisi sull'ambiente non confermati"
 file-exists = "il file esiste già e non viene sovrascritto: {path}"
@@ -65,9 +66,17 @@ block = "## Dati per il programma"
 zip-outer = "**Contenitore zip**: si apre con `7zz` e la password del contenitore."
 png-lsb-perm = "**Immagine PNG con dati nascosti**: si leggono con la password della steganografia (sezione 7 della specifica del formato)."
 envelope = "**Busta**: intestazione leggibile, seguita dall'archivio interno."
-7z-inner = "**Archivio interno 7z**: si apre con la chiave ricavata dalla password di 8 parole."
+7z-inner = "**Archivio interno 7z**: si apre con la chiave ricavata dalla password della busta."
 seed-json = "**`seed.json`**: le parole della seed."
 file = "**File protetto**: il contenuto originale."
+
+[recipe.password]
+words = "Password: le 8 parole generate dal programma. Si scrivono minuscole, con un solo spazio tra l'una e l'altra."
+code = "Password: il codice di 18 caratteri generato dal programma. Si scrive minuscolo, senza spazi né trattini."
+own = "Password: quella scelta da te, scritta come allora."
+
+[password]
+own-warning = "Quanto è forte lo sai solo tu: nessun programma può misurare quanto è prevedibile una password inventata. Contro un ladro comune una frase tua regge a lungo; contro chi ha grandi mezzi può cadere in fretta. Nel dubbio, usa le 8 parole."
 
 [settings]
 invalid = "impostazione ignorata, valore non valido: {key} in {path}"
@@ -124,20 +133,25 @@ new-stego-password = "Password della steganografia"
 no-photos = "Non fotografare il codice con un dispositivo connesso."
 non-ascii = "Attenzione: la password contiene accenti o simboli, che su un'altra tastiera potrebbero mancare."
 original-name = "nome originale del file: {name}"
-retype = "Ridigita le 8 parole"
+new-inner-password = "Password dello strato interno"
+retype = "Ridigita la password, leggendola dal foglio"
+short-password = "Troppo corta: servono almeno {least} caratteri."
 source = "Secondo generatore: {source}"
 try-image = "Provare a estrarre dati nascosti dall'immagine?"
 unverified = "ATTENZIONE: {problem}. Controlla le parole una per una."
 version = "{version} (commit {commit}), formato {format}"
-write-down = "Password dello strato interno: trascrivila su carta, in quest'ordine."
 yes = "s sì si"
 yes-no = "[s/N]"
+
+[cli.write-down]
+words = "Password dello strato interno: trascrivi queste 8 parole su carta, in quest'ordine."
+code = "Password dello strato interno: trascrivi questo codice su carta. Non contiene mai le lettere i, l, o, u."
 
 [cli.password]
 7z = "Password del contenitore (Invio per fermarti qui)"
 zip = "Password del contenitore (Invio per fermarti qui)"
 png = "Password della steganografia (Invio per fermarti qui)"
-envelope = "Password dello strato interno, 8 parole (Invio per fermarti qui)"
+envelope = "Password dello strato interno (Invio per fermarti qui)"
 
 [check]
 old = "ha più di 10 anni"
@@ -177,9 +191,10 @@ description = "Mostra le parole di una seed sul terminale, per un tempo limitato
 qr = "mostra un SeedQR al posto delle parole"
 
 [help.wrap]
-description = "Strato interno: cifra una seed o un file con una password di 8 parole generata dal programma."
+description = "Strato interno: cifra una seed o un file."
 name = "nome del file da proteggere; obbligatorio se arriva dall'input standard e non è una seed"
-dice = "aggiunge 35 lanci di dadi fisici alla password"
+password = "8 parole o un codice di 18 caratteri, generati dal programma, oppure una password propria di almeno 14 caratteri (predefinito: parole)"
+dice = "aggiunge 35 lanci di dadi fisici alla password generata"
 kdf = "funzione che allunga la password (predefinita: argon2id)"
 parameter = "cambia un parametro della funzione, per esempio memory_kib=1048576; si può ripetere"
 fingerprint = "scrive nella ricetta il fingerprint della seed"

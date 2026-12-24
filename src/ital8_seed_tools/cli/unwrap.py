@@ -3,7 +3,6 @@
 from .. import chain, detect, recipe, seedfile
 from ..errors import CorruptError, VerifyError
 from ..messages import text
-from ..password import normalize
 from .common import check_output, confirm_environment, parser, read_file, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, inform
 
@@ -28,9 +27,7 @@ class Questions:
                 inform(text("cli.failed-layer", layer=name))
                 raise error
             self._terminal.say(f"{name}: {error}")
-        typed = self._terminal.password(text(f"cli.password.{kind}"))
-        # Only the inner password is made of generated words; the others are exactly as typed.
-        return (normalize(typed) if kind == detect.ENVELOPE else typed) or None
+        return self._terminal.password(text(f"cli.password.{kind}")) or None
 
 
 def command(args) -> None:

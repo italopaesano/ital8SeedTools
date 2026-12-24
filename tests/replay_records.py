@@ -24,8 +24,9 @@ def replay(case: dict) -> dict:
     for count in (12, 24) if seed else ():
         result[f"entropy{count}"] = entropy_from_state(accumulator.state, count).hex()
         result[f"words{count}"] = " ".join(words_from_state(accumulator.state, count))
-    result["password_okm"] = hkdf_expand(accumulator.state, password.PASSWORD_INFO, 11).hex()
-    result["password"] = password.join(password.words_from_state(accumulator.state))
+    for kind, info, length in ((password.WORDS, password.WORDS_INFO, 11), (password.CODE, password.CODE_INFO, 12)):
+        result[f"okm_{kind}"] = hkdf_expand(accumulator.state, info, length).hex()
+        result[f"password_{kind}"] = password.from_state(accumulator.state, kind)
     return result
 
 

@@ -10,7 +10,7 @@ from ital8_seed_tools import accumulator, assurance, extract, fingerprint, passw
 from ital8_seed_tools.accumulator import Accumulator, encode_record
 
 DATA = bytes(range(32)).hex()
-LABELS = ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-hwrng", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
+LABELS = ["G1-kernel", "G2-hwrng", "F1-testo", "F1-tasti", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
 BASE = {"kind": "seed", "records": [{"label": label, "data": DATA} for label in LABELS]}
 
 
@@ -32,9 +32,6 @@ def test_element_sizes():
     # Sizes written in the table of §6.4.
     assert len(accumulator.key_event(1, 2, 3, 4)) == 1 + 4 + 8 + 4
     assert len(accumulator.generator_reading(bytes(32), 1, 2)) == 32 + 8 + 8
-    assert len(accumulator.grid_layout([(1, 0)] * 25)) == 50
-    assert len(accumulator.grid_click(24, 1.5, 2.5, 3, 4)) == 1 + 8 + 8 + 8 + 4
-    assert len(accumulator.pointer_motion(1.5, 2.5, 3)) == 24
     assert accumulator.dice_roll(6, 1) == struct.pack(">BQ", 6, 1)
 
 
@@ -47,7 +44,7 @@ def test_dice_values_are_checked():
 def test_every_record_changes_the_result():
     reference = replay(BASE)
     assert replay(BASE) == reference  # same records, same words
-    for position in range(10):
+    for position in range(len(LABELS)):
         for change in ({"data": DATA[:-1] + "e"}, {"label": LABELS[position] + "-saltato"}):
             records = [dict(r) for r in BASE["records"]]
             records[position] |= change
@@ -100,9 +97,46 @@ def test_seedqr(ext):
 
 def test_password_words_cover_all_88_bits():
     state = bytes(range(32))
-    words = password.words_from_state(state)
+    words = password.from_state(state, password.WORDS).split()
     bits = "".join(f"{index:011b}" for index in extract.word_indexes(words))
-    assert int(bits, 2).to_bytes(11, "big") == extract.hkdf_expand(state, password.PASSWORD_INFO, 11)
+    assert len(words) == 8 and int(bits, 2).to_bytes(11, "big") == extract.hkdf_expand(state, password.WORDS_INFO, 11)
+
+
+def test_the_code_covers_90_bits():
+    state = bytes(range(32))
+    code = password.from_state(state, password.CODE)
+    bits = "".join(f"{password.ALPHABET.index(letter):05b}" for letter in code)
+    expansion = int.from_bytes(extract.hkdf_expand(state, password.CODE_INFO, 12), "big")
+    assert len(code) == 18 and int(bits, 2) == expansion >> 6
+    assert len(set(password.ALPHABET)) == 32 and not set(password.ALPHABET) & set("ilou")
+
+
+def test_only_two_kinds_of_password_are_generated():
+    with pytest.raises(ValueError):
+        password.from_state(bytes(32), password.OWN)
+
+
+@pytest.mark.parametrize("typed, form", [
+    ("  Abandon  ABILITY\tabout ", "abandon ability about"),  # only words of the list
+    ("abandon ability Casa", "abandon ability Casa"),  # one word is not: nothing changes
+    ("La mia nonna, nel 1962", "La mia nonna, nel 1962"),
+    ("  spazi voluti  ", "  spazi voluti  "),
+    ("", ""),
+])
+def test_only_one_form_enters_the_key_derivation(typed, form):
+    assert password.canonical(typed) == form and password.canonical(form) == form
+
+
+def test_a_code_copied_from_paper():
+    code = "7k3f9a2mwq8xh4tz10"
+    for typed in (code, code.upper(), "7k3f9a 2mwq8x h4tz10", "7K3F9A-2MWQ8X-H4TZIO", " 7k3f9a2mwq8xh4tzlo "):
+        assert password.readings(typed)[0] == code, typed
+    assert password.readings(code) == [code]
+    # The same characters could be a password chosen by the user: that reading is tried too.
+    assert password.readings("7K3F9A2MWQ8XH4TZ10") == [code, "7K3F9A2MWQ8XH4TZ10"]
+    for typed in (code[:-1], code + "0", code[:-1] + "u", code[:-1] + "!"):
+        assert password.readings(typed) == [typed]
+    assert password.grouped(code) == ["7k3f9a", "2mwq8x", "h4tz10"]
 
 
 def test_fingerprint(ext):
@@ -114,6 +148,7 @@ def test_enough_rolls_is_the_smallest_number_that_reaches_the_target():
     for words, bits in {12: 128, 24: 256, 8: 88}.items():
         rolls = assurance.ENOUGH_ROLLS[words]
         assert (rolls - 1) * math.log2(6) < bits <= rolls * math.log2(6)
+    assert 5 * password.CODE_LENGTH <= assurance.ENOUGH_ROLLS[password.WORD_COUNT] * math.log2(6)  # the code asks for 90 bits
 
 
 @pytest.mark.parametrize("sources, rolls, whom, missing, second", [

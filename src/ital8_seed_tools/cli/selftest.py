@@ -44,8 +44,8 @@ def generation() -> bool:
     for case in _load("gen.json")["vectors"].values():
         states = _states(case)
         last = bytes.fromhex(states[-1])
-        if "words" in case:
-            right = case["words"] == " ".join(password.words_from_state(last))
+        if given := [kind for kind in (password.WORDS, password.CODE) if kind in case]:
+            right = all(case[kind] == password.from_state(last, kind) for kind in given)
         else:
             right = all(case[f"words{count}"] == " ".join(extract.words_from_state(last, count)) for count in extract.WORD_COUNTS)
         if not right or case["states"] != states:

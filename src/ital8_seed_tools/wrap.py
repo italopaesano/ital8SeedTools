@@ -5,7 +5,8 @@ import os
 from . import archive, canonical_json, envelope, kdf, seedfile
 from .archive import Entry
 from .buildinfo import program
-from .errors import I8stError, UsageError, VerifyError
+from .errors import CorruptError, I8stError, UsageError, VerifyError
+from .password import canonical, readings
 
 
 def _archive_password(kdf_name: str, params: dict, password: str, salt: bytes) -> str:
@@ -27,7 +28,7 @@ def wrap(entry: Entry, password: str, kdf_name: str = kdf.ARGON2ID, params: dict
             raise UsageError("reserved-name", name=seedfile.NAME) from None
     params = params or kdf.DEFAULTS[kdf_name]
     salt = os.urandom(envelope.SALT_LENGTH)
-    payload = archive.write_7z(entry, _archive_password(kdf_name, params, password, salt))
+    payload = archive.write_7z(entry, _archive_password(kdf_name, params, canonical(password), salt))
     result = envelope.build(payload, kdf_name, params, salt, canonical_json.timestamp(), program())
     if unwrap(result, password) != entry:
         raise VerifyError("read-back")
@@ -35,6 +36,12 @@ def wrap(entry: Entry, password: str, kdf_name: str = kdf.ARGON2ID, params: dict
 
 
 def unwrap(data: bytes, password: str) -> Entry:
+    """A password copied from paper can sometimes be read in two ways: both are tried (R-PWD-5)."""
     parsed = envelope.parse(data)
-    key = _archive_password(parsed.header["kdf"], parsed.header["params"], password, parsed.salt)
-    return archive.read_7z(parsed.payload, key)
+    failure = None
+    for reading in readings(password):
+        try:
+            return archive.read_7z(parsed.payload, _archive_password(parsed.header["kdf"], parsed.header["params"], reading, parsed.salt))
+        except CorruptError as error:
+            failure = error
+    raise failure

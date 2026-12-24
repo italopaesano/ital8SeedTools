@@ -1,4 +1,4 @@
-"""i8st-wrap: inner layer with a generated password (R-WRAP, R-PWD)."""
+"""i8st-wrap: inner layer, with a password that the program generates or the user chooses (R-WRAP, R-PWD)."""
 
 import os
 
@@ -8,6 +8,8 @@ from ..errors import I8stError, UsageError
 from ..messages import text
 from .common import base_name, check_output, confirm_environment, parser, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, numbered
+
+KINDS = dict(zip(("parole", "codice", "propria"), password.KINDS))
 
 
 def _entry(content: bytes, args) -> tuple[Entry, seedfile.SeedFile | None]:
@@ -34,16 +36,19 @@ def _parameters(kdf_name: str, given: list[str]) -> dict:
         raise UsageError(error.key) from None
 
 
-def _new_password(terminal: Terminal, with_dice: bool) -> str:
-    rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORDS]) if with_dice else []
-    generated = password.generate(rolls)
+def _new_password(terminal: Terminal, kind: str, with_dice: bool) -> str:
+    if kind == password.OWN:
+        terminal.say(text("password.own-warning"))
+        return terminal.new_password(text("cli.new-inner-password"), password.OWN_LENGTH)
+    rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORD_COUNT]) if with_dice else []
+    generated = password.generate(kind, rolls)
     terminal.say(text("cli.source", source=text(f"source.{generated.source}")))
     terminal.say(" ".join(generated.trust.explain()))
-    expected = password.join(generated.words)
+    shown = numbered(generated.value.split()) if kind == password.WORDS else "   ".join(password.grouped(generated.value))
     for _ in range(ATTEMPTS):
-        terminal.show_briefly(f"{text('cli.write-down')}\n\n{numbered(generated.words)}")
-        if password.normalize(terminal.password(text("cli.retype"))) == expected:
-            return expected
+        terminal.show_briefly(f"{text(f'cli.write-down.{kind}')}\n\n{shown}")
+        if generated.value in password.readings(terminal.password(text("cli.retype"))):
+            return generated.value
         terminal.say(text("cli.different"))
     raise I8stError("too-many-attempts")
 
@@ -52,14 +57,16 @@ def command(args) -> None:
     check_output(args.output)
     if args.recipe:
         check_output(args.recipe)  # always a new recipe (R-CLI-4)
-    params = _parameters(args.kdf, args.parameters)
+    params, kind = _parameters(args.kdf, args.parameters), KINDS[args.password]
+    if args.dice and kind == password.OWN:
+        raise UsageError("dice-for-nothing")
     entry, seed = _entry(read_input(args.file), args)
     terminal = Terminal()
     confirm_environment(terminal)
-    data = wrap.wrap(entry, _new_password(terminal, args.dice), args.kdf, params)
+    data = wrap.wrap(entry, _new_password(terminal, kind, args.dice), args.kdf, params)
     write_output(data, args.output)
     if args.recipe:
-        layers = chain.inner_layers(data, entry)
+        layers = chain.inner_layers(data, entry, kind)
         if args.output:
             layers[0]["file"] = os.path.basename(args.output)
         fingerprint = seed.fingerprint if seed and args.fingerprint else None
@@ -71,6 +78,7 @@ def main() -> int:
     arguments = parser("wrap", recipe_option=True)
     add = arguments.add_argument
     add("--nome", dest="name", metavar="NOME", help=text("help.wrap.name"))
+    add("--password", choices=list(KINDS), default=next(iter(KINDS)), help=text("help.wrap.password"))
     add("--dadi", dest="dice", action="store_true", help=text("help.wrap.dice"))
     add("--kdf", choices=list(kdf.DEFAULTS), default=kdf.ARGON2ID, help=text("help.wrap.kdf"))
     add("--parametro", dest="parameters", action="append", default=[], metavar="NOME=VALORE",

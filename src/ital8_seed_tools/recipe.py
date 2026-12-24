@@ -10,6 +10,7 @@ from .envelope import check_format
 from .errors import CorruptError, UsageError
 from .kdf import ARGON2ID
 from .messages import text
+from .password import KINDS
 
 INFO_STRING = "ital8-seed-tools-recipe"
 VERSION = 1
@@ -92,6 +93,8 @@ def _details(item: dict) -> list[str]:
     details = []
     if "file" in item:
         details.append(text("recipe.file", file=_code(item["file"])))
+    if item.get("password") in KINDS:
+        details.append(text(f"recipe.password.{item['password']}"))
     if "kdf" in item:
         params = ", ".join(f"{name} {value}" for name, value in sorted(item["params"].items()))
         details.append(text("recipe.kdf", kdf=item["kdf"], params=params))

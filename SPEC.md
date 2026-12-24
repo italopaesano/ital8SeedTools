@@ -29,7 +29,7 @@ Ital8SeedTools genera, mostra, protegge, nasconde e recupera seed phrase BIP39 d
 
 ## 2. Nomi e identificatori (D8)
 
-Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare formato. Fanno eccezione le etichette della generazione, che servono solo a ripetere il calcolo da record noti: quelle della seed sono passate a `v2` insieme ai dieci record di 6.4, mentre il formato dei file è rimasto 1. Quelle della password sono ancora `v1`: il loro calcolo è lo stesso, e le etichette dei record dicono già cosa vi entra.
+Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare formato. Fanno eccezione le etichette della generazione, che servono solo a ripetere il calcolo da record noti: quelle della seed sono passate a `v3` insieme ai sette record di 6.4, mentre il formato dei file è rimasto 1. Quelle della password sono ancora `v1`: il loro calcolo è lo stesso, e le etichette dei record dicono già cosa vi entra.
 
 | Uso | Valore |
 | --- | --- |
@@ -38,9 +38,9 @@ Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare for
 | Pacchetto Python | `ital8_seed_tools` |
 | Firma della busta | `I8ST` (byte `49 38 53 54`) |
 | Prefisso dei comandi | `i8st-` |
-| Etichetta iniziale dell'accumulatore | `ital8-seed-tools/v2/init` |
-| Etichette HKDF della seed | `ital8-seed-tools/v2/bip39/12` e `ital8-seed-tools/v2/bip39/24` |
-| Etichetta HKDF della password interna | `ital8-seed-tools/v1/password` |
+| Etichetta iniziale dell'accumulatore | `ital8-seed-tools/v3/init` |
+| Etichette HKDF della seed | `ital8-seed-tools/v3/bip39/12` e `ital8-seed-tools/v3/bip39/24` |
+| Etichette HKDF della password interna | `ital8-seed-tools/v1/password` per le 8 parole, `ital8-seed-tools/v1/password-code` per il codice |
 | Etichetta iniziale dell'accumulatore della sola password | `ital8-seed-tools/v1/password-init` |
 | Etichetta del blocco della ricetta | `ital8-seed-tools-recipe` |
 | Cartella delle impostazioni | `$XDG_CONFIG_HOME/ital8-seed-tools/` (di norma `~/.config/ital8-seed-tools/`) |
@@ -62,8 +62,8 @@ Tre livelli, tutti sullo stesso nucleo.
 | `sources` | Kernel, `/dev/hwrng`, TPM, dado virtuale (sezione 6.3) |
 | `tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
 | `extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
-| `password` | Generazione della password interna (sezione 7.1.1) |
-| `generation` | Sessione di generazione: i dieci record, sempre nello stesso ordine (sezione 6.1) |
+| `password` | Password interna: 8 parole, codice o scelta dall'utente (sezione 7.1.1) |
+| `generation` | Sessione di generazione: i sette record, sempre nello stesso ordine (sezione 6.1) |
 | `kdf` | Argon2id e scrypt (sezione 7.1) |
 | `envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
 | `wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
@@ -144,30 +144,29 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 ### 6.1 Flusso
 
-Tre giochi, tutti facoltativi, si alternano a tre letture di generatori; ogni fase entra nell'accumulatore come record separato (principio fondamentale, P2).
+Prima pescano i generatori, poi arrivano due giochi, tutti e due facoltativi, poi un'ultima lettura; ogni fase entra nell'accumulatore come record separato (principio fondamentale, P2).
 
 | Fase | Contenuto |
 | --- | --- |
-| F0 Avvio | Controlli d'ambiente, rilevamento della sorgente di G2/G3 |
-| F1 Tasti | Tasti battuti a caso, o una frase, con i loro tempi |
+| F0 Avvio | Controlli d'ambiente, rilevamento della sorgente di G2 e G3 |
 | G1 Kernel | `os.getrandom(32)` |
-| F2 Caselle | Clic su una griglia 5 × 5, con coordinate e movimenti |
 | G2 Hardware | `/dev/hwrng`, poi TPM, poi kernel (D22) |
+| F1 Tasti | Tasti battuti a caso, o una frase, con i loro tempi |
 | F3 Dadi | Lanci di dadi veri e di dadi virtuali, quanti se ne vogliono |
 | G3 Hardware | Nuova lettura dalla stessa sorgente di G2 |
 
-- **R-GEN-1.** Il numero di parole si sceglie alla fine, dopo G3, e si può cambiare finché la sessione è aperta: le due seed nascono da etichette diverse (R-EST-0, D49).
+La fase F2, le caselle da toccare, è stata tolta con la versione 0.0.3 (D62); i nomi delle altre non cambiano.
+
+- **R-GEN-1.** Le parole sono 24; alla fine, dopo G3, se ne possono scegliere 12, e si può cambiare idea finché le parole non sono state viste: le due seed nascono da etichette diverse (R-EST-0, D49).
 - **R-GEN-2.** I tempi si leggono con `time.monotonic_ns()` dentro il gestore di ogni evento; si registra anche il tempo dell'evento fornito da GTK, in millisecondi.
-- **R-GEN-3.** Ogni gioco si può giocare, far giocare al computer o saltare; all'inizio un comando li salta tutti insieme (D53). Basta una mossa dell'utente (un tasto, un clic, un lancio) perché il gioco sia suo: contano solo le sue mosse, anche se poi lascia finire il computer. In questo i dadi veri e quelli virtuali sono due giochi distinti. Non c'è mai un minimo; lo schermo dice che più si gioca, meglio è.
+- **R-GEN-3.** Ogni gioco si può giocare, far giocare al computer o saltare; dalla mappa si può andare subito al forziere, saltando ciò che manca (D53). Basta una mossa dell'utente (un tasto, un lancio) perché il gioco sia suo: contano solo le sue mosse, anche se poi lascia finire il computer. In questo i dadi veri e quelli virtuali sono due giochi distinti. Non c'è mai un minimo; lo schermo dice che più si gioca, meglio è.
 
 ### 6.2 Giochi
 
 - **R-F1-1.** Tasti: si registra ogni pressione e ogni rilascio, Invio, Tab e Cancella compresi, e a parte i caratteri prodotti, nell'ordine in cui sono stati battuti. Non si compone un testo e non si incolla. Lo schermo dice che i tasti a caso vanno meglio di una frase (D47). Eventi limitati a 16 MiB; oltre, si scartano.
-- **R-F2-1.** Griglia 5 × 5 con i numeri da 1 a 25, ciascuno con uno di 5 colori. Disposizione mescolata con byte del kernel (Fisher–Yates con campionamento a rifiuto); la disposizione non riceve credito (D4). Le celle si numerano da 0 a 24 per righe, dall'alto a sinistra; i colori da 0 a 4.
-- **R-F2-2.** Per ogni clic: cella, coordinate in pixel con decimali rispetto all'angolo in alto a sinistra della griglia, tempi. Dal primo clic in poi, anche ogni movimento del puntatore sul tavolo di gioco; prima non conta, perché il puntatore potrebbe solo passare di lì per raggiungere un pulsante. Movimenti limitati a 16 MiB; oltre, si scartano.
 - **R-F3-1.** Dadi veri e dadi virtuali si possono usare insieme, nella quantità che si vuole: fino a 999 lanci veri e 99 virtuali (D52). Il valore di un dado virtuale viene dal kernel (campionamento a rifiuto da 1 a 6): conta solo il tempo del clic.
-- **R-F3-2.** I lanci veri si inseriscono con sei pulsanti o con i tasti da 1 a 6. Lo schermo dice quanti ne mancano perché bastino da soli (6.6) e consiglia dadi da casinò lanciati in un bicchiere.
-- **R-F3-3.** Finché nessuna parola è stata mostrata si può tornare ai dadi: lo stato dopo G2 si conserva, e F3 e G3 si rifanno da lì, con tutti i lanci. Quando compaiono le parole, o quando si ricava la password interna, quello stato si cancella: una seed già vista non può più cambiare.
+- **R-F3-2.** I lanci veri si inseriscono con sei pulsanti o con i tasti da 1 a 6. Lo schermo dice quanti ne mancano perché bastino da soli (6.6) e consiglia dadi da casinò, anche più d'uno alla volta.
+- **R-F3-3.** Finché nessuna parola è stata mostrata si può tornare ai dadi: lo stato dopo F1 si conserva, e F3 e G3 si rifanno da lì, con tutti i lanci. Quando compaiono le parole, o quando si ricava la password interna, quello stato si cancella: una seed già vista non può più cambiare.
 
 ### 6.3 Sorgenti dei generatori
 
@@ -198,35 +197,32 @@ Tre giochi, tutti facoltativi, si alternano a tre letture di generatori; ogni fa
 ### 6.4 Accumulatore
 
 ```text
-acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v2/init", msg = vuoto)
-accᵢ = HMAC-SHA-256(chiave = accᵢ₋₁, msg = recordᵢ)          i = 1 … 10
+acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v3/init", msg = vuoto)
+accᵢ = HMAC-SHA-256(chiave = accᵢ₋₁, msg = recordᵢ)          i = 1 … 7
 
 record = lunghezza etichetta (1 byte) ‖ etichetta ASCII
        ‖ lunghezza dati (8 byte, big-endian) ‖ dati
 ```
 
 - **R-ACC-1.** Interi a larghezza fissa e big-endian; numeri con la virgola in IEEE-754 a 64 bit, big-endian; testo in UTF-8.
-- **R-ACC-2.** Entrano sempre dieci record, in quest'ordine; l'etichetta dichiara la sorgente usata davvero e chi ha giocato.
-- **R-ACC-3.** Le etichette dei giochi (quelle che iniziano con F) sono scritte così come nella tabella quando ha giocato l'utente. Se ha giocato il computer finiscono con `-computer`, per esempio `F1-testo-computer`, e i dati di ognuno di quei record sono 32 byte del kernel, letti apposta. Se il gioco è stato saltato finiscono con `-saltato`, e i dati sono vuoti (lunghezza 0). I record di uno stesso gioco hanno sempre lo stesso suffisso. L'8 e il 9 sono due giochi distinti: il computer può giocare solo il 9, anche dopo dei lanci veri dell'utente.
+- **R-ACC-2.** Entrano sempre sette record, in quest'ordine; l'etichetta dichiara la sorgente usata davvero e chi ha giocato.
+- **R-ACC-3.** Le etichette dei giochi (quelle che iniziano con F) sono scritte così come nella tabella quando ha giocato l'utente. Se ha giocato il computer finiscono con `-computer`, per esempio `F1-testo-computer`, e i dati di ognuno di quei record sono 32 byte del kernel, letti apposta. Se il gioco è stato saltato finiscono con `-saltato`, e i dati sono vuoti (lunghezza 0). I record di uno stesso gioco hanno sempre lo stesso suffisso. Il 5 e il 6 sono due giochi distinti: il computer può giocare solo il 6, anche dopo dei lanci veri dell'utente.
 
 | Ordine | Etichetta | Dati, per ogni elemento |
 | --- | --- | --- |
-| 1 | `F1-testo` | Caratteri prodotti dai tasti, in ordine, UTF-8 |
-| 2 | `F1-tasti` | tipo (1: 1 = pressione, 2 = rilascio), codice tasto (4), tempo ns (8), tempo GTK ms (4) |
-| 3 | `G1-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
-| 4 | `F2-griglia` | 25 coppie: numero (1), colore (1) |
-| 5 | `F2-clic` | cella (1), x (8), y (8), tempo ns (8), tempo GTK ms (4) |
-| 6 | `F2-moto` | x (8), y (8), tempo ns (8) |
-| 7 | `G2-hwrng`, `G2-tpm` o `G2-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
-| 8 | `F3-dadi` | valore (1), tempo ns (8), per ogni lancio di dado vero |
-| 9 | `F3-dadi-virtuali` | valore (1), tempo ns (8), per ogni lancio virtuale |
-| 10 | `G3-hwrng`, `G3-tpm` o `G3-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+| 1 | `G1-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+| 2 | `G2-hwrng`, `G2-tpm` o `G2-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
+| 3 | `F1-testo` | Caratteri prodotti dai tasti, in ordine, UTF-8 |
+| 4 | `F1-tasti` | tipo (1: 1 = pressione, 2 = rilascio), codice tasto (4), tempo ns (8), tempo GTK ms (4) |
+| 5 | `F3-dadi` | valore (1), tempo ns (8), per ogni lancio di dado vero |
+| 6 | `F3-dadi-virtuali` | valore (1), tempo ns (8), per ogni lancio virtuale |
+| 7 | `G3-hwrng`, `G3-tpm` o `G3-kernel` | 32 byte, tempo prima (8), tempo dopo (8) |
 
 ### 6.5 Estrazione
 
 ```text
-entropia = HKDF-Expand(PRK = acc₁₀, info = "ital8-seed-tools/v2/bip39/12", L = 16 byte)   per 12 parole
-           HKDF-Expand(PRK = acc₁₀, info = "ital8-seed-tools/v2/bip39/24", L = 32 byte)   per 24 parole
+entropia = HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v3/bip39/12", L = 16 byte)   per 12 parole
+           HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v3/bip39/24", L = 32 byte)   per 24 parole
 parole   = BIP39, lista inglese, da entropia
 ```
 
@@ -246,9 +242,9 @@ L'entropia non si misura dal risultato: si conta per costruzione.
 | G2 e G3, kernel di riserva | 0 bit | Stessa fonte di G1 |
 | Dadi veri | 2,58 bit a lancio | log₂ 6, supponendo dadi equilibrati |
 | Dadi virtuali | 0 bit | Generati dal kernel |
-| Tasti, clic, movimenti e loro tempi | 0 bit | Input umano, non misurabile |
+| Tasti e loro tempi | 0 bit | Input umano, non misurabile |
 
-Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per la password interna. I dadi veri lo raggiungono da soli con 50 lanci (129,2 bit), 100 (258,5) e 35 (90,5).
+Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della password interna e 90 per il codice. I dadi veri lo raggiungono da soli con 50 lanci (129,2 bit), 100 (258,5) e 35 (90,5).
 
 | Di chi ci si fida | Condizione | Fonti forti indipendenti |
 | --- | --- | --- |
@@ -258,7 +254,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per la password interna. I da
 
 - **R-CON-1.** Insieme alle parole, una frase dice di chi ci si fida secondo la tabella, quanti lanci di dado vero mancano per dipendere solo dai dadi, e chi ha giocato ogni gioco.
 - **R-CON-2.** È un'informazione, non un esame: nessun livello e nessuna conferma (D54). C3 chiede una fonte esterna al computer: il programma non la impone, dice quando manca.
-- **R-STIMA-1.** Durante i giochi una stima in bit incoraggia a continuare. Non è una misura: non entra nella frase di R-CON-1 né in alcuna decisione del programma, e sullo schermo è disegnata in modo diverso dai lanci di dado vero, che si contano (D48). Regola: un tasto diverso dal precedente vale 1 bit per il tempo, più 1 per il carattere se quella coppia di tasti è comparsa al massimo due volte, mentre un tasto ripetuto o tenuto premuto vale 0; un clic vale 4 bit, o 1 se è sulla stessa casella del precedente; un movimento di almeno 2 pixel vale 0,02 bit, fino a 40 in tutto; un lancio virtuale vale 1 bit.
+- **R-STIMA-1.** Durante i giochi una stima in bit incoraggia a continuare. Non è una misura: non entra nella frase di R-CON-1 né in alcuna decisione del programma, e sullo schermo è disegnata in modo diverso dai lanci di dado vero, che si contano (D48). Regola: un tasto diverso dal precedente vale 1 bit per il tempo, più 1 per il carattere se quella coppia di tasti è comparsa al massimo due volte, mentre un tasto ripetuto o tenuto premuto vale 0. I lanci virtuali non entrano nella stima: sullo schermo si vede quanti sono, e che li ha fatti il computer.
 
 ### 6.7 Presentazione e controllo
 
@@ -283,10 +279,16 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
 #### 7.1.1 Password dello strato interno
 
-- **R-PWD-1.** La password dello strato interno la genera il programma: 8 parole della lista BIP39 inglese, cioè 88 bit, senza checksum (C14).
-- **R-PWD-2.** In una sessione di generazione: `HKDF-Expand(PRK = acc₁₀, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola.
-- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2 con PRK = ultimo stato (acc₂ senza dadi, acc₃ con i dadi). Di chi ci si fida si dice come in 6.6, con T = 88 bit.
-- **R-PWD-4.** Le parole si mostrano da trascrivere; la verifica avviene con la prova di recupero (7.5). Nei comandi, `i8st-wrap` le mostra solo sul terminale di controllo, sullo schermo alternativo perché non restino nella cronologia, poi chiede di ridigitarle; se non coincidono le mostra di nuovo (D36).
+- **R-PWD-1.** La password dello strato interno è di uno di questi tre tipi, a scelta (C14, D63):
+  1. 8 parole della lista BIP39 inglese, 88 bit, senza checksum: le genera il programma, e sono la proposta;
+  2. un codice di 18 caratteri, 90 bit: lo genera il programma;
+  3. una password scelta dall'utente, di almeno 14 caratteri. Lo schermo dice che la sua forza non si può misurare, e nel dubbio consiglia le 8 parole.
+- **R-PWD-2.** In una sessione di generazione la password nasce da acc₇, l'ultimo stato:
+  - parole: `HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola;
+  - codice: `HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v1/password-code", L = 12 byte)`; i primi 90 bit, letti dal più significativo, formano 18 gruppi da 5 bit, ciascuno l'indice di un carattere in `0123456789abcdefghjkmnpqrstvwxyz` (mancano i, l, o, u, che sulla carta si confondono); gli ultimi 6 bit si scartano.
+- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2, per il tipo scelto, con PRK = ultimo stato (acc₂ senza dadi, acc₃ con i dadi). Di chi ci si fida si dice come in 6.6, con T = 88 o 90 bit.
+- **R-PWD-4.** Ciò che il programma genera si mostra da trascrivere, e prima di chiudere si può controllare il foglio ridigitandolo. Nei comandi, `i8st-wrap` lo mostra solo sul terminale di controllo, sullo schermo alternativo perché non resti nella cronologia, poi chiede di ridigitarlo; se non coincide lo mostra di nuovo (D36).
+- **R-PWD-5.** Nella KDF entra una forma sola: le parole minuscole, separate da uno spazio; il codice minuscolo, senza spazi né trattini; la password dell'utente così com'è digitata, salvo che sia fatta tutta di parole della lista, e allora vale la forma delle parole. In apertura si perdona ciò che sulla carta si sbaglia: maiuscole e spazi per le parole; maiuscole, spazi, trattini, `i` e `l` al posto di `1`, `o` al posto di `0` per il codice. Se quello che è stato digitato si può leggere in due modi si provano entrambi.
 
 ### 7.2 Steganografia: lsb-perm v1
 

@@ -1,0 +1,130 @@
+# PIANO 0.0.3 — Due viaggi: la chiave per mare, il nascondiglio sotto terra
+
+> Scaletta esecutiva. Il bozzetto approvato la sera del 24/12/2026 è in `sketch/` (`nix run .#bozzetto`): qui si porta nel programma vero, un passo alla volta, senza fermarsi a chiedere.
+
+## Regole per chi esegue
+
+1. **Dove.** Cartella di lavoro di questo ramo; il ramo remoto è `rotta-0.0.3`. **`main` non si tocca**: si unisce solo dopo l'ok del maintainer.
+2. **Ordine.** `dev/piano.py prossimo` dice la voce da fare; finita e verificata, `dev/piano.py fatto N.N`.
+3. **A fine passo** `dev/salva.sh "titolo" "descrizione"`: prove veloci, hash, commit, caricamento.
+4. **Non chiedere.** Se manca una decisione vale la più prudente e reversibile, e si annota in « Decisioni prese strada facendo ».
+5. **Se una voce non riesce** dopo tre tentativi diversi: `dev/piano.py bloccato N.N "motivo"` e si passa alla prima che non ne dipende.
+6. **Se la sessione si interrompe**: si rilegge questo file, si guarda `git log -3` e si riparte da `dev/piano.py prossimo`.
+7. **Mai**: seed vere, pubblicazioni, modifiche fuori da questa cartella, etichette di versione su GitHub, `git stash`.
+8. **Economia.** Niente agenti. `nix flake check` per intero solo al passo 8. Le schermate si guardano a gruppi.
+
+## Decisioni già prese
+
+| N. | Decisione | Di chi |
+| --- | --- | --- |
+| 1 | L'utente mette solo tastiera e dadi: le caselle spariscono | Maintainer |
+| 2 | 24 parole già scelte, 12 a richiesta | Maintainer |
+| 3 | Due pagine all'inizio: la prima con le luci in alto e un testo piccolo e spiegato (i punti della chiave, la cifratura, il nascondiglio facoltativo), la seconda con le due mappe | Maintainer |
+| 4 | Tema di partenza Scacchi chiaro, secondo Tavolo chiaro | Maintainer |
+| 5 | Prima mappa per mare: computer, chip, tastiera, dadi, forziere; quattro corsie con il lucchetto in fondo; senza chip la barca salta l'isola e il lucchetto resta aperto | Maintainer |
+| 6 | « Fallo tu » resta, con il lucchetto chiuso male; lo stesso per i dadi virtuali | Maintainer |
+| 7 | Al forziere c'è un bivio: finire lì e salvare le parole da sé, oppure nasconderle | Maintainer |
+| 8 | I passaggi si scelgono prima, e la mappa si costruisce su misura | Maintainer |
+| 9 | La cripta si chiude con 8 parole (proposte), un codice di 18 caratteri o una password propria di almeno 14 | Maintainer (3A) |
+| 10 | La cripta c'è sempre: nell'interfaccia non si nasconde niente senza cifratura | Proposta A, detta e non contestata |
+| 11 | Scritti i file il programma dimentica tutto; se una password sul foglio è sbagliata si ricomincia con una chiave nuova | Maintainer (1B) |
+| 12 | Il ritorno si propone subito, ma si può uscire e farlo un altro giorno | Maintainer (2A) |
+| 13 | « Recupera un backup » è lo stesso ritorno; senza la mappa il sottosuolo è buio | Maintainer (2A) |
+| 14 | La ricetta è la mappa del tesoro: disegnata, e anche in una pagina da stampare accanto al file che il programma legge; nomi dei file discreti | Maintainer (1A) |
+| 15 | A `main` si unisce solo dopo la 0.0.3, col suo ok; non ci sono backup vecchi da salvaguardare | Maintainer (4A) |
+
+## Decisioni prese strada facendo
+
+Da rivedere: nessuna di queste è scritta nella pietra.
+
+| N. | Decisione | Perché |
+| --- | --- | --- |
+| E1 | Il computer e il chip pescano **per primi**; i record diventano sette e le etichette della seed passano a `v3` | È l'ordine della mappa. Il risultato non cambia di forza: conta che ogni fonte entri, non quando |
+| E2 | La fase dei dadi continua a chiamarsi F3 anche senza F2 | I requisiti restano rintracciabili; il nome non lo vede nessuno |
+| E3 | Il codice nasce dalla stessa pesca delle 8 parole, con un'etichetta sua: 18 caratteri da 5 bit, 90 bit | Stessa forza delle 8 parole (88), e contano anche i dadi |
+| E4 | Il codice si scrive minuscolo e tutto attaccato; rileggendolo si perdonano maiuscole, spazi, trattini, e i, l, o al posto di 1, 1, 0 | Sulla carta si sbaglia così |
+| E5 | La ricetta dice che tipo di password serve (8 parole, codice, propria), mai la password | Dopo anni bisogna sapere cosa cercare tra le carte |
+| E6 | Al ritorno i file si rileggono dalle chiavette, non dalla memoria | Altrimenti la prova non proverebbe niente |
+| E7 | « Rivedi le parole » sparisce | Al suo posto c'è il bivio |
+| E8 | I comandi restano componibili: `i8st-hide` e `i8st-pack` lavorano su qualunque file | La decisione 10 riguarda l'interfaccia |
+| E9 | Nessun agente per la seconda implementazione: la aggiorna chi scrive questo piano, a partire dai documenti | Non è stato chiesto. È meno indipendente di un'altra persona: va detto nel riepilogo |
+
+## Passi
+
+### Passo 0 — Preparazione
+
+- [x] **0.1** Piano scritto; `dev/piano.py` e `dev/salva.sh` puntano a questo piano e a questo ramo
+
+### Passo 1 — Il calcolo
+
+- [ ] **1.1** Documenti per primi: SPEC 2 e 6 (sette record, `v3`, caselle tolte), 7.1.1 (tre tipi di password), Test Vectors sezione 4
+- [ ] **1.2** `accumulator`, `generation`, `extract`, `estimate`: sette record, computer e chip per primi, ritorno ai dadi
+- [ ] **1.3** `password`: parole, codice, propria; forme perdonate alla rilettura
+- [ ] **1.4** Prove del nucleo aggiornate, `dev/accept_gen.py` generale
+- [ ] **1.5** Seconda implementazione aggiornata dai documenti; vettori nuovi accettati solo se le due coincidono
+
+### Passo 2 — Ricetta e comandi
+
+- [ ] **2.1** Ricetta: tipo di password nello strato `envelope`, parte leggibile diversa per ogni tipo; Format Specification §2 e §9
+- [ ] **2.2** `i8st-wrap --password parole|codice|propria`; `i8st-unwrap` accetta le forme perdonate
+- [ ] **2.3** Procedura manuale: tre tipi di password, prova eseguita alla lettera
+- [ ] **2.4** Prove dei comandi
+
+### Passo 3 — Il primo viaggio
+
+- [ ] **3.1** Temi: ordine e tema di partenza
+- [ ] **3.2** Disegni di base: forziere, lucchetti, corsie, isole, barca, stella e spunta
+- [ ] **3.3** Viaggio a tappe: pagina della mappa, timbri, striscia in alto
+- [ ] **3.4** Mappa per mare, con la pesca vera del computer e del chip
+- [ ] **3.5** Le due pagine all'inizio, con il testo nuovo della prima, e « rompi i lucchetti » dietro « Perché? »
+- [ ] **3.6** Tastiera e dadi adattati; caselle e vecchia spiegazione tolte
+- [ ] **3.7** Bivio, parole da salvare da sé, fine
+- [ ] **3.8** `i8st-gen` con lo stesso viaggio
+
+### Passo 4 — Nascondere
+
+- [ ] **4.1** Il sottosuolo su misura
+- [ ] **4.2** « Progetta il nascondiglio »
+- [ ] **4.3** Cripta: tre tipi di password, controllo prima di chiudere, opzioni avanzate, poca memoria
+- [ ] **4.4** Parete e botola
+- [ ] **4.5** File, poi mappa: cosa può dire, disegno, `.md` e pagina da stampare
+- [ ] **4.6** « Proteggi una seed o un file » parte dal progetto
+
+### Passo 5 — Tornare
+
+- [ ] **5.1** « Il tesoro è nascosto »: segreti cancellati, subito o un altro giorno
+- [ ] **5.2** Il ritorno sui file veri, porta per porta
+- [ ] **5.3** « Recupera »: con la mappa, al buio, catene insolite, seed rovinata, file qualsiasi
+
+### Passo 6 — Prove dell'interfaccia
+
+- [ ] **6.1** Scenari riscritti: percorso intero, saltato, fatto dal computer, ritorno, password sbagliate, recupero al buio
+- [ ] **6.2** Scritture su disco, uscita durante il lavoro, segreti non copiabili, poca memoria
+- [ ] **6.3** Ogni pagina in ogni tema e in due misure; tempi di disegno
+
+### Passo 7 — Documenti
+
+- [ ] **7.1** SPEC 1.5 completa: interfaccia, decisioni nuove, storico
+- [ ] **7.2** Manifesto: C13 (prova di recupero) e C14 (tipi di password)
+- [ ] **7.3** README, CHANGELOG, ROADMAP; versione 0.0.3
+
+### Passo 8 — Macchine virtuali e immagine
+
+- [ ] **8.1** Prova dell'immagine live riscritta per i due viaggi
+- [ ] **8.2** `nix flake check` per intero
+- [ ] **8.3** Immagine live costruita, SHA-256 annotato
+
+### Passo 9 — Rilettura
+
+- [ ] **9.1** Rilettura di sicurezza del codice nuovo
+- [ ] **9.2** Errori messi apposta nel codice nuovo: le prove li vedono?
+- [ ] **9.3** Bozzetto tolto, dati personali cercati nel ramo, riepilogo « Cosa guardare »
+
+## Appendice — Testo della prima pagina
+
+Più piccolo e più spiegato, come chiesto. Le metafore (cripta, parete, botola) arrivano solo nella seconda pagina.
+
+- **Titolo:** Questo programma crea la tua chiave segreta e, se vuoi, ti aiuta a nasconderla.
+- **Regola:** Ogni numero pescato a caso la rafforza o la lascia com'era: mai più debole.
+- **Come nasce la chiave:** il computer pesca per primo; il chip, se c'è, pesca anche lui; tu batti tasti a caso; tu lanci dadi veri. Alla fine: 24 parole da scrivere su carta.
+- **Come si nasconde (facoltativo):** la cifratura, il solo passaggio che protegge davvero; un'immagine, se vuoi; un archivio, se vuoi; la mappa per ritrovarla. Alla fine: si torna a riprenderla, ed è la prova che funziona.

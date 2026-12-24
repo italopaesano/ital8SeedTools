@@ -43,67 +43,19 @@ Named inputs reused by several vectors. They are test values only and MUST never
 
 These exercise the accumulator and the final extraction described in the [program specification](../SPEC.md).
 
-- **GEN-ACC-1.** Every game played by the user. Records: the ten records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₁₀` (32 bytes each), then the entropy and the words, for 12 words and for 24.
+- **GEN-ACC-1.** Every game played by the user. Records: the seven records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₇` (32 bytes each), then the entropy and the words, for 12 words and for 24, all `PENDING`.
 
-  ```text
-  acc₀  = ee02df824a1fbf77ff32f277e9c7d3d2521da890c48d52193753e33f367af3c3
-  acc₁  = 53d9add14c5cd21b8eaa25c288bf7962a635a9342282027bd26dbcb2b2f7be39
-  acc₂  = f7690844052d7a6d21cbff6484864cf843e6ffc5e96b3d92f188293d48d80394
-  acc₃  = b78d5a9bff31170c793f2db5dfcf7a6802d81b468c6c008a87ebd8cb9e99ca9f
-  acc₄  = c0c20e4e34103ac8452602bc7afd0086a2d3417ef0bcf121ef8d10fc34419a9d
-  acc₅  = fb8587994afa39b7e5ac648a0f1d658fb387e868337d5f9b7204017532e88154
-  acc₆  = 129cb89a672c9a2457080bc552f1b514fc7cd01ace49db44b7bac476b8a7ad16
-  acc₇  = f14571dd6f83532fed9fe386a5b4a9e5b596d566a0e3c26abe4ba3b855950589
-  acc₈  = 5052a4cc5877a53e6e1be273d9945374849ee99b0b4c22c8ec4fbf7d639693e9
-  acc₉  = 1cb3e1eba7934a6ac7d8b544fe139ba2c675b987bc144c06e533eff05789145e
-  acc₁₀ = 4755019d931dea8bef94b93e5f8a1fc6a1d94cb2cd70ebe30afd80acbe791a3b
-  entropy, 12 words = 13928e8c7d47cbd5a99c18243ecd976b
-  words = bean nerve perfect whisper lake turn please loan category wait grape strong
-  entropy, 24 words = 430b0ad04b5892c70beef38f82126ce6bf141dc2acb6057e7bb191ec8bfaacc7
-  words = drink flame reduce note matrix glory cook taxi moon awesome open sniff vanish
-          auction apple nothing air video unaware cat silly wool reason truly
-  ```
+- **GEN-ACC-2.** Every game skipped, and no hardware generator: the four labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`, with the same 32 bytes as in GEN-ACC-1. Expected: as for GEN-ACC-1, all `PENDING`.
 
-- **GEN-ACC-2.** Every game skipped, and no hardware generator: the seven labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`, with the same 32 bytes as in GEN-ACC-1. Expected: as for GEN-ACC-1.
+- **GEN-PWD-1.** Eight words, from a generation session: the 11-byte expansion of `acc₇` of GEN-ACC-1 and the 8 words, all `PENDING`.
 
-  ```text
-  acc₀  = ee02df824a1fbf77ff32f277e9c7d3d2521da890c48d52193753e33f367af3c3
-  acc₁  = 6895bcc871b90817fd7ace17e5e1585296ee3af156d19b07c58f6915820bda7c
-  acc₂  = dc5c85cde36ca18ad36f32ed2008e9364a6a63f4a87c4fab1a6a634e487f1622
-  acc₃  = 7e39f47ee58d9523ea9af613c0f9205080b77ed7c0479f1188ce872dd9dcb67e
-  acc₄  = 52ca29badf1a05dd76d9f0b629ee2126b484a1b73b3adf60a906a50118543d32
-  acc₅  = 1beba9c6a35fb7057b71e06406d2143119c3ad5ce3df538ecf87315dfdee40ef
-  acc₆  = 13366226dada5a7a1d8893da18ba986d630b116bd5ddf2a47218e2533ccf9114
-  acc₇  = 7b586c5da2e6607a3e051ab4fbfb1fe764c020447fb92d3956c00f3ac6eef619
-  acc₈  = 21dab876506c6461cab958f3cdbeb1c7b24070ac1bd9d6ef432ad075d9d8dd91
-  acc₉  = e58917d9aaf021c9783140222f76cf11f8bfdcc09c3173ee454c1d8746301a9c
-  acc₁₀ = 51b198f43ae4760890f58a3ffdea8be48ad73dd38404a645b5bd09b03a19ca76
-  entropy, 12 words = 757ac986dfdb424dc3e28ed5cd40b864
-  words = install stone giant sausage reflect cheap auto fade still head come silly
-  entropy, 24 words = 651480716c55bc0ba586fdad4bc290fb381d882907a2f72baa8ae03723ea31b8
-  words = govern piano brisk suffer forward alarm noodle text pull fun picnic wait limb
-          series piano violin warm front pencil scatter impulse vital shoulder boy
-  ```
+- **GEN-PWD-2.** Eight words, for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.
 
-- **GEN-PWD-1.** Inner password of a generation session: the 11-byte expansion of `acc₁₀` of GEN-ACC-1 and the 8 words.
+- **GEN-PWD-3.** Code, from a generation session: the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters, all `PENDING`.
 
-  ```text
-  okm   = 7f4e574a5be29d46c0accd
-  words = leg increase spoon result clap pet actor often
-  ```
+- **GEN-PWD-4.** Code, for existing content: the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters, all `PENDING`.
 
-- **GEN-PWD-2.** Inner password for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words.
-
-  ```text
-  acc₀  = a46adb294a517509b124bfb8b6b24fa172c6b5d2db4bdcd8ee79b491f7227f51
-  acc₁  = 0134c606484e19a8e675a1b5d999f84c6a8e98780e01b23abc75dae8f7fa1756
-  acc₂  = 7b6cdc9a072af970935ba3ab32812543e61a35eb57f7934dcc36335086466bda
-  acc₃  = 04e0a9148d28c040cd56dafd2f6e00d00b5661558ced19ea1a1de0d500a7c16d
-  okm   = 5dc22709cc52d323e02ef5
-  words = fruit bachelor second obvious coffee music level team
-  ```
-
-Labels used: `ital8-seed-tools/v2/init` for acc₀ and `ital8-seed-tools/v2/bip39/12` and `ital8-seed-tools/v2/bip39/24` for the expansions, fixed on 2026-12-23; `ital8-seed-tools/v1/password-init` and `ital8-seed-tools/v1/password` for the inner password, fixed on 2026-12-19.
+Labels used: `ital8-seed-tools/v3/init` for acc₀ and `ital8-seed-tools/v3/bip39/12` and `ital8-seed-tools/v3/bip39/24` for the expansions; `ital8-seed-tools/v1/password-init` for the reduced accumulator, `ital8-seed-tools/v1/password` for the eight words and `ital8-seed-tools/v1/password-code` for the code. The first three were fixed on 2026-12-24 with the seven records, the last one on the same day; the other two on 2026-12-19.
 
 ## 5. KDF vectors
 

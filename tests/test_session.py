@@ -1,13 +1,10 @@
 import pytest
 from replay_records import replay
 
-from ital8_seed_tools import accumulator, assurance, generation, sources
+from ital8_seed_tools import accumulator, assurance, sources
 from ital8_seed_tools.generation import Generation
 
 KEYS = accumulator.key_event(1, 30, 1, 2) * 5
-CLICK = accumulator.grid_click(3, 1.0, 2.0, 3, 4)
-MOTIONS = accumulator.pointer_motion(1, 2, 3) * 9
-GRID = generation.new_grid()
 
 
 @pytest.fixture
@@ -34,7 +31,6 @@ def second_generator(monkeypatch):
 def play(real=100, virtual=2):
     session = Generation()
     session.add_keys(b"uno due", KEYS)
-    session.add_grid(GRID, CLICK * 3, MOTIONS)
     session.add_dice([(6, 1)] * real, [(2, 1)] * virtual)
     return session
 
@@ -43,26 +39,38 @@ def labels(records):
     return [record["label"] for record in records]
 
 
+def test_the_computer_draws_first(records):
+    session = Generation()
+    assert labels(records) == ["G1-kernel", "G2-tpm"] and session.chip == "tpm"
+    assert session.played == {}
+
+
+def test_a_computer_without_a_chip(records, monkeypatch):
+    monkeypatch.setattr(sources, "detect", lambda: "kernel")
+    session = Generation()
+    assert labels(records) == ["G1-kernel", "G2-kernel"] and session.chip == ""
+    session.add_keys()
+    session.add_dice()
+    assert labels(records)[-1] == "G3-kernel" and session.trust(24) == assurance.Trust("computer", 100, "")
+
+
 def test_played_by_hand(records):
     session = play()
-    assert labels(records) == ["F1-testo", "F1-tasti", "G1-kernel", "F2-griglia", "F2-clic", "F2-moto", "G2-tpm",
-                               "F3-dadi", "F3-dadi-virtuali", "G3-tpm"]
+    assert labels(records) == ["G1-kernel", "G2-tpm", "F1-testo", "F1-tasti", "F3-dadi", "F3-dadi-virtuali", "G3-tpm"]
     assert set(session.played.values()) == {"user"}
     assert session.trust(24) == assurance.Trust("dice", 0, "tpm")
     # The independent replay of the same records gives the same words.
     again = replay({"kind": "seed", "records": list(records)})
     assert again["words24"].split() == session.words(24) and again["words12"].split() == session.words(12)
-    assert again["password"].split() == session.password_words()
+    assert [again[f"password_{kind}"] for kind in ("words", "code")] == [session.inner_password(kind) for kind in ("words", "code")]
     assert play().words(24) != session.words(24)
 
 
 def test_everything_skipped(records):
     session = Generation()
     session.add_keys()
-    session.add_grid(GRID)
     session.add_dice()
-    assert labels(records) == ["F1-testo-saltato", "F1-tasti-saltato", "G1-kernel", "F2-griglia-saltato", "F2-clic-saltato",
-                               "F2-moto-saltato", "G2-tpm", "F3-dadi-saltato", "F3-dadi-virtuali-saltato", "G3-tpm"]
+    assert labels(records) == ["G1-kernel", "G2-tpm", "F1-testo-saltato", "F1-tasti-saltato", "F3-dadi-saltato", "F3-dadi-virtuali-saltato", "G3-tpm"]
     assert [r["data"] == "" for r in records] == ["saltato" in label for label in labels(records)]
     assert set(session.played.values()) == {"skipped"}
     assert session.trust(12) == assurance.Trust("two-generators", 50, "tpm")
@@ -72,53 +80,42 @@ def test_everything_skipped(records):
 def test_played_by_the_computer(records):
     session = Generation()
     session.add_keys(computer=True)
-    session.add_grid(GRID, computer=True)
     session.add_dice(computer=True)
     played = [r for r in records if r["label"].endswith("-computer")]
-    assert labels(played) == ["F1-testo-computer", "F1-tasti-computer", "F2-griglia-computer", "F2-clic-computer",
-                              "F2-moto-computer", "F3-dadi-virtuali-computer"]
-    assert len({r["data"] for r in played}) == 6 and {len(r["data"]) for r in played} == {64}
+    assert labels(played) == ["F1-testo-computer", "F1-tasti-computer", "F3-dadi-virtuali-computer"]
+    assert len({r["data"] for r in played}) == 3 and {len(r["data"]) for r in played} == {64}
     # The computer has no real dice to throw.
-    assert session.played == {"keys": "computer", "grid": "computer", "dice": "skipped", "virtual-dice": "computer"}
+    assert session.played == {"keys": "computer", "dice": "skipped", "virtual-dice": "computer"}
 
 
 def test_one_move_is_enough_to_be_the_player(records):
     session = Generation()
     session.add_keys(b"", KEYS[:17], computer=True)
-    session.add_grid(GRID, CLICK, computer=True)
     session.add_dice(virtual=[(1, 1)], computer=True)
-    assert session.played == {"keys": "user", "grid": "user", "dice": "skipped", "virtual-dice": "user"}
-    assert records[1]["data"] == KEYS[:17].hex() and records[4]["data"] == CLICK.hex()
-
-
-def test_movements_without_clicks_are_not_a_move(records):
-    session = Generation()
-    session.add_keys()
-    session.add_grid(GRID, motions=MOTIONS)
-    assert session.played["grid"] == "skipped" and records[5] == {"label": "F2-moto-saltato", "data": ""}
+    assert session.played == {"keys": "user", "dice": "skipped", "virtual-dice": "user"}
+    assert records[3]["data"] == KEYS[:17].hex()
 
 
 def test_order_is_enforced():
     session = Generation()
-    for step in (lambda: session.words(12), session.password_words, lambda: session.trust(12), session.back_to_dice,
-                 lambda: session.add_grid(GRID), session.add_dice):
+    for step in (lambda: session.words(12), lambda: session.inner_password("words"), lambda: session.trust(12), session.back_to_dice,
+                 session.add_dice):
         with pytest.raises(RuntimeError):
             step()
     session.add_keys()
-    with pytest.raises(RuntimeError):
-        session.add_keys()
-    session.add_grid(GRID)
-    with pytest.raises(RuntimeError):  # nothing to undo yet
-        session.back_to_dice()
+    for step in (session.add_keys, session.back_to_dice):  # nothing to undo yet
+        with pytest.raises(RuntimeError):
+            step()
 
 
 def test_a_phase_that_failed_cannot_be_repeated(monkeypatch):
     session = Generation()
     with monkeypatch.context() as broken:
-        broken.setattr(sources, "read_kernel", lambda: 1 / 0)
+        broken.setattr(sources, "kernel_bytes", lambda: 1 / 0)
         with pytest.raises(ZeroDivisionError):
-            session.add_keys(b"uno", KEYS)
-    for step in (session.add_keys, lambda: session.add_grid(GRID)):
+            session.add_keys(computer=True)
+        session._records += 1  # as if it had failed at the second record
+    for step in (session.add_keys, session.add_dice):
         with pytest.raises(RuntimeError):
             step()
 
@@ -130,11 +127,11 @@ def test_back_to_the_dice(records):
     session.add_dice([(5, 1)] * 30, [(2, 1)])
     assert session.trust(24).missing_rolls == 70 and session.used == ["tpm", "tpm"]
     # The same as a session where the first attempt never happened.
-    kept = records[:7] + records[10:]
+    kept = records[:4] + records[7:]
     assert replay({"kind": "seed", "records": kept})["words24"].split() == session.words(24)
 
 
-@pytest.mark.parametrize("reveal", [lambda s: s.words(12), lambda s: s.words(24), lambda s: s.password_words()])
+@pytest.mark.parametrize("reveal", [lambda s: s.words(12), lambda s: s.words(24), lambda s: s.inner_password("words"), lambda s: s.inner_password("code")])
 def test_words_that_were_shown_cannot_change(reveal):
     session = play()
     first = reveal(session)
@@ -153,9 +150,7 @@ def test_changing_the_length_and_back_gives_the_same_words():
 def test_limits(records):
     session = Generation()
     session.add_keys(b"x", bytearray(17 * 1_000_000))
-    session.add_grid(GRID, CLICK, bytes(24 * 700_000))
-    limit = 16 * 1024 * 1024
-    assert [len(records[i]["data"]) // 2 for i in (1, 5)] == [limit // 17 * 17, limit // 24 * 24]
+    assert len(records[3]["data"]) // 2 == 16 * 1024 * 1024 // 17 * 17
     for rolls in ({"real": [(1, 1)] * 1000}, {"virtual": [(1, 1)] * 100}):
         with pytest.raises(ValueError):
             session.add_dice(**rolls)
@@ -163,12 +158,11 @@ def test_limits(records):
 
 
 def test_moves_are_overwritten_once_they_have_entered(records):
-    typed, events, clicks, motions = bytearray(b"uno"), bytearray(KEYS), bytearray(CLICK), bytearray(MOTIONS)
+    typed, events = bytearray(b"uno"), bytearray(KEYS)
     session = Generation()
     session.add_keys(typed, events)
-    session.add_grid(GRID, clicks, motions)
-    assert [records[i]["data"] for i in (0, 1, 4, 5)] == [b"uno".hex(), KEYS.hex(), CLICK.hex(), MOTIONS.hex()]
-    assert not any(typed + events + clicks + motions) and len(events) == len(KEYS)
+    assert [records[i]["data"] for i in (2, 3)] == [b"uno".hex(), KEYS.hex()]
+    assert not any(typed + events) and len(events) == len(KEYS)
 
 
 def test_wipe():
@@ -183,12 +177,6 @@ def test_settling_wipes_the_copy_of_the_state():
     copy = session._before_dice
     session.words(12)
     assert copy == bytearray(32)
-
-
-def test_grid_layout():
-    assert sorted(number for number, _ in GRID) == list(range(1, 26))
-    assert sorted(colour for _, colour in GRID) == [c for c in range(5) for _ in range(5)]
-    assert GRID != generation.new_grid()
 
 
 def test_source_is_chosen_once(monkeypatch):

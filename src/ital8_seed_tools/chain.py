@@ -22,6 +22,7 @@ class Inner:
     password: str
     kdf_name: str = ARGON2ID
     params: dict | None = None
+    kind: str | None = None  # one of `password.KINDS`, written in the recipe
 
 
 @dataclass(frozen=True)
@@ -38,10 +39,10 @@ class Container:
     password: str
 
 
-def inner_layers(data: bytes, entry: Entry) -> list[dict]:
+def inner_layers(data: bytes, entry: Entry, kind: str | None = None) -> list[dict]:
     """The three recipe entries that describe an envelope and what it holds."""
     parsed = envelope.parse(data)
-    details = {"kdf": parsed.header["kdf"], "params": parsed.header["params"]}
+    details = {"kdf": parsed.header["kdf"], "params": parsed.header["params"], **({"password": kind} if kind else {})}
     return [
         recipe.layer(recipe.ENVELOPE, data, **details),
         recipe.layer(recipe.INNER, parsed.payload),
@@ -64,7 +65,7 @@ class Builder:
     def add_inner(self, inner: Inner) -> None:
         params = inner.params or DEFAULTS[inner.kdf_name]
         self.data = wrap.wrap(self.entry, inner.password, inner.kdf_name, params)
-        self.layers = inner_layers(self.data, self.entry)
+        self.layers = inner_layers(self.data, self.entry, inner.kind)
 
     def add_hiding(self, hiding: Hiding) -> None:
         self.data, self.lost_metadata = stego.hide(hiding.cover, self.data, hiding.password, hiding.stricter)

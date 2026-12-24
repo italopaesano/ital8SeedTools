@@ -28,11 +28,14 @@ export class WrongPasswordError extends Error {}
  * does not mean a second version of the files (SPEC 2).
  */
 export const LABELS = {
-  seedInit: 'ital8-seed-tools/v2/init',
-  seedExpand: { 12: 'ital8-seed-tools/v2/bip39/12', 24: 'ital8-seed-tools/v2/bip39/24' },
+  seedInit: 'ital8-seed-tools/v3/init',
+  seedExpand: { 12: 'ital8-seed-tools/v3/bip39/12', 24: 'ital8-seed-tools/v3/bip39/24' },
   passwordInit: 'ital8-seed-tools/v1/password-init',
-  passwordExpand: 'ital8-seed-tools/v1/password',
+  wordsExpand: 'ital8-seed-tools/v1/password',
+  codeExpand: 'ital8-seed-tools/v1/password-code',
 };
+
+const CODE_CHARACTERS = '0123456789abcdefghjkmnpqrstvwxyz'; // SPEC 7.1.1: without i, l, o and u
 
 const RECIPE_INFO_STRING = 'ital8-seed-tools-recipe';
 const SEED_ENTRY_NAME = 'seed.json';
@@ -125,12 +128,20 @@ export function extractSeed(finalState, wordCount) {
 /** BIP39 mnemonic, checksum included, in English words joined by single spaces. */
 export const wordsFromEntropy = (entropy) => entropyToMnemonic(entropy, wordlist);
 
-/** 11 bytes, read from the most significant bit as 8 word indexes of 11 bits. No checksum. */
-export function extractInnerPassword(finalState) {
-  const okm = hkdfExpand(finalState, LABELS.passwordExpand, 11);
-  const bits = [...okm].map((byte) => byte.toString(2).padStart(8, '0')).join('');
-  const words = bits.match(/.{11}/g).map((group) => wordlist[parseInt(group, 2)]);
+const bitString = (bytes) => [...bytes].map((byte) => byte.toString(2).padStart(8, '0')).join('');
+
+/** Eight words: 11 bytes, read from the most significant bit as 8 word indexes of 11 bits. No checksum. */
+export function extractInnerWords(finalState) {
+  const okm = hkdfExpand(finalState, LABELS.wordsExpand, 11);
+  const words = bitString(okm).match(/.{11}/g).map((group) => wordlist[parseInt(group, 2)]);
   return { okm, words: words.join(' ') };
+}
+
+/** Code: 12 bytes, of which the first 90 bits are 18 characters of 5 bits; the last 6 bits are dropped. */
+export function extractInnerCode(finalState) {
+  const okm = hkdfExpand(finalState, LABELS.codeExpand, 12);
+  const groups = bitString(okm).slice(0, 90).match(/.{5}/g);
+  return { okm, code: groups.map((group) => CODE_CHARACTERS[parseInt(group, 2)]).join('') };
 }
 
 // ---------------------------------------------------------------------------------------------

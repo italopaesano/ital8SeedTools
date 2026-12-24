@@ -6,6 +6,7 @@ of the Test Vectors; every other vector is compared with the accepted one and le
 """
 
 import json
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -22,8 +23,10 @@ def main(node_output: str, commit: str) -> None:
 
     reduced = [{"label": label, "data": own.DATA} for label in own.PASSWORD_LABELS]
     cases = {"GEN-ACC-1": ("seed", own.played()), "GEN-ACC-2": ("seed", own.skipped()),
-             "GEN-PWD-1": ("seed", own.played()), "GEN-PWD-2": ("password", reduced)}
-    vectors = {name: {"kind": kind, "records": records, "states": ours["GEN-ACC-1"]["states"], **ours[name]}
+             "GEN-PWD-1": ("seed", own.played()), "GEN-PWD-2": ("password", reduced),
+             "GEN-PWD-3": ("seed", own.played()), "GEN-PWD-4": ("password", reduced)}
+    states = {"seed": ours["GEN-ACC-1"]["states"], "password": ours["GEN-PWD-2"]["states"]}
+    vectors = {name: {"kind": kind, "records": records, "states": states[kind], **ours[name]}
                for name, (kind, records) in cases.items()}
     (own.VECTORS / "gen.json").write_text(json.dumps({"vectors": vectors}, indent=1, ensure_ascii=False) + "\n", "utf-8")
     assert own.accepted() == ours, "a vector of the file format has changed: nothing is accepted"
@@ -55,16 +58,22 @@ def fill_document(vectors: dict, commit: str) -> None:
         return [*states(name), *both[0], *both[1]]
 
     def password(name: str) -> list[str]:
-        return [f"okm   = {vectors[name]['okm']}", *words("words", vectors[name]["words"])]
+        value = vectors[name]
+        return [f"okm   = {value['okm']}", *(words("words", value["words"]) if "words" in value else [f"code  = {value['code']}"])]
 
     replace("for 12 words and for 24, all `PENDING`.", "for 12 words and for 24" + block(seeds("GEN-ACC-1")))
     replace("Expected: as for GEN-ACC-1, all `PENDING`.", "Expected: as for GEN-ACC-1" + block(seeds("GEN-ACC-2")))
     replace("of GEN-ACC-1 and the 8 words, all `PENDING`.", "of GEN-ACC-1 and the 8 words" + block(password("GEN-PWD-1")))
-    replace("the 11-byte expansion and the 8 words, all `PENDING`.",
-            "the 11-byte expansion and the 8 words" + block([*states("GEN-PWD-2"), *password("GEN-PWD-2")]))
-    replace("A in `src/`, B in `crosscheck/`, written from the documents alone.",
-            "A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were "
-            f"replaced and accepted again on 2026-12-23, in the same way, at commit `{commit}`.")
+    replace("Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.",
+            "Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words" + block([*states("GEN-PWD-2"), *password("GEN-PWD-2")]))
+    replace("the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters, all `PENDING`.",
+            "the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters" + block(password("GEN-PWD-3")))
+    replace("the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters, all `PENDING`.",
+            "the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters" + block(password("GEN-PWD-4")))
+    text, found = re.subn(r"The generation vectors of section 4 were replaced and accepted again on [\d-]+, in the same way, at commit `\w+`\.",
+                          "The generation vectors of section 4 were replaced and accepted again on 2026-12-24, at commit "
+                          f"`{commit}`: B was updated from the documents by the same author as A.", text)
+    assert found == 1
     document.write_text(text, "utf-8")
 
 

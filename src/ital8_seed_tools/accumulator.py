@@ -2,11 +2,10 @@
 
 import hmac
 import struct
-from collections.abc import Iterable
 
 from .secret_buffer import wipe
 
-SEED_INIT = b"ital8-seed-tools/v2/init"
+SEED_INIT = b"ital8-seed-tools/v3/init"
 PASSWORD_INIT = b"ital8-seed-tools/v1/password-init"
 
 PRESSED, RELEASED = 1, 2
@@ -52,22 +51,6 @@ def generator_reading(data: bytes, before_ns: int, after_ns: int) -> bytes:
     if len(data) != 32:
         raise ValueError("generator reading")
     return struct.pack(">32sQQ", data, before_ns, after_ns)
-
-
-def grid_layout(cells: Iterable[tuple[int, int]]) -> bytes:
-    """The 25 pairs (number, colour), in cell order."""
-    data = b"".join(struct.pack(">BB", number, colour) for number, colour in cells)
-    if len(data) != 50:
-        raise ValueError("grid layout")
-    return data
-
-
-def grid_click(cell: int, x: float, y: float, time_ns: int, gtk_ms: int) -> bytes:
-    return struct.pack(">BddQI", cell, x, y, time_ns, gtk_ms)
-
-
-def pointer_motion(x: float, y: float, time_ns: int) -> bytes:
-    return struct.pack(">ddQ", x, y, time_ns)
 
 
 def dice_roll(value: int, time_ns: int) -> bytes:

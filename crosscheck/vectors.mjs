@@ -11,7 +11,7 @@ import { join } from 'node:path';
 import {
   LABELS, STEGO_KDF, WrongPasswordError,
   accumulatorStates, buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey,
-  encodePng, extractInnerPassword, extractSeed, fingerprintOf, hidePayload, keystreamGroups, openArchive,
+  encodePng, extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, hidePayload, keystreamGroups, openArchive,
   parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, wordsFromEntropy,
 } from './lib.mjs';
 
@@ -43,10 +43,10 @@ assert.equal(hex(Buffer.from(PW_ACCENTS.normalize('NFKD'))), '706572636865cc8120
 
 const EMPTY = Buffer.alloc(0);
 
-/** The ten records of SPEC 6.4, in order; `source` is the generator read for G2 and G3. */
+/** The seven records of SPEC 6.4, in order; `source` is the generator read for G2 and G3. */
 const sessionRecords = (source) => [
-  'F1-testo', 'F1-tasti', 'G1-kernel',
-  'F2-griglia', 'F2-clic', 'F2-moto', `G2-${source}`,
+  'G1-kernel', `G2-${source}`,
+  'F1-testo', 'F1-tasti',
   'F3-dadi', 'F3-dadi-virtuali', `G3-${source}`,
 ];
 const PASSWORD_RECORDS = ['G1-kernel', 'G2-hwrng', 'F3-dadi'];
@@ -76,13 +76,17 @@ function generationVectors() {
   const statesPlayed = accumulatorStates(LABELS.seedInit, EMPTY, withCountingData(sessionRecords('hwrng')));
   const statesSkipped = accumulatorStates(LABELS.seedInit, EMPTY, withGamesSkipped(withCountingData(sessionRecords('kernel'))));
   const statesPassword = accumulatorStates(LABELS.passwordInit, Buffer.from([8]), withCountingData(PASSWORD_RECORDS));
-  const sessionPassword = extractInnerPassword(statesPlayed.at(-1));
-  const reducedPassword = extractInnerPassword(statesPassword.at(-1));
+  const sessionWords = extractInnerWords(statesPlayed.at(-1));
+  const reducedWords = extractInnerWords(statesPassword.at(-1));
+  const sessionCode = extractInnerCode(statesPlayed.at(-1));
+  const reducedCode = extractInnerCode(statesPassword.at(-1));
   return {
     'GEN-ACC-1': sessionVector(statesPlayed),
     'GEN-ACC-2': sessionVector(statesSkipped),
-    'GEN-PWD-1': { okm: hex(sessionPassword.okm), words: sessionPassword.words },
-    'GEN-PWD-2': { states: statesPassword.map(hex), okm: hex(reducedPassword.okm), words: reducedPassword.words },
+    'GEN-PWD-1': { okm: hex(sessionWords.okm), words: sessionWords.words },
+    'GEN-PWD-2': { states: statesPassword.map(hex), okm: hex(reducedWords.okm), words: reducedWords.words },
+    'GEN-PWD-3': { okm: hex(sessionCode.okm), code: sessionCode.code },
+    'GEN-PWD-4': { okm: hex(reducedCode.okm), code: reducedCode.code },
   };
 }
 

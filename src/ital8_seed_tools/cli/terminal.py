@@ -39,14 +39,14 @@ class Terminal:
     def password(self, prompt: str) -> str:
         return getpass.getpass(f"{prompt}: ")
 
-    def new_password(self, prompt: str) -> str:
+    def new_password(self, prompt: str, least: int = 1) -> str:
         """Typed twice, because a mistake would make the layer impossible to open."""
         for _ in range(ATTEMPTS):
             first = self.password(prompt)
             if not first.isascii():
                 self.say(text("cli.non-ascii"))
-            if not first:
-                self.say(text("cli.empty-password"))
+            if len(first) < least:
+                self.say(text("cli.short-password", least=least) if first else text("cli.empty-password"))
             elif first == self.password(text("cli.again")):
                 return first
             else:

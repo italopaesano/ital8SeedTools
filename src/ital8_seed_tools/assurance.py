@@ -13,8 +13,8 @@ from .messages import text
 
 DICE, TWO_GENERATORS, COMPUTER = "dice", "two-generators", "computer"
 
-# Words -> real rolls, worth log2(6) bits each, that reach the target alone:
-# 128 bits, 256 bits and, for the inner password, 88 bits.
+# Words -> real rolls, worth log2(6) bits each, that reach the target alone: 128 bits, 256 bits
+# and, for the inner password, the 88 of its eight words or the 90 of the code.
 ENOUGH_ROLLS = {12: 50, 24: 100, 8: 35}
 
 

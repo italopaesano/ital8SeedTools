@@ -6,7 +6,7 @@ from functools import cache
 from mnemonic import Mnemonic
 
 WORD_COUNTS = {12: 16, 24: 32}  # words -> bytes of entropy
-SEED_INFO = {12: b"ital8-seed-tools/v2/bip39/12", 24: b"ital8-seed-tools/v2/bip39/24"}
+SEED_INFO = {12: b"ital8-seed-tools/v3/bip39/12", 24: b"ital8-seed-tools/v3/bip39/24"}
 
 
 @cache
