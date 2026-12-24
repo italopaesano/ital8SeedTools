@@ -18,7 +18,7 @@ from ital8_seed_tools.archive import Entry
 
 DOCUMENT = next((Path(__file__).resolve().parent.parent / "docs").glob("04 *.md"))
 SEED = Entry("seed.json", seedfile.build(WORDS_12))
-PASSWORD = "zoo zone zero youth young you yellow year"
+WORDS, CODE, OWN = "zoo zone zero youth young you yellow year", "7k3f9a2mwq8xh4tz10", "perché l'ho scelta io"
 
 
 def blocks() -> list[str]:
@@ -26,17 +26,18 @@ def blocks() -> list[str]:
 
 
 def test_the_document_has_the_expected_commands():
-    assert [block.split()[0] for block in blocks()] == ["unset", "7zz", "head", "L=$((", "openssl", "openssl", "7zz"]
+    assert [block.split()[0] for block in blocks()] == ["unset", "7zz", "head", "L=$((", "python3", "openssl", "openssl", "7zz"]
 
 
-@pytest.mark.parametrize("kdf_name, params, container", [
-    ("argon2id", FAST, "7z"), ("scrypt", FAST_SCRYPT, "zip"),
-    ("argon2id", None, "7z"), ("scrypt", None, "7z"),  # default parameters, 2 GiB
-], ids=["argon2id", "scrypt", "argon2id-default", "scrypt-default"])
-def test_manual_recovery(tmp_path, kdf_name, params, container):
-    prepare, outer, check, split, argon2id, scrypt, inner = blocks()
+@pytest.mark.parametrize("kdf_name, params, container, password", [
+    ("argon2id", FAST, "7z", WORDS), ("scrypt", FAST_SCRYPT, "zip", WORDS),
+    ("argon2id", FAST, "zip", CODE), ("argon2id", FAST, "7z", OWN), ("scrypt", FAST_SCRYPT, "7z", OWN),
+    ("argon2id", None, "7z", WORDS), ("scrypt", None, "7z", WORDS),  # default parameters, 2 GiB
+], ids=["argon2id", "scrypt", "code", "own", "own-scrypt", "argon2id-default", "scrypt-default"])
+def test_manual_recovery(tmp_path, kdf_name, params, container, password):
+    prepare, outer, check, split, to_hex, argon2id, scrypt, inner = blocks()
     built = chain.protect(
-        SEED, f"backup.{container}", chain.Inner(PASSWORD, kdf_name, params),
+        SEED, f"backup.{container}", chain.Inner(password, kdf_name, params),
         chain.Hiding(picture(640, 620), "nascosta"), chain.Container(container, "immagine.png", "debole"))
     stick, work = tmp_path / "chiavetta", tmp_path / "recupero"
     stick.mkdir()
@@ -63,7 +64,11 @@ def test_manual_recovery(tmp_path, kdf_name, params, container):
     values = {**header["params"], "salt": header["salt"], "N": 2 ** header["params"].get("log2_n", 0)}
     command = (argon2id if kdf_name == "argon2id" else scrypt)
     command = re.sub(r"<(\w+)>", lambda m: str(values[m[1]]), command)
-    command = re.sub(r"pass:'parola1[^']*'", f"pass:'{PASSWORD}'", command)
+    given = f"pass:'{password}'"
+    if password == OWN:  # accents and an apostrophe: the document asks for another form
+        given = "hexpass:" + re.search(r"\b[0-9a-f]{30,}\b", run(to_hex, [(r"Password: $", password + "\n")]))[0]
+    command, found = re.subn(r"pass:'parola1[^']*'", lambda m: given, command)
+    assert found == 1
     key = re.search(r"\b[0-9a-f]{64}\b", run(command))[0]
 
     run(inner, [(r"Enter password.*:", key + "\n")])

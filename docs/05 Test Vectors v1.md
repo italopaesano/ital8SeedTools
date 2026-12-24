@@ -8,7 +8,7 @@ Known inputs and expected outputs for every part of the [format specification](0
 
 Each vector pairs fixed inputs with expected outputs, so that any implementation, including one written by hand during manual recovery, can check itself.
 
-**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-23, in the same way, at commit `5db569fe4a10e7553764a2b6f0958cbbb22d3857`. External vectors (section 2) come from their standards and are never recomputed.
+**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-24, at commit `72e772b4409629e0c32619cd6de587b6f274c23d`: B was updated from the documents by the same author as A. External vectors (section 2) come from their standards and are never recomputed.
 
 **Variants.** Every KDF-dependent group has a fast variant, with small parameters for quick development cycles, and a default variant, with the real parameters, for conformance.
 
@@ -43,17 +43,75 @@ Named inputs reused by several vectors. They are test values only and MUST never
 
 These exercise the accumulator and the final extraction described in the [program specification](../SPEC.md).
 
-- **GEN-ACC-1.** Every game played by the user. Records: the seven records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₇` (32 bytes each), then the entropy and the words, for 12 words and for 24, all `PENDING`.
+- **GEN-ACC-1.** Every game played by the user. Records: the seven records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. The data of every record, whatever its label, are the same 32 bytes `00 01 … 1f`: this vector exercises the chain, not the inner layout of each record. Expected: `acc₀` … `acc₇` (32 bytes each), then the entropy and the words, for 12 words and for 24.
 
-- **GEN-ACC-2.** Every game skipped, and no hardware generator: the four labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`, with the same 32 bytes as in GEN-ACC-1. Expected: as for GEN-ACC-1, all `PENDING`.
+  ```text
+  acc₀  = 37393d19d4823e6424d1c73c27b0daf8bcb3da0ca71ad5e712d65650815721e0
+  acc₁  = ba1ad03e1aaa3edce9c2494b915d805bada7e53d512f80a5f8cbd56b90587da0
+  acc₂  = a9fd2ec2c27e10fd0e836ed63c25bb623b6dd2d5f447c0bc3bc367952283cede
+  acc₃  = 2d0964af4b5d52eaf7291ed43d5acd5bd7ad75a2424e17cf58b6e904226f85f3
+  acc₄  = d96ec07cc8cae6fa262f11ccf73bb48b202646b6dc2ae8be0348834ed0f60ef2
+  acc₅  = b27376392f9c7d0470a64311b2ff8a9fe1c17d7e46de3d61b5ff3818d9452dc5
+  acc₆  = d2a24c76ceb72a7146357eeb0ee2346feecbe0269a5e987461a331ed05577a28
+  acc₇  = de96548f093e745c0ba58728ddcdc06e784eb15e43645d356849e5440d921e7d
+  entropy, 12 words = 8e7799c59fc07b63f0db0d2228608c4a
+  words = mobile rubber imitate display amateur rapid sell giant captain drink cart
+          noise
+  entropy, 24 words = c9a4035ef817cec9273d3963817f0412aa6c1beaafb54a27d49fbc195a92f70e
+  words = situate cactus stumble usual language goose ostrich poet glory armor scissors
+          census plug assume primary wall enforce dirt child join noble enact switch
+          swim
+  ```
 
-- **GEN-PWD-1.** Eight words, from a generation session: the 11-byte expansion of `acc₇` of GEN-ACC-1 and the 8 words, all `PENDING`.
+- **GEN-ACC-2.** Every game skipped, and no hardware generator: the four labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`, with the same 32 bytes as in GEN-ACC-1. Expected: as for GEN-ACC-1.
 
-- **GEN-PWD-2.** Eight words, for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.
+  ```text
+  acc₀  = 37393d19d4823e6424d1c73c27b0daf8bcb3da0ca71ad5e712d65650815721e0
+  acc₁  = ba1ad03e1aaa3edce9c2494b915d805bada7e53d512f80a5f8cbd56b90587da0
+  acc₂  = 8cba7b2ce8f98987b1a789f31efefcd9da383270424ffa4edc9f6e4271e4cbd3
+  acc₃  = 5b8f126403b946aa8fe2ea9aa8a7e97031ca2973fc74adb22137c26ed1445324
+  acc₄  = 5f2812332f505cef60b427f7ebcf06d017ded72437f9c1328eb7a19ec4fc270d
+  acc₅  = d74438ea7c09d755d28dba531ecb03ebd00fbacdb45afe3902fc642cbecd2a25
+  acc₆  = 01d9aafa979e40d45c7e91ec2bb533af291bc7d267daa4be401ae102b1d43572
+  acc₇  = 886a110a4b0bab5acc00c9acd0840f004a1834efa89a65a1a02a4291c7297fb7
+  entropy, 12 words = bc08d4380b69510c6e74fbc99fb5133d
+  words = rose effort asthma bitter never mail right panda sister world dynamic knife
+  entropy, 24 words = 4ead56cf700f1a580378ffdb8ba6476ab9662f5676d1c40aec23d68da91db0cf
+  words = exchange height record theme vast clown assume cable swear frog mushroom step
+          nose bless flush surface series first angry public surround mom segment tool
+  ```
 
-- **GEN-PWD-3.** Code, from a generation session: the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters, all `PENDING`.
+- **GEN-PWD-1.** Eight words, from a generation session: the 11-byte expansion of `acc₇` of GEN-ACC-1 and the 8 words.
 
-- **GEN-PWD-4.** Code, for existing content: the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters, all `PENDING`.
+  ```text
+  okm   = 9ff93abf85915250c6b1f8
+  words = paper six quiz arctic benefit chronic bracket disease
+  ```
+
+- **GEN-PWD-2.** Eight words, for existing content: reduced accumulator with initial message `08` and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`, each with data `00 01 … 1f`. Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words.
+
+  ```text
+  acc₀  = a46adb294a517509b124bfb8b6b24fa172c6b5d2db4bdcd8ee79b491f7227f51
+  acc₁  = 0134c606484e19a8e675a1b5d999f84c6a8e98780e01b23abc75dae8f7fa1756
+  acc₂  = 7b6cdc9a072af970935ba3ab32812543e61a35eb57f7934dcc36335086466bda
+  acc₃  = 04e0a9148d28c040cd56dafd2f6e00d00b5661558ced19ea1a1de0d500a7c16d
+  okm   = 5dc22709cc52d323e02ef5
+  words = fruit bachelor second obvious coffee music level team
+  ```
+
+- **GEN-PWD-3.** Code, from a generation session: the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters.
+
+  ```text
+  okm   = 3392ba61eeb6d4608c2d64cf
+  code  = 6e9bmrfepva6131dck
+  ```
+
+- **GEN-PWD-4.** Code, for existing content: the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters.
+
+  ```text
+  okm   = ac0be210d937b6fdff28d18c
+  code  = ng5y446s6yvfvzs8t6
+  ```
 
 Labels used: `ital8-seed-tools/v3/init` for acc₀ and `ital8-seed-tools/v3/bip39/12` and `ital8-seed-tools/v3/bip39/24` for the expansions; `ital8-seed-tools/v1/password-init` for the reduced accumulator, `ital8-seed-tools/v1/password` for the eight words and `ital8-seed-tools/v1/password-code` for the code. The first three were fixed on 2026-12-24 with the seven records, the last one on the same day; the other two on 2026-12-19.
 

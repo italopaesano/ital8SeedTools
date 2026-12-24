@@ -57,18 +57,18 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 ### Passo 1 — Il calcolo
 
-- [ ] **1.1** Documenti per primi: SPEC 2 e 6 (sette record, `v3`, caselle tolte), 7.1.1 (tre tipi di password), Test Vectors sezione 4
-- [ ] **1.2** `accumulator`, `generation`, `extract`, `estimate`: sette record, computer e chip per primi, ritorno ai dadi
-- [ ] **1.3** `password`: parole, codice, propria; forme perdonate alla rilettura
-- [ ] **1.4** Prove del nucleo aggiornate, `dev/accept_gen.py` generale
-- [ ] **1.5** Seconda implementazione aggiornata dai documenti; vettori nuovi accettati solo se le due coincidono
+- [x] **1.1** Documenti per primi: SPEC 2 e 6 (sette record, `v3`, caselle tolte), 7.1.1 (tre tipi di password), Test Vectors sezione 4
+- [x] **1.2** `accumulator`, `generation`, `extract`, `estimate`: sette record, computer e chip per primi, ritorno ai dadi
+- [x] **1.3** `password`: parole, codice, propria; forme perdonate alla rilettura
+- [x] **1.4** Prove del nucleo aggiornate, `dev/accept_gen.py` generale
+- [x] **1.5** Seconda implementazione aggiornata dai documenti; vettori nuovi accettati solo se le due coincidono
 
 ### Passo 2 — Ricetta e comandi
 
-- [ ] **2.1** Ricetta: tipo di password nello strato `envelope`, parte leggibile diversa per ogni tipo; Format Specification §2 e §9
-- [ ] **2.2** `i8st-wrap --password parole|codice|propria`; `i8st-unwrap` accetta le forme perdonate
-- [ ] **2.3** Procedura manuale: tre tipi di password, prova eseguita alla lettera
-- [ ] **2.4** Prove dei comandi
+- [x] **2.1** Ricetta: tipo di password nello strato `envelope`, parte leggibile diversa per ogni tipo; Format Specification §2 e §9
+- [x] **2.2** `i8st-wrap --password parole|codice|propria`; `i8st-unwrap` accetta le forme perdonate
+- [x] **2.3** Procedura manuale: tre tipi di password, prova eseguita alla lettera
+- [x] **2.4** Prove dei comandi
 
 ### Passo 3 — Il primo viaggio
 

@@ -389,7 +389,7 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
 - **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
-- **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite.
+- **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite. La ricetta dice però di che tipo è la password della cifratura (8 parole, codice, propria): non è un indizio, serve a sapere cosa cercare tra le carte.
 
 ## 11. Versionamento e pacchettizzazione
 

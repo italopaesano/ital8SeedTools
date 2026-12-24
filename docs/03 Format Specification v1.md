@@ -1,6 +1,6 @@
 # ital8 seed tools — Format Specification v1
 
-Dec 19, 2026, revised Dec 23, 2026 · @Italo
+Dec 19, 2026, revised Dec 24, 2026 · @Italo
 
 This document specifies, byte by byte, the files produced by the ital8 seed tools, so that anyone can read them without the tools’ code.
 
@@ -18,7 +18,7 @@ These rules apply to every section unless a section says otherwise.
 
 - Integers are unsigned and big-endian.
 - Text is UTF-8. Passwords that go through a KDF of this specification (sections 5 and 7) are normalized to Unicode NFKD before use, as BIP39 does for passphrases. The password of the outer container is not (section 8).
-- Passwords produced by the tools are lowercase BIP39 English words separated by a single ASCII space, so they are pure ASCII.
+- Passwords produced by the tools are pure ASCII, in one of two forms: lowercase BIP39 English words separated by a single space, or a code of 18 characters among `0123456789abcdefghjkmnpqrstvwxyz`, without separators. A password chosen by the user is used as typed, except when all its words belong to the BIP39 English list: then it takes the form of the words.
 - Binary values inside JSON are lowercase hexadecimal strings.
 - Timestamps are ISO 8601 in UTC, for example `2026-12-19T10:05:00Z`.
 - JSON written by the tools is canonical: keys sorted by Unicode code point, no insignificant whitespace, UTF-8 without escaping of non-ASCII characters. Strings escape only `"`, `\` and the control characters below U+0020: `\b`, `\t`, `\n`, `\f` and `\r` in short form, the others as `\u00xx` with lowercase digits. Readers MUST accept any valid JSON.
@@ -159,7 +159,7 @@ A standard archive with a weak password, for deterrence and to protect the cover
 
 Each backup gets a recipe: a Markdown file for people, with a machine-readable block that `i8st-unwrap` can follow. It records what the files cannot say about themselves, above all that an image carries a payload.
 
-The recipe MUST NOT contain passwords, password hints, or where passwords are kept. It SHOULD be stored apart from the backup: found together, it cancels the deception layers, though not the inner layer.
+The recipe MUST NOT contain passwords, password hints, or where passwords are kept. The kind of the inner password, in the key `password` below, is not a hint: it tells the owner what to look for among the papers, and the security of the format does not rely on its being unknown. It SHOULD be stored apart from the backup: found together, it cancels the deception layers, though not the inner layer.
 
 The machine-readable part is the first fenced code block with info string `ital8-seed-tools-recipe`, containing JSON:
 
@@ -178,12 +178,12 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 | --- | --- |
 | `7z-outer`, `zip-outer` | `file`, `sha256` |
 | `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (1), `kdf`, `params` |
-| `envelope` | `file`, `sha256`, `kdf`, `params` |
+| `envelope` | `file`, `sha256`, `kdf`, `params`, `password` |
 | `7z-inner` | `sha256` |
 | `seed-json` | none |
 | `file` | none |
 
-`kdf` and `params` use the names of section 5.
+`kdf` and `params` use the names of section 5. `password` is optional, and its values are `words` (eight words produced by the tools), `code` (the code of 18 characters) and `own` (chosen by the user); readers MUST NOT depend on it.
 
 The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
 
@@ -195,6 +195,7 @@ Each structure carries its own integer version, and a new version is issued only
 
 - The envelope (`format`), `seed.json` (`format`), the steganography method (`method_version`) and the recipe (`recipe`) are versioned independently.
 - Readers MUST keep supporting every earlier version.
+- A new optional key, which a reader can ignore and still open the backup, does not need a new version. `password` in the recipe was added this way on 2026-12-24.
 - Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys. For `seed.json`, rejecting means saying so and not interpreting it: its content is still given to the user (section 6).
 
 ## 11. Test vectors and fixed names

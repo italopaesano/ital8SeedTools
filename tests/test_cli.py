@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import pytest
-from console import converse, shown_words
+from console import converse, shown_code, shown_words
 from samples import FAST, WORDS_12, noise, picture
 from traces import CALLS, written
 
@@ -18,7 +18,7 @@ QUICK = "--parametro memory_kib=8192 --parametro lanes=1"
 STEGO, CONTAINER = "nascosta è qui", "debole"
 
 # Questions of each command, with their answers.
-GENERATED = [(r"Ti fidi d[\s\S]*Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")]
+GENERATED = [(r"Ti fidi d[\s\S]*Premi un tasto", " "), (r"Ridigita la password, .*: $", lambda s: shown_words(s) + "\n")]
 NEW_STEGO = [(r"Password della steganografia: $", STEGO + "\n"), (r"Ripeti la password: $", STEGO + "\n")]
 NEW_CONTAINER = [(r"Password del contenitore: $", CONTAINER + "\n"), (r"Ripeti la password: $", CONTAINER + "\n")]
 OPEN_CONTAINER = [(r"Password del contenitore .*: $", CONTAINER + "\n")]
@@ -123,15 +123,41 @@ def test_dice(shell):
     answers = [(rf"Lancio {n} di 35", str(n % 6 + 1)) for n in range(35)]
     made = shell(f"i8st-wrap --dadi {QUICK} seed.json -o b", [
         *answers, (r"Bastano i tuoi dadi[\s\S]*Premi un tasto", " "),
-        (r"Ridigita le 8 parole: $", lambda s: shown_words(s) + "\n")])
+        (r"Ridigita la password, .*: $", lambda s: shown_words(s) + "\n")])
     assert made.code == 0
 
 
 def test_transcription_errors_show_the_words_again(shell):
     made = shell(f"i8st-wrap {QUICK} seed.json -o b", [
-        (r"Premi un tasto", " "), (r"Ridigita le 8 parole: $", "sbagliata\n"),
-        (r"non coincidono[\s\S]*Premi un tasto", " "), (r"Ridigita le 8 parole: $", lambda s: f"  {shown_words(s).upper()} \n")])
+        (r"Premi un tasto", " "), (r"Ridigita la password, .*: $", "sbagliata\n"),
+        (r"non coincidono[\s\S]*Premi un tasto", " "), (r"Ridigita la password, .*: $", lambda s: f"  {shown_words(s).upper()} \n")])
     assert made.code == 0
+
+
+def test_a_code_instead_of_the_words(shell):
+    retyped = lambda screen: shown_code(screen).upper().replace("0", "O").replace("1", "l")
+    made = shell(f"i8st-wrap --password codice {QUICK} --ricetta r.md seed.json -o b", [
+        (r"non contiene mai le lettere[\s\S]*Premi un tasto".replace("non", "Non"), " "), (r"Ridigita la password, .*: $", lambda s: retyped(s) + "\n")])
+    code = shown_code(made.screen)
+    assert made.code == 0 and len(code) == 18
+    text = (shell.folder / "r.md").read_text()
+    assert recipe.parse(text.encode()).layers[0]["password"] == "code" and "il codice di 18 caratteri" in text and code not in text
+    groups = "-".join(code[i : i + 6] for i in (0, 6, 12))
+    assert shell("i8st-unwrap b | i8st-check", open_inner(f" {groups.upper()} ")).code == 0
+
+
+@pytest.mark.parametrize("chosen, retyped", [
+    ("La mia nonna, 1962", "La mia nonna, 1962"), ("perché l'ho scelta", "perché l'ho scelta"),
+    ("Abandon  ability Able", "abandon ability able"),  # only words of the list: the form of the words
+    ("7K3F9A2MWQ8XH4TZ10", "7K3F9A2MWQ8XH4TZ10"),  # it looks like a code, but it is not one
+])
+def test_a_password_of_the_user(shell, chosen, retyped):
+    first = (r"nessun programma può misurare[\s\S]*Password dello strato interno: $", "corta, 13 car\n")
+    made = shell(f"i8st-wrap --password propria {QUICK} --ricetta r.md seed.json -o b", [
+        first, (r"almeno 14 caratteri[\s\S]*Password dello strato interno: $", chosen + "\n"), (r"Ripeti la password: $", chosen + "\n")])
+    assert made.code == 0
+    assert recipe.parse((shell.folder / "r.md").read_bytes()).layers[0]["password"] == "own" and chosen not in (shell.folder / "r.md").read_text()
+    assert shell("i8st-unwrap b | i8st-check", open_inner(retyped)).code == 0
 
 
 def test_words_leave_no_trace_in_the_scrollback(shell):
@@ -214,6 +240,8 @@ def test_refusing_the_environment(shell, programs):
     ("i8st-wrap --parametro memory_kib=99999999999 seed.json > x", 2, "fuori dai limiti"),
     ("i8st-wrap --parametro boh=1 seed.json > x", 2, "parametro non valido"),
     ("i8st-wrap seed.json -o copertura.png", 2, "esiste già"),
+    ("i8st-wrap --password propria --dadi seed.json > x", 2, "togli --dadi"),
+    ("i8st-wrap --password boh seed.json > x", 2, "--password"),
     ("i8st-wrap seed.json -o x --ricetta copertura.png", 2, "esiste già"),
     ("i8st-wrap mancante -o x", 1, "mancante"),
     ("i8st-hide --copertura copertura.png seed.json -o x", 2, "si possono nascondere solo"),

@@ -10,7 +10,7 @@ Servono quattro cose e un ambiente sicuro; senza una di esse la procedura non ar
 
 - **Il backup**, cioè il file da aprire.
 - **La ricetta** del backup: dice quali strati ci sono e in che ordine. Se manca, si prova la catena completa descritta qui sotto.
-- **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno, di 8 parole.
+- **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno. La ricetta dice di che tipo è quest’ultima: 8 parole, un codice di 18 caratteri, oppure una password scelta da chi ha fatto il backup.
 - **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](03%20Format%20Specification%20v1.md) stampata.
 
 * **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](05%20Test%20Vectors%20v1.md). Servono al passo 2 e si ricostruiscono dalla sola carta.
@@ -74,7 +74,17 @@ Dall’intestazione si annotano `kdf`, `params` e `salt`: servono al passo 4.
 
 ## Passo 4 — Chiave
 
-La password forte, allungata con la funzione indicata in `kdf`, diventa la chiave del 7z interno: 64 caratteri esadecimali minuscoli. Le parole si scrivono minuscole, separate da un solo spazio.
+La password forte, allungata con la funzione indicata in `kdf`, diventa la chiave del 7z interno: 64 caratteri esadecimali minuscoli. Conta ogni carattere, quindi la forma deve essere quella giusta:
+
+- **8 parole**: minuscole, separate da un solo spazio.
+- **Codice di 18 caratteri**: minuscolo, tutto attaccato, senza trattini. Non contiene mai le lettere i, l, o, u: se sul foglio se ne vede una, è un 1 o uno 0.
+- **Password propria**: scritta esattamente come allora. Se è fatta solo di parole inglesi della lista BIP39, si scrive come le 8 parole.
+
+Se una password propria contiene accenti, simboli o un apostrofo, nei comandi qui sotto si mette `hexpass:<esadecimale>` al posto di `pass:'…'`. L'esadecimale lo stampa questo comando, che chiede la password senza mostrarla:
+
+```sh
+python3 -c 'import getpass, unicodedata; print(unicodedata.normalize("NFKD", getpass.getpass()).encode().hex())'
+```
 
 Se `kdf` vale `argon2id`:
 

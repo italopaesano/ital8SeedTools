@@ -52,6 +52,11 @@ def converse(script: str, answers: list, cwd, env: dict, accept_environment: boo
     return Result(os.waitstatus_to_exitcode(os.waitpid(pid, 0)[1]), screen, waiting)
 
 
+def shown_code(screen: str) -> str:
+    """The code of the last alternate screen, without the spaces between its groups."""
+    return "".join(re.search(r"([0-9a-z]{6}) {3}([0-9a-z]{6}) {3}([0-9a-z]{6})", screen[screen.rindex("\x1b[?1049h"):]).groups())
+
+
 def shown_words(screen: str) -> str:
     """The numbered words of the last alternate screen, in order."""
     page = screen[screen.rindex("\x1b[?1049h"):]
