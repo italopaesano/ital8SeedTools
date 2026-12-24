@@ -117,7 +117,7 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 - [x] **8.1** Prova dell'immagine live riscritta per i due viaggi
 - [x] **8.2** `nix flake check` per intero
-- [ ] **8.3** Immagine live costruita, SHA-256 annotato
+- [x] **8.3** Immagine live costruita, SHA-256 annotato
 
 ### Passo 9 — Rilettura
 
@@ -126,6 +126,15 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - [x] **9.3** Bozzetto tolto, dati personali cercati nel ramo, riepilogo « Cosa guardare »
 
 ## Cosa guardare
+
+**Cosa è stato verificato** (24/12/2026)
+
+- `nix flake check` per intero sul commit `8ecb43e`: 435 prove di nucleo e comandi, 24 percorsi dell'interfaccia con tasti e clic veri, vettori uguali tra le due implementazioni, hardware simulato, immagine live dall'accensione allo spegnimento.
+- L'immagine live, in macchina virtuale: andata, ritorno subito e ritorno un altro giorno dalle due chiavette, con un chip simulato; i dischi interni non si toccano.
+- I backup fatti con la 0.0.1 e la 0.0.2 si aprono, con e senza ricetta.
+- 63 errori messi apposta nel codice nuovo: le prove li vedono tutti, dopo averne chiusi quattro buchi.
+- Disegnare le mappe costa meno di 12 millisecondi a fotogramma, anche a tutto schermo.
+- Immagine live `ital8-seed-tools-0.0.3-live.iso`, dal commit `844baf6`. SHA-256: `b2f234c6eb2439aedf629672b5595089ebc31ee2f31c555eb8e97db77c49d9fc`.
 
 **Domande rimaste al maintainer**
 
