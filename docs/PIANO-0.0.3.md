@@ -72,35 +72,35 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 ### Passo 3 — Il primo viaggio
 
-- [ ] **3.1** Temi: ordine e tema di partenza
-- [ ] **3.2** Disegni di base: forziere, lucchetti, corsie, isole, barca, stella e spunta
-- [ ] **3.3** Viaggio a tappe: pagina della mappa, timbri, striscia in alto
-- [ ] **3.4** Mappa per mare, con la pesca vera del computer e del chip
-- [ ] **3.5** Le due pagine all'inizio, con il testo nuovo della prima, e « rompi i lucchetti » dietro « Perché? »
-- [ ] **3.6** Tastiera e dadi adattati; caselle e vecchia spiegazione tolte
-- [ ] **3.7** Bivio, parole da salvare da sé, fine
-- [ ] **3.8** `i8st-gen` con lo stesso viaggio
+- [x] **3.1** Temi: ordine e tema di partenza
+- [x] **3.2** Disegni di base: forziere, lucchetti, corsie, isole, barca, stella e spunta
+- [x] **3.3** Viaggio a tappe: pagina della mappa, timbri, striscia in alto
+- [x] **3.4** Mappa per mare, con la pesca vera del computer e del chip
+- [x] **3.5** Le due pagine all'inizio, con il testo nuovo della prima, e « rompi i lucchetti » dietro « Perché? »
+- [x] **3.6** Tastiera e dadi adattati; caselle e vecchia spiegazione tolte
+- [x] **3.7** Bivio, parole da salvare da sé, fine
+- [x] **3.8** `i8st-gen` con lo stesso viaggio
 
 ### Passo 4 — Nascondere
 
-- [ ] **4.1** Il sottosuolo su misura
-- [ ] **4.2** « Progetta il nascondiglio »
-- [ ] **4.3** Cripta: tre tipi di password, controllo prima di chiudere, opzioni avanzate, poca memoria
-- [ ] **4.4** Parete e botola
-- [ ] **4.5** File, poi mappa: cosa può dire, disegno, `.md` e pagina da stampare
-- [ ] **4.6** « Proteggi una seed o un file » parte dal progetto
+- [x] **4.1** Il sottosuolo su misura
+- [x] **4.2** « Progetta il nascondiglio »
+- [x] **4.3** Cripta: tre tipi di password, controllo prima di chiudere, opzioni avanzate, poca memoria
+- [x] **4.4** Parete e botola
+- [x] **4.5** File, poi mappa: cosa può dire, disegno, `.md` e pagina da stampare
+- [x] **4.6** « Proteggi una seed o un file » parte dal progetto
 
 ### Passo 5 — Tornare
 
-- [ ] **5.1** « Il tesoro è nascosto »: segreti cancellati, subito o un altro giorno
-- [ ] **5.2** Il ritorno sui file veri, porta per porta
-- [ ] **5.3** « Recupera »: con la mappa, al buio, catene insolite, seed rovinata, file qualsiasi
+- [x] **5.1** « Il tesoro è nascosto »: segreti cancellati, subito o un altro giorno
+- [x] **5.2** Il ritorno sui file veri, porta per porta
+- [x] **5.3** « Recupera »: con la mappa, al buio, catene insolite, seed rovinata, file qualsiasi
 
 ### Passo 6 — Prove dell'interfaccia
 
-- [ ] **6.1** Scenari riscritti: percorso intero, saltato, fatto dal computer, ritorno, password sbagliate, recupero al buio
-- [ ] **6.2** Scritture su disco, uscita durante il lavoro, segreti non copiabili, poca memoria
-- [ ] **6.3** Ogni pagina in ogni tema e in due misure; tempi di disegno
+- [x] **6.1** Scenari riscritti: percorso intero, saltato, fatto dal computer, ritorno, password sbagliate, recupero al buio
+- [x] **6.2** Scritture su disco, uscita durante il lavoro, segreti non copiabili, poca memoria
+- [x] **6.3** Ogni pagina in ogni tema e in due misure; tempi di disegno
 
 ### Passo 7 — Documenti
 

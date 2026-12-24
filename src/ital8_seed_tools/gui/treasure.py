@@ -26,7 +26,7 @@ def steps(value: recipe.Recipe) -> list[Step]:
     for item in value.layers:
         if door := DOORS.get(item["type"]):
             if item["type"] == recipe.ENVELOPE:
-                need = text("gui.treasure.encryption", kdf=item["kdf"], memory=f"{memory_needed(item['kdf'], item['params']) / 2**30:g}")
+                need = text("gui.treasure.encryption", kdf=item["kdf"].capitalize(), memory=f"{memory_needed(item['kdf'], item['params']) / 2**30:g}")
                 need += " " + text(f"gui.treasure.kind.{item['password']}")
             else:
                 need = text(f"gui.treasure.need.{item['type']}")

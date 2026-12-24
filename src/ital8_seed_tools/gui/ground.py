@@ -313,7 +313,7 @@ def draw_return(c, theme: Theme, back, here: float, target: int, walking: bool, 
     if not back.known:
         trail = [along(site.back, here * k / 40)[:2] for k in range(41)]
         darkness(c, theme, [*((px, py - 17, 46) for px, py in trail if py > 200), (x + 6, y - 15, 88)])
-    for number, room in enumerate(back.rooms, 1):
+    for number, room in enumerate(back.rooms[: back.found], 1):
         hatch = room == HATCH
         note = text("gui.ground.open") if room in opened else back.stops[number].note
         write_place(c, theme, back.stops[number].name, note, *((site.exit + 58, 169) if hatch else name_place(site, room)), dark=not back.known)

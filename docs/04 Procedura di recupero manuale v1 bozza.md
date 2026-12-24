@@ -10,7 +10,7 @@ Servono quattro cose e un ambiente sicuro; senza una di esse la procedura non ar
 
 - **Il backup**, cioè il file da aprire.
 - **La ricetta** del backup: dice quali strati ci sono e in che ordine. Se manca, si prova la catena completa descritta qui sotto.
-- **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno. La ricetta dice di che tipo è quest’ultima: 8 parole, un codice di 18 caratteri, oppure una password scelta da chi ha fatto il backup.
+- **Le password**: quella debole del contenitore, quella della steganografia e quella forte dello strato interno. Sulla mappa e sul foglio si chiamano password della botola, della parete e della cripta. La ricetta dice di che tipo è quest’ultima: 8 parole, un codice di 18 caratteri, oppure una password scelta da chi ha fatto il backup.
 - **Il kit di recupero**: chiavetta con il sistema live (7zz, OpenSSL 3.2 o successivo con Argon2, Python 3) e la [specifica del formato](03%20Format%20Specification%20v1.md) stampata.
 
 * **I vettori di prova della steganografia**, stampati: sezione 7 dei [Test Vectors v1](05%20Test%20Vectors%20v1.md). Servono al passo 2 e si ricostruiscono dalla sola carta.

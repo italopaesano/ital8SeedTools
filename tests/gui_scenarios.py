@@ -171,12 +171,12 @@ def confirm_if_asked(r: Robot, *expected: str) -> None:
         time.sleep(0.05)
 
 
-def save_files(r: Robot, extension: str) -> None:
+def save_files(r: Robot, name: str) -> None:
     """The file on a stick, the map on another one; then the program has forgotten everything."""
     r.click("Esci con il file")
     r.wait("Dove salvo il file?")
     r.click("chiavetta1")
-    assert r.fields() == [f"backup.{extension}"]
+    assert r.fields() == [name]
     r.shot("salva")
     r.click("Salva")
     confirm_if_asked(r, "Il nascondiglio")
@@ -330,7 +330,7 @@ def by_hand(r: Robot) -> None:
     paint_the_wall(r)
     close_the_hatch(r)
     r.shot("botola-chiusa")
-    save_files(r, "7z")
+    save_files(r, "backup.7z")
     assert not any(session._accumulator.state)  # nothing is left: from here on only files and paper (R-PROVA-1)
 
     known = recipe.parse((HOME / "chiavetta2/ricetta.md").read_bytes())
@@ -374,7 +374,7 @@ def skipped(r: Robot) -> None:
     plan(r)
     code = note_secret(r, "Un codice")
     r.wait("Il nascondiglio")
-    save_files(r, "i8st")
+    save_files(r, "backup.i8st")
     opened = wrap.unwrap((HOME / "chiavetta1/backup.i8st").read_bytes(), code)
     seed = seedfile.parse(opened.content).words
     r.click("Torno un altro giorno")
@@ -391,7 +391,7 @@ def skipped(r: Robot) -> None:
     r.wait("Hai la mappa del tesoro?")
     r.click("No, vado a tentoni")
     r.wait("Il ritorno")
-    assert journey(r).visible == 1 and "ancora da scoprire" in r.texts()
+    assert journey(r).visible == 1 and "ancora da scoprire" in r.texts() and "La cripta" not in r.texts()  # not before one gets there
     r.shot("al-buio")
     open_door(r, "Avanti, a tentoni", "La cripta", code.upper().replace("0", "O").replace("1", "l"))
     assert take_the_treasure(r) == seed
@@ -473,19 +473,32 @@ def played_by_the_computer(r: Robot) -> None:
     r.press("Return")
     r.wait_text("servono almeno 14 caratteri")
     r.shot("troppo-corta")
-    r.type(", ma non lo è più")
+    r.type(", ma adesso va bene")  # what was already typed is still there
     r.press("Return")
-    r.type("troppo corta, ma non lo è più")
-    assert "accenti o simboli" in r.texts() and "nessun programma può misurare" in " ".join(r.texts().splitlines())
+    r.type("troppo corta, ma adesso va bene")
+    assert "nessun programma può misurare" in " ".join(r.texts().splitlines()) and "31 caratteri: la lunghezza c'è" in r.texts()
     r.shot("password-mia")
     r.press("Return")
     r.wait("Il nascondiglio")
     close_the_hatch(r)
-    save_files(r, "7z")
+    save_files(r, "backup.7z")
     r.click("Torno a prenderlo adesso")
     open_door(r, "Vai alla botola", "La botola", "debole")
-    open_door(r, "Vai alla cripta", "La cripta", "troppo corta, ma non lo è più")
+    open_door(r, "Vai alla cripta", "La cripta", "troppo corta, ma adesso va bene")
     assert len(take_the_treasure(r)) == 24
+
+
+def warnings_on_passwords(r: Robot) -> None:
+    """Accents can be missing on another keyboard; two different copies are refused (R-PACK-3)."""
+    on_screen(lambda: r.main._show(protection.NewPasswordPage("Password della botola", "")))
+    on_screen(lambda: r._page()._first.set_text("perché"))
+    assert "accenti o simboli" in r.texts()
+    on_screen(lambda: r._page()._first.set_text("perche"))
+    assert "accenti o simboli" not in r.texts()
+    r.press("Tab")
+    r.type("perchi")
+    r.press("Return")
+    assert "Le due digitazioni non coincidono." in r.texts()
 
 
 def second_thoughts(r: Robot) -> None:
@@ -529,7 +542,7 @@ def wrong_paper(r: Robot) -> None:
     note_secret(r)
     r.wait("Il nascondiglio")
     paint_the_wall(r)
-    save_files(r, "png")
+    save_files(r, "immagine.png")
     r.click("Torno a prenderlo adesso")
     r.wait("Il ritorno")
     r.click("Vai alla parete")
@@ -586,7 +599,7 @@ def protect_words(r: Robot) -> None:
     r.click("Avanti")
     first = read_secret(r)
     r.wait("Il nascondiglio")
-    save_files(r, "i8st")
+    save_files(r, "backup.i8st")
     opened = wrap.unwrap((HOME / "chiavetta1/backup.i8st").read_bytes(), first)
     assert seedfile.parse(opened.content).words == WORDS_12
     r.click("Torno a prenderlo adesso")
@@ -605,7 +618,7 @@ def protect_and_recover_file(r: Robot) -> None:
     plan(r)
     inner = note_secret(r)
     r.wait("Il nascondiglio")
-    save_files(r, "i8st")
+    save_files(r, "backup.i8st")
     r.click("Torno un altro giorno")
     r.wait("Fatto")
     r.click("Un'altra operazione")
@@ -762,11 +775,13 @@ def too_little_memory(r: Robot) -> None:
     plan(r)
     inner = note_secret(r)
     r.wait_text("Memoria insufficiente: servono 2048 MiB")
+    top, bottom = on_screen(lambda: [r._centre(w)[1] for w in (r._page()._problem, r._page()._strength)])
+    assert top < bottom < 500  # both can be seen without scrolling
     r.shot("memoria")
     protection.STRENGTHS[0] = ("argon2id", QUICK)
     r.click("8 parole")  # the same password: it may already be on paper
     r.wait("Il nascondiglio")
-    save_files(r, "i8st")
+    save_files(r, "backup.i8st")
     assert wrap.unwrap((HOME / "chiavetta1/backup.i8st").read_bytes(), inner).name == "appunti.zip"
 
 
@@ -1075,7 +1090,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, every_page_in_every_theme, theme_menu, *COMMANDS]
 

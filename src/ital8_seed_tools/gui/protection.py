@@ -51,8 +51,12 @@ class KindPage(ChoicePage):
         if offer_dice:
             advanced.append(self._dice)
         advanced.append(box(HORIZONTAL, caption(text("gui.kind.strength")), self._strength))
-        self.add(Gtk.Expander(label=text("gui.kind.advanced"), child=advanced, expanded=bool(problem)))
+        self.add(expander := Gtk.Expander(label=text("gui.kind.advanced"), child=advanced, expanded=bool(problem)))
         self.problem(problem)
+        if problem:  # what happened, and the way out of it, before anything else
+            column = self._problem.get_parent()
+            column.reorder_child_after(self._problem, column.get_first_child())
+            self.body.reorder_child_after(expander, None)
 
     @property
     def dice(self) -> bool:
@@ -111,7 +115,7 @@ class OwnPasswordPage(NewPasswordPage):
     def _done(self) -> None:
         if 0 < len(self._first.get_text()) < OWN_LENGTH:
             self.problem(text("cli.short-password", least=OWN_LENGTH))
-            self._first.grab_focus()
+            self._first.get_delegate().grab_focus_without_selecting()  # one goes on writing, instead of starting again
         else:
             super()._done()
 
