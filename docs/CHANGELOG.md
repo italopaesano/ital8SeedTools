@@ -2,6 +2,23 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
+## 0.0.3 — 24/12/2026
+
+Due viaggi al posto dei giochi in fila. **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.
+
+- **Per mare si crea la chiave.** Una mappa a tappe: computer, chip, tastiera, dadi, forziere. Ogni fonte ha una corsia e un lucchetto: si chiude bene, male o resta aperto, e si vede perché.
+- **Le caselle non ci sono più:** l'utente mette tastiera e dadi.
+- **24 parole già scelte;** al bivio si può passare a 12.
+- **Il bivio:** fermarsi e salvare le parole da sé, oppure nasconderle con il programma. Finché non c'è un file si può tornare indietro.
+- **Sotto terra si nasconde.** Il nascondiglio si progetta prima, e la mappa si costruisce mentre si sceglie. La cifratura c'è sempre.
+- **Tre modi di chiudere la cripta:** 8 parole, un codice di 18 caratteri, una password propria di almeno 14. Prima di chiudere si può controllare il foglio.
+- **La ricetta è la mappa del tesoro:** disegnata, e in una pagina PDF da stampare accanto al file che il programma legge.
+- **Il ritorno** prende il posto della prova di recupero: il programma dimentica tutto, e le parole si rivedono solo rifacendo la strada, subito o un altro giorno. Senza la mappa si va a tentoni, una porta alla volta.
+- **Spiegazione** in due pagine: a parole, poi con le due mappe.
+- **Tema iniziale** Scacchi chiaro, poi Tavolo chiaro.
+- **Comandi:** `i8st-wrap --password parole|codice|propria`.
+- **Calcolo:** sette record al posto di dieci, computer e chip per primi. Cambiano solo i vettori della generazione, confermati dalle due implementazioni.
+
 ## 0.0.2 — 24/12/2026
 
 Interfaccia rifatta dopo la prima prova del maintainer. **Non ancora per una seed vera.** I backup fatti con la 0.0.1 si aprono.

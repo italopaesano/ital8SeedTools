@@ -12,13 +12,19 @@ Genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parol
 | `i8st-gen`, `i8st-show`, `i8st-wrap`, `i8st-hide`, `i8st-reveal`, `i8st-pack`, `i8st-unwrap`, `i8st-check` | Gli stessi passi da terminale, uno per comando, da collegare tra loro |
 | Immagine live | Un sistema che si avvia da chiavetta, senza rete, senza swap e senza dischi interni: è il posto giusto per una seed vera |
 
-Un backup completo è una matrioska: contenitore 7z o zip → immagine PNG con dati nascosti → strato interno cifrato → `seed.json`. **Solo lo strato interno porta sicurezza** (password di 8 parole generata dal programma, Argon2id a 2 GiB); gli altri due scoraggiano e ingannano.
+Un backup completo è una matrioska: contenitore 7z o zip → immagine PNG con dati nascosti → strato interno cifrato → `seed.json`. **Solo lo strato interno porta sicurezza** (8 parole o un codice generati dal programma, oppure una password tua; Argon2id a 2 GiB); gli altri due scoraggiano e ingannano. Nell'interfaccia si chiamano botola, parete e cripta.
 
 ## Come nasce una seed
 
-Il generatore del computer la pesca subito, con la massima forza possibile. Poi tre giochi facoltativi, tasti battuti a caso, caselle da toccare e dadi, ci mescolano qualcosa di tuo: non possono indebolirla, e coprono il rischio che quel generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 50 per 12 parole, 100 per 24.
+È un viaggio per mare, a tappe. Il generatore del computer pesca subito, con la massima forza possibile; se c'è, pesca anche il chip della macchina. Poi tocca a te, se vuoi: tasti battuti a caso e dadi. Ogni tappa rafforza la chiave o la lascia com'era, mai più debole: serve a coprire il rischio che un generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 100 per 24 parole, 50 per 12.
 
-Alla fine scegli tra 12 e 24 parole, e il programma dice di chi ti stai fidando: dei tuoi dadi, di due generatori diversi, o di uno solo.
+Alla fine c'è un bivio, e il programma dice di chi ti stai fidando: dei tuoi dadi, di due generatori diversi, o di uno solo. Puoi fermarti lì e salvare le parole da te, oppure nasconderle.
+
+## Come si nasconde
+
+È un secondo viaggio, sotto terra, su misura: la cifratura c'è sempre, l'immagine e l'archivio si aggiungono se si vuole. Alla fine restano un file e la **mappa del tesoro**, che è la ricetta del backup: dice quali porte ci sono e in che ordine si aprono, ma non contiene password. Se ne salva anche una pagina da stampare.
+
+Poi il programma dimentica tutto. Per rivedere le parole si rifà la strada al contrario, subito o un altro giorno, con il foglio delle password in mano: è anche la prova che il nascondiglio funziona.
 
 ## Provarlo
 
@@ -41,7 +47,7 @@ Ogni comando spiega le sue opzioni con `--help`.
 
 ## Tema
 
-Quattro temi: `tavolo`, `tavolo-chiaro`, `scacchi`, `scacchi-chiaro`. Dal menu « Tema » la scelta vale finché il programma è aperto; per fissarla si scrive in `~/.config/ital8-seed-tools/settings.toml`:
+Quattro temi: `scacchi-chiaro` (quello iniziale), `tavolo-chiaro`, `scacchi`, `tavolo`. Dal menu « Tema » la scelta vale finché il programma è aperto; per fissarla si scrive in `~/.config/ital8-seed-tools/settings.toml`:
 
 ```toml
 [gui]
@@ -83,7 +89,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | Prova | Cosa dimostra |
 | --- | --- |
 | `package` | Nucleo e comandi, contro i valori ufficiali di RFC, BIP39, BIP32 e SeedQR; la procedura manuale eseguita alla lettera |
-| `crosscheck` | Una [seconda implementazione](crosscheck/) in Node, scritta dai soli documenti, dà gli stessi valori e apre gli stessi backup |
+| `crosscheck` | Una [seconda implementazione](crosscheck/) in Node, scritta a partire dai documenti, dà gli stessi valori e apre gli stessi backup |
 | `interface` | I percorsi dell'interfaccia con tasti e clic veri; su disco finiscono solo i file scelti |
 | `vm-hardware` | Generatori hardware, TPM simulato, controlli d'ambiente, chiavette |
 | `vm-live` | L'immagine vera, dall'accensione allo spegnimento |
@@ -93,7 +99,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.4 (bozza): requisiti e decisioni D1–D61 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.5 (bozza): requisiti e decisioni D1–D70 | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
@@ -101,7 +107,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | `docs/04 Procedura di recupero manuale v1 bozza.md` | Recupero senza il programma | Italiano |
 | `docs/05 Test Vectors v1.md` | Vettori di prova accettati | Inglese |
 | `docs/ROADMAP.md` | Fasi dell'implementazione e loro stato | Italiano |
-| `docs/PIANO-0.0.2.md` | Scaletta della versione 0.0.2, con le scelte da rivedere | Italiano |
+| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md` | Scalette delle versioni 0.0.2 e 0.0.3, con le scelte da rivedere | Italiano |
 | `docs/CHANGELOG.md` | Storia delle versioni del programma | Italiano |
 | `SHA256SUMS` | Hash SHA-256 di specifiche e allegati, verificabili con `sha256sum -c SHA256SUMS` | — |
 
@@ -118,3 +124,4 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.2 | Decisioni nate dalle prove sulle librerie vere (D35–D43); il repository diventa la versione principale |
 | v1.3 | Documenti allineati al programma (D44, D45); formato e vettori congelati |
 | v1.4 | Interfaccia nuova e giochi facoltativi (D46–D61); vettori della generazione sostituiti, formato dei file invariato |
+| v1.5 | Due viaggi, bivio, ricetta come mappa del tesoro e ritorno (D62–D70); vettori della generazione sostituiti, un campo facoltativo in più nella ricetta |

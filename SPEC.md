@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.4 (bozza) · 24/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.5 (bozza) · 24/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -25,7 +25,7 @@ Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazio
 Ital8SeedTools genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parole, e protegge anche file qualsiasi con gli stessi strati.
 
 - Sistema: Linux in generale; un sistema live NixOS costruito dal flake del progetto è l'ambiente raccomandato. Su un sistema installato il programma funziona, ma i controlli d'ambiente produrranno avvisi (sezione 4).
-- Fuori ambito nella versione 1: passphrase BIP39, derivazione di indirizzi, suddivisione in quote (SLIP-39), stampa, conservazione fisica dei supporti, protezione dalla coercizione.
+- Fuori ambito nella versione 1: passphrase BIP39, derivazione di indirizzi, suddivisione in quote (SLIP-39), stampa (il programma prepara la pagina, non la manda alla stampante), conservazione fisica dei supporti, protezione dalla coercizione.
 
 ## 2. Nomi e identificatori (D8)
 
@@ -135,7 +135,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 | Chiave | Tipo | Predefinito | Effetto |
 | --- | --- | --- | --- |
-| `gui.theme` | `tavolo`, `tavolo-chiaro`, `scacchi`, `scacchi-chiaro` | `tavolo` | Tema all'apertura dell'interfaccia (R-GUI-7) |
+| `gui.theme` | `scacchi-chiaro`, `tavolo-chiaro`, `scacchi`, `tavolo` | `scacchi-chiaro` | Tema all'apertura dell'interfaccia (R-GUI-7) |
 | `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine di copertura, in aggiunta al limite dell'1 % del formato (D24) |
 
 - **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
@@ -252,13 +252,13 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 | Di due generatori | Kernel e generatore hardware (`/dev/hwrng` o TPM), dadi veri sotto T | Due, entrambe interne al computer |
 | Del generatore del computer | Solo kernel, dadi veri sotto T | Una |
 
-- **R-CON-1.** Insieme alle parole, una frase dice di chi ci si fida secondo la tabella, quanti lanci di dado vero mancano per dipendere solo dai dadi, e chi ha giocato ogni gioco.
+- **R-CON-1.** Al bivio, prima di mostrare o nascondere le parole, una frase dice di chi ci si fida secondo la tabella, quanti lanci di dado vero mancano per dipendere solo dai dadi, e chi ha giocato ogni gioco.
 - **R-CON-2.** È un'informazione, non un esame: nessun livello e nessuna conferma (D54). C3 chiede una fonte esterna al computer: il programma non la impone, dice quando manca.
 - **R-STIMA-1.** Durante i giochi una stima in bit incoraggia a continuare. Non è una misura: non entra nella frase di R-CON-1 né in alcuna decisione del programma, e sullo schermo è disegnata in modo diverso dai lanci di dado vero, che si contano (D48). Regola: un tasto diverso dal precedente vale 1 bit per il tempo, più 1 per il carattere se quella coppia di tasti è comparsa al massimo due volte, mentre un tasto ripetuto o tenuto premuto vale 0. I lanci virtuali non entrano nella stima: sullo schermo si vede quanti sono, e che li ha fatti il computer.
 
 ### 6.7 Presentazione e controllo
 
-- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Si ricoprono da sole dopo 120 secondi, o subito con un pulsante, e si possono rivedere finché la sessione è aperta (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
+- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Si ricoprono da sole dopo 120 secondi, o subito con un pulsante, e si possono rivedere finché non si finisce (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
 - **R-EST-2.** Il controllo della trascrizione è facoltativo (D50): tre parole in posizioni scelte con byte del kernel, oppure tutte. L'esito dice quali parole non coincidono.
 - **R-EST-3.** Dal controllo si torna sempre alle parole, che si possono rivedere e ricontrollare quante volte si vuole.
 - **R-EST-4.** Quando si esce o si finisce si sovrascrivono i `bytearray` dei segreti. La pagina finale ricorda che solo lo spegnimento cancella tutta la memoria; il programma non spegne il computer (D51).
@@ -266,7 +266,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ## 7. Strati di protezione
 
-Ogni strato si può usare da solo o in catena (C16). Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
+Con i comandi ogni strato si può usare da solo o in catena (C16); nell'interfaccia lo strato interno c'è sempre (D64). Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
 
 ### 7.1 Strato interno: wrap-c
 
@@ -311,7 +311,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 ### 7.4 Recupero
 
-- **R-REC-1.** `i8st-unwrap` e la schermata di recupero riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino al contenuto protetto. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi.
+- **R-REC-1.** `i8st-unwrap` e il ritorno dell'interfaccia riconoscono lo strato dalla firma iniziale, chiedono la password, lo tolgono e ripetono fino al contenuto protetto. Per un PNG chiedono se tentare l'estrazione steganografica, a meno che la ricetta lo indichi. Nell'interfaccia, con la ricetta si vede tutta la mappa; senza, il sottosuolo è buio e le porte compaiono una alla volta. Una catena in un ordine che l'interfaccia non costruisce si apre lo stesso, senza mappa.
 - **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` solleva eccezioni di tipo diverso, di solito `TypeError`, a volte `Bad7zFile` (verificato il 23/12/2026): diventano tutte lo stesso messaggio, «password sbagliata o archivio corrotto». Se invece lo strato si apre ma il checksum o il fingerprint della seed non tornano, il programma lo dichiara e mostra comunque le parole: potrebbero essere l'unica copia rimasta.
 - **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
 - **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
@@ -319,7 +319,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 ### 7.5 Prova di recupero immediata (C13)
 
-- **R-PROVA-1.** Dopo aver costruito la catena in memoria e prima di scrivere i file, il programma propone di ridigitare le password dalla trascrizione, in tre modi (D50): completa, quella consigliata, cioè tutte le password, con cui toglie gli strati e confronta il risultato con l'originale; solo le 8 parole, confrontate con quelle generate; nessuna. Saltare la prova lascia incerta solo la trascrizione, non il formato: ogni strato, appena costruito, viene comunque riaperto e confrontato (R-WRAP-4).
+- **R-PROVA-1.** Nell'interfaccia la prova è il ritorno (D66). Scritti il backup e la ricetta, il programma cancella parole e password: da lì in poi conosce solo dove ha messo i due file. Propone poi di tornare subito a riprendere il contenuto, rileggendo i file dal dispositivo e le password dal foglio; si può anche uscire e farlo un altro giorno, e la pagina finale avverte che la prova manca. Se una password sul foglio è sbagliata il programma non può mostrarla di nuovo: si ricomincia da capo, con una seed nuova o con l'originale. Per questo, prima di chiudere, la password generata si può controllare sul foglio (R-PWD-4). Il formato non è in dubbio: ogni strato, appena costruito, viene riaperto e confrontato (R-WRAP-4).
 - **R-PROVA-2.** Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
 
 ## 8. Comandi da terminale
@@ -364,32 +364,40 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiuta a capire.
 
 - **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup».
-- **R-GUI-2.** Si avanza solo in avanti, salvo il ritorno ai dadi (R-F3-3) e dal controllo alle parole (R-EST-3). Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti. Uscire cancella i segreti e chiude il programma (D34, D51).
+- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3) e dal controllo alle parole (R-EST-3). Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti e chiude il programma (D34, D51).
 - **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
 | --- | --- |
-| Genera | Avvio → Come nasce la chiave (R-GUI-8) → Tasti → Caselle → Dadi → Parole, con 12 o 24, SeedQR, controllo e ritorno ai dadi → Protezione (facoltativa) → Fine |
-| Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Protezione → Fine |
-| Recupera | Avvio → Scelta del file e, se c'è, della ricetta → Password strato per strato → Parole, oppure salvataggio del file (R-GUI-5) → Fine |
+| Genera | Avvio → Spiegazione (R-GUI-8) → Mappa per mare: computer, chip, tastiera, dadi, forziere → Bivio (R-GUI-11) → «Finisco qui»: parole, SeedQR e controllo → Fine; oppure «La nascondo»: Nascondiglio → Il tesoro è nascosto → Ritorno, subito o un altro giorno → Fine |
+| Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Nascondiglio → Il tesoro è nascosto → Ritorno, subito o un altro giorno → Fine |
+| Recupera | Avvio → Scelta del file e, se c'è, della mappa → Ritorno → Fine |
 
-Sotto-schermate di Protezione: scelta degli strati → password interna generata (scopri e trascrivi) → steganografia (immagine, dimensione minima, password) → contenitore (7z o zip, password) → prova di recupero, se voluta (7.5) → destinazione del backup → destinazione della ricetta. Ogni strato si può saltare. I file si scrivono solo dopo quel passaggio, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta degli strati, senza perdere la sessione.
+**Nascondiglio**, dal fondo verso l'alto: progetto (R-GUI-12) → cripta (strato interno): tipo di password, password, controllo del foglio → parete, se scelta (steganografia): immagine, dimensione minima, password → botola, se scelta (contenitore): 7z o zip, nome, password → destinazione del backup → cosa può dire la mappa, il suo disegno e la sua destinazione. I file si scrivono solo alla fine, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta della password, con la stessa già trascritta e parametri più leggeri a portata di mano.
+
+**Ritorno**, da fuori verso dentro: davanti a ogni porta la sua password, poi le parole, oppure il salvataggio del file (R-GUI-5).
 
 - **R-GUI-4.** La pagina Fine mostra fingerprint e file scritti, ricorda di spegnere il computer (R-EST-4) e offre «Esci» o un'altra operazione.
 - **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
 - **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
-- **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). I giochi si muovono; le pagine delle parole, della protezione e del recupero stanno ferme.
-- **R-GUI-8.** Prima dei giochi, e durante i giochi dietro «Perché?», una pagina spiega in poche righe scopo e logica (D56): il generatore del computer dà già la massima forza; può però essere difettoso senza che nessuno se ne accorga; i giochi coprono quel rischio e non possono indebolire la chiave; sono facoltativi, e abbastanza dadi veri bastano da soli.
+- **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). Giochi e mappe si muovono; le pagine delle parole e delle password stanno ferme.
+- **R-GUI-8.** Prima di partire due pagine, che si possono saltare (D56). La prima dice in parole semplici cosa fa il programma, la regola (ogni fonte rafforza la chiave o la lascia com'era, mai più debole), da dove nasce la chiave e come si può nascondere; in alto delle luci si accendono a caso. La seconda ripete le stesse tappe sulle due mappe. «Perché?» le riapre dai giochi e dalle mappe, con in più una terza pagina: quattro lucchetti da rompere, e il forziere resta chiuso finché ne tiene uno.
+- **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Le prime due tappe sono automatiche: computer e chip hanno già pescato quando la barca ci arriva. Se il chip non si può leggere la barca salta la sua isola.
+- **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
+- **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
+- **R-GUI-12.** Il nascondiglio si progetta prima di scavare: la cripta c'è sempre, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. La pagina dice quante password andranno scritte sul foglio.
 
 ## 10. Ricetta
 
 Formato: Format Specification §9. La ricetta descrive la catena senza segreti e va custodita separata dal backup (C18).
 
-- **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma.
+- **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma. Sullo schermo la ricetta si chiama mappa del tesoro.
 - **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
 - **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
 - **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite. La ricetta dice però di che tipo è la password della cifratura (8 parole, codice, propria): non è un indizio, serve a sapere cosa cercare tra le carte.
+
+- **R-RIC-6.** L'interfaccia disegna la ricetta come una mappa, con le sole porte che ci sono, e accanto al file che il programma legge ne scrive un altro con lo stesso nome ed estensione `.pdf`: una pagina A4 da stampare, con la mappa e i valori che servono a chi apre il backup senza il programma. I due file si scrivono insieme o per niente, e hanno nomi che non attirano l'attenzione.
 
 ## 11. Versionamento e pacchettizzazione
 
@@ -412,7 +420,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Segreti sovrascritti, e invito a spegnere | R-AMB-5, R-AMB-5a, R-EST-4 |
 | Una seed già vista non può cambiare | R-F3-3 |
 | La stima incoraggia, non garantisce | R-STIMA-1 |
-| Nessun generatore non crittografico | R-G-1, R-F2-1, R-F3-1 |
+| Nessun generatore non crittografico | R-G-1, R-F3-1 |
 | Nessun percorso per sostituire le fonti nel programma di produzione | R-TEST-5 |
 
 ## 13. Verifica e test
@@ -450,7 +458,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D1 Steganografia | PNG, metodo proprio sui pixel | Decisa |
 | D2 Destinatario della procedura | Tecnico che non conosce il progetto | Decisa |
 | D3 Fingerprint | Sì; per il calcolo vedi D35 | Decisa |
-| D4 Griglia di F2 | 5 × 5; il minimo di 12 clic è caduto con D53 | Decisa |
+| D4 Griglia di F2 | Tolta con D62 | Superata |
 | D5 Accesso ai generatori hardware | Gruppi `i8st-rng` e `tss`, mai root | Decisa |
 | D6 Controlli d'ambiente falliti | Avviso con una sola conferma, alla prima azione (R-AMB-2) | Decisa |
 | D7 Scomparsa della visualizzazione | 120 secondi, o subito con un pulsante | Decisa |
@@ -491,23 +499,32 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D42 Limiti ai parametri delle KDF | 4 GiB, 64 passate, 64 corsie, `p` 64: un'intestazione alterata non deve bloccare la macchina | Decisa, da rivedere |
 | D43 Scritture dei comandi | Nessuna seed in chiaro su file; nessun file esistente sovrascritto (R-CLI-3, R-CLI-9) | Decisa, da rivedere |
 | D44 Wallet offline del kit | Sparrow: mostra il fingerprint appena si inseriscono le parole, ed è più leggero di Electrum (1,3 GiB contro 2,3) | Decisa, da rivedere |
-| D45 Ordine dei salvataggi | Prova di recupero, se voluta, poi backup, poi ricetta | Decisa, da rivedere |
+| D45 Ordine dei salvataggi | Backup, poi mappa; la prova è il ritorno (D66) | Decisa, da rivedere |
 | D46 Finestra | Normale, non a schermo intero; uscita sempre visibile e X funzionante | Decisa |
 | D47 Primo gioco | Tasti battuti a caso, meglio di una frase; più a lungo, meglio è | Decisa |
 | D48 Stima dell'entropia | Mostrata durante i giochi, disegnata in modo diverso dai lanci di dado contati; non alza la garanzia (R-STIMA-1) | Decisa |
-| D49 Numero di parole | Si sceglie alla fine, e si può cambiare (R-GEN-1) | Decisa |
-| D50 Controllo delle parole e prova di recupero | Facoltativi: nessuno, parziale o completo; il programma rilegge comunque ciò che costruisce | Decisa |
+| D49 Numero di parole | 24 già scelte; al bivio si può passare a 12 (R-GEN-1) | Decisa |
+| D50 Controllo delle parole | Facoltativo: nessuno, parziale o completo; il programma rilegge comunque ciò che costruisce. Per la prova di recupero vale D66 | Decisa |
 | D51 Fine del programma | Si esce e basta: al desktop o, se non c'è, al terminale. Nessun pulsante per spegnere | Decisa |
 | D52 Quantità di dadi | Quanti se ne vogliono: fino a 99 virtuali e 999 veri, anche insieme | Decisa |
-| D53 Giochi facoltativi | «Fallo tu» su ognuno, «Dammi subito le parole» all'inizio; è scritto che è meglio se gioca l'utente | Decisa |
+| D53 Giochi facoltativi | «Fallo tu» su ognuno, con il lucchetto chiuso male; «Vai subito al forziere» dalla mappa; è scritto che è meglio se gioca l'utente | Decisa |
 | D54 Giudizio finale | Di chi ci si fida, senza livelli e senza conferme (R-CON-1, R-CON-2) | Decisa |
-| D55 Stile | Gioco da tavolo, con i temi Tavolo e Scacchi, scuri e chiari; sobrie le pagine di parole, protezione e recupero | Decisa |
-| D56 Spiegazione | Breve, prima di cominciare e dietro «Perché?» (R-GUI-8) | Decisa |
+| D55 Stile | Temi Tavolo e Scacchi, scuri e chiari; sobrie le pagine di parole e password | Decisa |
+| D56 Spiegazione | Due pagine che si possono saltare, e dietro «Perché?» (R-GUI-8) | Decisa |
 | D57 Uso in un'altra ISO | Voce di menu, icona e modulo NixOS (R-AMB-10) | Decisa |
-| D58 Etichette della generazione | `v2` per la seed, insieme ai dieci record; il formato dei file resta 1 e i backup già fatti si aprono | Decisa, da rivedere |
-| D59 Tema iniziale | Tavolo, scuro; non segue il sistema, perché non tutti i desktop comunicano la preferenza a GTK | Decisa, da rivedere |
-| D60 Movimenti del puntatore | Contano dal primo clic: prima il puntatore può solo passare di lì (R-F2-2) | Decisa, da rivedere |
+| D58 Etichette della generazione | `v3` per la seed, insieme ai sette record; il formato dei file resta 1 e i backup già fatti si aprono | Decisa, da rivedere |
+| D59 Tema iniziale | Scacchi chiaro, poi Tavolo chiaro; non segue il sistema, perché non tutti i desktop comunicano la preferenza a GTK | Decisa |
+| D60 Movimenti del puntatore | Tolti con D62 | Superata |
 | D61 Lettori di schermo | Spenti nell'interfaccia (R-GUI-3): i segreti non escono dalla finestra, ma con un lettore di schermo restano solo i comandi, che non generano una seed nuova | Decisa, da rivedere |
+| D62 Cosa mette l'utente | Solo tastiera e dadi: la griglia di caselle è stata tolta. Computer e chip pescano per primi | Decisa |
+| D63 Password della cifratura | 8 parole, proposte; in alternativa un codice generato di 18 caratteri o una password propria di almeno 14 (R-PWD-1) | Decisa |
+| D64 Cifratura nell'interfaccia | C'è sempre: immagine e archivio da soli nascondono, non proteggono. I comandi restano componibili | Decisa, da rivedere |
+| D65 Due viaggi | Per mare si crea la chiave, sotto terra la si nasconde; in mezzo un bivio (R-GUI-9–12) | Decisa |
+| D66 Prova di recupero | È il ritorno: scritti i file il programma dimentica tutto, e si rivede il contenuto solo rifacendo la strada, subito o un altro giorno. Se il foglio è sbagliato si ricomincia da capo (R-PROVA-1) | Decisa |
+| D67 Ricetta | È la mappa del tesoro: disegnata sullo schermo e in una pagina da stampare (R-RIC-6) | Decisa |
+| D68 Forma del codice | 18 caratteri da 5 bit, minuscoli, senza i, l, o, u; in lettura si perdonano maiuscole, spazi, trattini e lettere simili (R-PWD-5) | Decisa, da rivedere |
+| D69 Tipo di password nella ricetta | Scritto, perché dopo anni bisogna sapere cosa cercare; non è un indizio (R-RIC-5) | Decisa, da rivedere |
+| D70 «Rivedi le parole» | Tolto: al suo posto ci sono il bivio e il ritorno | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -518,3 +535,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.2 (bozza) | 23/12/2026 | Decisioni D35–D43, nate dalle prove sulle librerie vere; chiariti la numerazione delle celle, i record della sola password, il campo `commit`, le periferiche di R-AMB-8; link interni al repository |
 | 1.3 (bozza) | 23/12/2026 | Allineate al programma: D44, D45, R-GUI-6, moduli aggiunti, opzioni dei comandi, memoria minima misurata; correzioni nate dalla seconda implementazione (normalizzazione delle password, record della sola password, seed che non supera i controlli) |
 | 1.4 (bozza) | 24/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D61), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |
+| 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |

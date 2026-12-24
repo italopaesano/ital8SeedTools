@@ -104,9 +104,9 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 ### Passo 7 — Documenti
 
-- [ ] **7.1** SPEC 1.5 completa: interfaccia, decisioni nuove, storico
-- [ ] **7.2** Manifesto: C13 (prova di recupero) e C14 (tipi di password)
-- [ ] **7.3** README, CHANGELOG, ROADMAP; versione 0.0.3
+- [x] **7.1** SPEC 1.5 completa: interfaccia, decisioni nuove, storico
+- [x] **7.2** Manifesto: C13 (prova di recupero) e C14 (tipi di password)
+- [x] **7.3** README, CHANGELOG, ROADMAP; versione 0.0.3
 
 ### Passo 8 — Macchine virtuali e immagine
 

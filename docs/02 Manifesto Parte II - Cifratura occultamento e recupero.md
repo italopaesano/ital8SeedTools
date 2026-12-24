@@ -78,7 +78,8 @@ La steganografia nasconde un dato dentro un altro, qui nei pixel di un’immagin
 
 La seed ha 128 o 256 bit; una password scelta a mano ne ha molti meno. La riservatezza dell’intero sistema vale quanto la password dello strato interno.
 
-- La password si genera con lo stesso accumulatore della Parte I, come sequenza di parole BIP39 inglesi: ogni parola vale 11 bit, quindi 8 parole valgono 88 bit.
+- La password si genera con lo stesso accumulatore della Parte I, come sequenza di parole BIP39 inglesi: ogni parola vale 11 bit, quindi 8 parole valgono 88 bit. In alternativa, un codice di 18 caratteri: 5 bit l’uno, 90 in tutto.
+- Chi vuole può sceglierne una propria, più facile da ricordare. Ma quanto è prevedibile una password inventata non lo misura nessun programma: si può chiedere una lunghezza minima e dire la verità, non dare una garanzia.
 - Parole inglesi minuscole sono solo caratteri ASCII: nessuna ambiguità di codifica tra tastiere e sistemi diversi.
 - La funzione di derivazione della chiave (KDF), che trasforma la password nella chiave di cifratura, è memory-hard: ogni tentativo richiede molta memoria, e una GPU non può eseguirne migliaia in parallelo.
 - La KDF memory-hard è un margine nel caso la password risulti più debole del previsto, non un sostituto di una password robusta.
@@ -120,8 +121,8 @@ La numerazione prosegue quella della Parte I (C1–C8).
 - **C10. Ogni strato dichiara ruolo e credito**; gli strati a credito zero non si contano come sicurezza.
 - **C11. Recupero senza il programma**: strumenti standard, procedura scritta e vettori di prova.
 - **C12. Parametri sempre espliciti** nelle intestazioni, mai impliciti.
-- **C13. Prova di recupero** proposta subito dopo la creazione, completa o parziale, ed esercitazioni periodiche.
-- **C14. Password solo da parole BIP39 inglesi**, generate con l’accumulatore e mai passate sulla riga di comando.
+- **C13. Prova di recupero** proposta subito dopo la creazione, sui file appena scritti e con le password lette dal foglio, ed esercitazioni periodiche.
+- **C14. Password della cifratura generata con l’accumulatore**, come 8 parole BIP39 inglesi o come codice di 18 caratteri. In alternativa scelta dall’utente, di almeno 14 caratteri e con l’avviso che la sua forza non si può misurare. Mai passata sulla riga di comando.
 - **C15. Ogni uscita porta la versione** del formato e del programma, con il commit del codice sorgente.
 - **C16. Strumenti piccoli e componibili**: la varianza è un ostacolo, non sicurezza.
 
