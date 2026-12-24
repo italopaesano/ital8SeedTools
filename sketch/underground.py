@@ -9,39 +9,79 @@ from ital8_seed_tools.gui.themes import Theme, piece, rgb
 
 from chart import STEEL, WOOD, chest, inks, lock, mix
 
-START, CRYPT, WALL, HATCH, TRIAL, MAP = range(6)
-STOPS = [(104, 151), (318, 354), (520, 296), (704, 238), (584, 151), (392, 151)]
-# Ogni tratto è una spezzata lungo il pavimento delle gallerie.
-LEGS = [
-    [(104, 151), (190, 151), (190, 354), (318, 354)],
-    [(318, 354), (420, 354), (420, 296), (520, 296)],
-    [(520, 296), (614, 296), (614, 238), (704, 238)],
-    [(704, 238), (762, 238), (762, 151), (584, 151)],
-    [(584, 151), (392, 151)],
-]
+START, CRYPT, WALL, HATCH, FILE, MAP = range(6)
+SURFACE = 151
+PLACES = {CRYPT: (318, 346), WALL: (520, 292), HATCH: (704, 238)}
+STANDS = {CRYPT: 46, WALL: 46, HATCH: 30}  # chiusa una porta, ci si ferma alla sua destra: così si vede
+MARKED = 318, SURFACE  # il punto della mappa: in superficie, proprio sopra il tesoro
+INSIDE = 53, 110, 854, 248  # dentro la cornice della carta
 STRATA = (206, 264, 324)
 STONES = ((78, 232, 5), (128, 284, 4), (96, 350, 6), (258, 246, 4), (300, 296, 5), (356, 222, 5), (470, 226, 4), (560, 352, 6), (640, 338, 4),
           (690, 302, 5), (744, 356, 6), (838, 252, 4), (872, 316, 6), (806, 346, 4), (520, 206, 3), (642, 196, 3), (250, 372, 3), (900, 206, 4))
 
 
-class Walk:
-    """Dove si trova l'esploratore; `at(1.5)` è a metà del secondo tratto."""
-
-    def __init__(self) -> None:
-        self.lengths = [[math.dist(a, b) for a, b in zip(leg, leg[1:])] for leg in LEGS]
-
-    def at(self, place: float) -> tuple[float, float, str]:
-        leg = min(int(place), len(LEGS) - 1)
-        left = (place - leg) * sum(self.lengths[leg])
-        for (start, end), length in zip(zip(LEGS[leg], LEGS[leg][1:]), self.lengths[leg]):
-            if left <= length or (start, end) == (LEGS[leg][-2], LEGS[leg][-1]):
-                share = min(left / length, 1)
-                return *mix(start, end, share), "ladder" if start[0] == end[0] else "left" if end[0] < start[0] else "right"
-            left -= length
-        raise AssertionError
+def along(legs: list[list[tuple[float, float]]], place: float) -> tuple[float, float, str]:
+    """Dove ci si trova: `along(legs, 1.5)` è a metà del secondo tratto. Dice anche come ci si muove."""
+    leg = min(int(place), len(legs) - 1)
+    pieces = list(zip(legs[leg], legs[leg][1:]))
+    left = (place - leg) * sum(math.dist(start, end) for start, end in pieces)
+    for number, (start, end) in enumerate(pieces):
+        length = math.dist(start, end)
+        if left <= length or number == len(pieces) - 1:
+            way = "ladder" if start[0] == end[0] else "left" if end[0] < start[0] else "right"
+            return *mix(start, end, min(left / length, 1)), way
+        left -= length
+    raise AssertionError
 
 
-WALK = Walk()
+class Site:
+    """Il nascondiglio costruito su misura: solo le stanze scelte, con le gallerie che servono.
+
+    `legs` è il viaggio per nascondere, `back` quello per tornare a riprendere il tesoro.
+    """
+
+    def __init__(self, wall: bool = True, hatch: bool = True) -> None:
+        self.rooms = [CRYPT] + [WALL] * wall + [HATCH] * hatch
+        self.order = [*self.rooms, FILE, MAP]
+        # Il pozzo con cui da ogni stanza si risale; l'ultimo sbuca in superficie.
+        self.shafts = {CRYPT: 420 if len(self.rooms) > 1 else 614, WALL: 614, HATCH: 762}
+        self.exit = self.shafts[self.rooms[-1]]
+        x, y = PLACES[CRYPT]
+        x += STANDS[CRYPT]
+        self.legs = [[(104, SURFACE), (190, SURFACE), (190, y), (x, y)]]
+        for before, room in zip(self.rooms, self.rooms[1:]):
+            shaft, (px, py) = self.shafts[before], PLACES[room]
+            self.legs.append([(x, y), (shaft, y), (shaft, py), (px + STANDS[room], py)])
+            x, y = self.legs[-1][-1]
+        surface = {762: 584, 614: 470}[self.exit]
+        self.legs.append([(x, y), (self.exit, y), (self.exit, SURFACE), (surface, SURFACE)])
+        self.legs.append([(surface, SURFACE), MARKED])
+        self.stops = {START: (104, SURFACE), **{room: PLACES[room] for room in self.rooms}, FILE: (surface, SURFACE), MAP: MARKED}
+        self.back = self._way_back()
+
+    def _way_back(self) -> list[list[tuple[float, float]]]:
+        """Ci si ferma davanti a ogni porta, dalla parte da cui si arriva; l'ultimo tratto porta al forziere."""
+        legs, way, y, shaft = [], [MARKED], SURFACE, self.exit
+        for room in reversed(self.rooms):
+            x, level = PLACES[room]
+            if room == HATCH:
+                way.append((shaft - 40, SURFACE))
+                legs.append(way)
+                way = [way[-1]]
+            way += [(shaft, y), (shaft, level)]
+            if room == HATCH:
+                way.append((x, level))
+            else:
+                way.append((x + STANDS[room], level))
+                legs.append(way)
+                way = [way[-1]]
+            below = [other for other in self.rooms if other < room]
+            y, shaft = level, self.shafts[below[-1]] if below else 0
+        x, level = PLACES[CRYPT]
+        return [*legs, [(x + STANDS[CRYPT], level), (x + 27, level)]]
+
+    def index(self, stage: int) -> int:
+        return self.order.index(stage) + 1
 
 
 def soils(theme: Theme):
@@ -97,26 +137,32 @@ def section(c, x: float, y: float, w: float, h: float, theme: Theme) -> None:
     c.restore()
 
 
-def tunnels(c, theme: Theme, shaft_open: bool) -> None:
+def tunnels(c, theme: Theme, site: Site, shaft_open: bool) -> None:
     """Le gallerie scavate. Quella della discesa, una volta usata, si richiude."""
+    c.save()
+    c.rectangle(*INSIDE)
+    c.clip()
     for width, colour in ((41, mix(cavity(theme), soils(theme)[3], 0.55)), (36, cavity(theme))):
         c.set_line_width(width)
         c.set_line_join(1)
         c.set_line_cap(1)
         c.set_source_rgb(*colour)
-        for number, leg in enumerate(LEGS[:4]):
-            points = leg[1:] if number == 0 else leg[:-1] if number == 3 else leg
+        for number, leg in enumerate(site.legs[:-1]):
+            points = leg[1:] if number == 0 else leg[:-1] if number == len(site.legs) - 2 else leg
             if number == 0 and not shaft_open:
-                points = [(272, 354), (318, 354)]
+                points = [(274, 346), (364, 346)]
             c.new_path()
             for px, py in points:
-                c.line_to(px, py - 17 if py > 151 else 158)
+                c.line_to(px, py - 17 if py > SURFACE else 158)
             c.stroke()
     c.set_line_cap(0)
     c.set_line_join(0)
     c.set_source_rgba(*mix(WOOD[0], (1, 1, 1), 0.1), 0.85)
     c.set_line_width(1.8)
-    for px, high, low in ([(190, 153, 354)] if shaft_open else []) + [(420, 296, 354), (614, 238, 296), (762, 153, 238)]:
+    ladders = [(190, 153, 346)] if shaft_open else []
+    for leg in site.legs[1:-1]:
+        ladders += [(a[0], max(b[1], 153), a[1]) for a, b in zip(leg, leg[1:]) if a[0] == b[0]]
+    for px, high, low in ladders:
         for side in (-5, 5):
             c.move_to(px + side, high - 4)
             c.line_to(px + side, low - 2)
@@ -130,21 +176,53 @@ def tunnels(c, theme: Theme, shaft_open: bool) -> None:
             c.new_path()
             c.arc(190 + dx, 162 + dy, 4.5 - k * 0.3, 0, 2 * math.pi)
             c.fill()
+    c.restore()
 
 
-def rooms(c, theme: Theme, done: dict[int, str], target: int) -> None:
-    """Le tre stanze: cripta, parete dipinta, botola."""
+def ghosts(c, theme: Theme, site: Site) -> None:
+    """Mentre si progetta: il posto delle stanze che ancora non ci sono."""
+    for room, rx, ry in ((WALL, 50, 31), (HATCH, 38, 27)):
+        if room not in site.rooms:
+            px, py = PLACES[room]
+            c.save()
+            c.translate(px, py - ry * 0.62)
+            c.scale(rx, ry)
+            c.new_path()
+            c.arc(0, 0, 1, 0, 2 * math.pi)
+            c.restore()
+            c.set_source_rgba(*rgb(theme.text), 0.55)
+            c.set_line_width(1.6)
+            c.set_dash([5, 5])
+            c.stroke()
+            c.set_dash([])
+            c.move_to(px - 8, py - ry * 0.62)
+            c.line_to(px + 8, py - ry * 0.62)
+            c.move_to(px, py - ry * 0.62 - 8)
+            c.line_to(px, py - ry * 0.62 + 8)
+            c.set_line_width(2.4)
+            c.stroke()
+
+
+def rooms(c, theme: Theme, site: Site, closed: set[int], opened: set[int] = frozenset(), chest_open: float = 0, with_map: bool = False) -> None:
+    """Le stanze che ci sono: `closed` quelle già chiuse, `opened` quelle riaperte al ritorno."""
     dark = cavity(theme)
-    for (px, py), rx, ry in ((STOPS[CRYPT], 47, 34), (STOPS[WALL], 50, 31), (STOPS[HATCH], 38, 27)):
-        c.save()
-        c.translate(px, py - ry * 0.62)
-        c.scale(rx, ry)
-        c.arc(0, 0, 1, 0, 2 * math.pi)
-        c.restore()
-        c.set_source_rgb(*dark)
-        c.fill()
-    # Cripta: un arco di pietra con dentro il tesoro, poi la grata con il lucchetto.
-    x, y = STOPS[CRYPT]
+    c.save()
+    c.rectangle(*INSIDE)
+    c.clip()
+    for room, rx, ry in ((CRYPT, 47, 34), (WALL, 50, 31), (HATCH, 38, 27)):
+        if room in site.rooms:
+            px, py = PLACES[room]
+            c.save()
+            c.translate(px, py - ry * 0.62)
+            c.scale(rx, ry)
+            c.new_path()
+            c.arc(0, 0, 1, 0, 2 * math.pi)
+            c.restore()
+            c.set_source_rgb(*dark)
+            c.fill()
+    c.restore()
+    # Cripta: un arco di pietra con dentro il tesoro, e una grata con il lucchetto.
+    x, y = PLACES[CRYPT]
     c.new_path()
     c.move_to(x - 21, y + 1)
     c.line_to(x - 21, y - 21)
@@ -153,8 +231,9 @@ def rooms(c, theme: Theme, done: dict[int, str], target: int) -> None:
     c.set_source_rgb(*mix(STEEL[0], WOOD[0], 0.35))
     c.set_line_width(5)
     c.stroke()
-    if CRYPT in done:
-        chest(c, x, y, 28, theme)
+    if CRYPT in closed or CRYPT in opened:
+        chest(c, x, y, 30, theme, opened=chest_open)
+    if CRYPT in closed:
         c.set_source_rgba(*STEEL[0], 0.9)
         c.set_line_width(1.6)
         for bar in range(-2, 3):
@@ -162,56 +241,44 @@ def rooms(c, theme: Theme, done: dict[int, str], target: int) -> None:
             c.line_to(x + bar * 7.4, y - 21 - math.sqrt(max(0, 19**2 - (bar * 7.4) ** 2)))
         c.stroke()
         lock(c, x, y - 14, 15, theme, piece(*theme.accent))
-    # Parete: un quadro, quando c'è.
-    x, y = STOPS[WALL]
-    if done.get(WALL) == "user":
-        board.panel(c, x - 27, y - 39, 54, 34, WOOD[0], 2)
+    if WALL in site.rooms:
+        x, y = PLACES[WALL]
+        if WALL in closed or WALL in opened:
+            c.save()
+            if WALL in opened:  # il quadro si sposta e scopre il passaggio
+                board.panel(c, x - 19, y - 37, 38, 34, dark, 4)
+                c.translate(x - 24, y - 8)
+                c.rotate(-0.42)
+                c.translate(-x + 6, -y + 8)
+            painting(c, x, y)
+            c.restore()
+        else:
+            c.set_source_rgba(*STEEL[0], 0.35)
+            c.set_line_width(1.2)
+            c.set_dash([3, 4])
+            c.rectangle(x - 27, y - 39, 54, 34)
+            c.stroke()
+            c.set_dash([])
+    if HATCH in site.rooms and (HATCH in closed or HATCH in opened):
+        x, y = site.exit, 176
         c.save()
-        c.rectangle(x - 23, y - 35, 46, 26)
-        c.clip()
-        board.panel(c, x - 23, y - 35, 46, 26, "#a9c6d8", 0)
-        for peak, high, colour in ((-10, 15, "#6f8f76"), (9, 20, "#567a63")):
-            c.move_to(x + peak - 20, y - 8)
-            c.line_to(x + peak, y - 9 - high)
-            c.line_to(x + peak + 20, y - 8)
-            c.close_path()
-            c.set_source_rgb(*rgb(colour))
-            c.fill()
-        c.new_path()
-        c.arc(x - 14, y - 28, 3.6, 0, 2 * math.pi)
-        board.fill(c, "#f2d06b")
-        c.restore()
-    else:
-        c.set_source_rgba(*STEEL[0], 0.35)
-        c.set_line_width(1.2)
-        c.set_dash([3, 4])
-        c.rectangle(x - 27, y - 39, 54, 34)
-        c.stroke()
-        c.set_dash([])
-    # Botola: chiude il passaggio appena sotto l'erba.
-    x, y = 762, 176
-    if done.get(HATCH) == "user":
-        board.panel(c, x - 21, y - 5, 42, 10, WOOD[0], 2)
+        c.translate(x - 21, y)
+        if HATCH in opened:
+            c.rotate(-1.15)
+        board.panel(c, 0, -5, 42, 10, WOOD[0], 2)
         c.set_source_rgb(*WOOD[1])
         c.set_line_width(1.5)
-        for side in (-7, 7):
-            c.move_to(x + side, y - 5)
-            c.line_to(x + side, y + 5)
+        for side in (14, 28):
+            c.move_to(side, -5)
+            c.line_to(side, 5)
         c.stroke()
-        c.arc(x, y, 3, 0, 2 * math.pi)
+        c.new_path()
+        c.arc(21, 0, 3, 0, 2 * math.pi)
         c.set_source_rgb(*STEEL[0])
         c.stroke()
-    # In superficie: il cartello della prova e il cavalletto con la mappa.
-    x, y = STOPS[TRIAL]
-    c.set_source_rgb(*WOOD[1])
-    c.set_line_width(3)
-    c.move_to(x - 24, y)
-    c.line_to(x - 24, y - 27)
-    c.stroke()
-    board.panel(c, x - 36, y - 38, 25, 17, WOOD[0], 2)
-    board.write(c, "?", x - 23.5, y - 29.5, 13, "#fff6e4", bold=True)
-    if target == MAP or MAP in done:
-        x, y = STOPS[MAP]
+        c.restore()
+    if with_map:
+        x, y = site.stops[MAP]
         parchment(c, x - 42, y - 34, 28, 24, 3)
         c.set_source_rgb(*rgb(theme.stop[0]))
         c.set_line_width(2)
@@ -219,6 +286,43 @@ def rooms(c, theme: Theme, done: dict[int, str], target: int) -> None:
             c.move_to(x - 32, y - 22 - 4 * side)
             c.line_to(x - 24, y - 22 + 4 * side)
         c.stroke()
+
+
+def painting(c, x: float, y: float) -> None:
+    board.panel(c, x - 27, y - 39, 54, 34, WOOD[0], 2)
+    c.save()
+    c.rectangle(x - 23, y - 35, 46, 26)
+    c.clip()
+    board.panel(c, x - 23, y - 35, 46, 26, "#a9c6d8", 0)
+    for peak, high, colour in ((-10, 15, "#6f8f76"), (9, 20, "#567a63")):
+        c.move_to(x + peak - 20, y - 8)
+        c.line_to(x + peak, y - 9 - high)
+        c.line_to(x + peak + 20, y - 8)
+        c.close_path()
+        c.set_source_rgb(*rgb(colour))
+        c.fill()
+    c.new_path()
+    c.arc(x - 14, y - 28, 3.6, 0, 2 * math.pi)
+    board.fill(c, "#f2d06b")
+    c.restore()
+
+
+def darkness(c, theme: Theme, x: float, y: float, w: float, h: float, lights: list[tuple[float, float, float]]) -> None:
+    """Senza la mappa il sottosuolo è buio: si vede solo dove è arrivata la lanterna."""
+    c.push_group()
+    c.rectangle(x, y, w, h)
+    c.set_source_rgb(*mix(cavity(theme), (0, 0, 0), 0.25))
+    c.fill()
+    c.set_operator(cairo.OPERATOR_DEST_OUT)
+    for px, py, radius in lights:
+        hole = cairo.RadialGradient(px, py, radius * 0.35, px, py, radius)
+        hole.add_color_stop_rgba(0, 0, 0, 0, 1)
+        hole.add_color_stop_rgba(1, 0, 0, 0, 0)
+        c.set_source(hole)
+        c.arc(px, py, radius, 0, 2 * math.pi)
+        c.fill()
+    c.pop_group_to_source()
+    c.paint()
 
 
 def explorer(c, x: float, y: float, theme: Theme, walking: float = 0, ladder: bool = False, loaded: bool = False, left: bool = False) -> None:

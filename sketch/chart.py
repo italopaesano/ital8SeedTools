@@ -385,21 +385,6 @@ def lighthouse(c, x: float, y: float, size: float, theme: Theme, light: float) -
     c.fill()
 
 
-def cave(c, x: float, y: float, size: float, theme: Theme) -> None:
-    """Il nascondiglio: una grotta sulla costa."""
-    c.new_path()
-    c.move_to(x - size * 0.52, y)
-    c.curve_to(x - size * 0.52, y - size * 0.95, x + size * 0.52, y - size * 0.95, x + size * 0.52, y)
-    c.close_path()
-    c.set_source_rgb(*mix(inks(theme).coast, inks(theme).land, 0.35))
-    c.fill()
-    c.move_to(x - size * 0.32, y)
-    c.curve_to(x - size * 0.32, y - size * 0.62, x + size * 0.32, y - size * 0.62, x + size * 0.32, y)
-    c.close_path()
-    c.set_source_rgb(*mix(rgb(theme.hollow), (0, 0, 0), 0.35 if theme.dark else 0.55))
-    c.fill()
-
-
 def microchip(c, x: float, y: float, size: float, theme: Theme, light: float, there: bool = True) -> None:
     """Il generatore hardware: un chip con i suoi piedini."""
     ink = inks(theme).coast
@@ -440,6 +425,7 @@ class Lane:
     badly: bool = False
     absent: bool = False
     active: bool = False
+    order: tuple[int, ...] = tuple(range(board.SQUARES))  # in che ordine si accendono le caselle
 
 
 def lanes(c, x: float, y: float, w: float, h: float, rows: list[Lane], theme: Theme) -> None:
@@ -455,7 +441,7 @@ def lanes(c, x: float, y: float, w: float, h: float, rows: list[Lane], theme: Th
         board.write(c, row.name, x + 16, middle, 14.5, theme.muted if row.absent else theme.text, bold=True, align=0)
         colour = piece(*(theme.machine if row.machine else theme.accent))
         for k in range(board.SQUARES):
-            full = row.squares >= k + 0.99
+            full = row.squares >= row.order[k] + 0.99
             if full and row.style == "solid":
                 board.tile(c, square(k), middle - side / 2, side, side - 2, colour, theme, depth=2.5, radius=4.5, shadow=False)
             elif full and row.style == "striped":
