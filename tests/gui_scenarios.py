@@ -563,7 +563,7 @@ def printed_page(r: Robot) -> None:
             text = " ".join(line for line, *_ in written)
             assert data.startswith(b"%PDF") and data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") <= 1
             assert said in text and "2 GiB" in text and all(item["sha256"] in text for item in layers[:-1])
-            assert ("73c5da0a" in text) == (kind == "words") and ("bottoni" in text) == (kind == "code")
+            assert ("73c5da0a" in text) == ("Fingerprint" in text) == (kind == "words") and ("bottoni" in text) == ("Luogo" in text) == (kind == "code")
             assert ("Apri la botola" in text, "Guarda dietro la parete" in text) == ("7z-outer" in chosen, "png" in chosen)
             outside = [line for line, left, right, y in written if not (40 <= left <= right <= 555 or line.isdigit()) or y > 825]
             assert not outside, outside

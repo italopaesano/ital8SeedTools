@@ -1,6 +1,6 @@
 # PIANO 0.0.3 — Due viaggi: la chiave per mare, il nascondiglio sotto terra
 
-> Scaletta esecutiva. Il bozzetto approvato la sera del 24/12/2026 è in `sketch/` (`nix run .#bozzetto`): qui si porta nel programma vero, un passo alla volta, senza fermarsi a chiedere.
+> Scaletta esecutiva. Il bozzetto approvato la sera del 24/12/2026 (commit `dffa00a`, cartella `sketch/`) qui si porta nel programma vero, un passo alla volta, senza fermarsi a chiedere.
 
 ## Regole per chi esegue
 
@@ -116,8 +116,8 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 ### Passo 9 — Rilettura
 
-- [ ] **9.1** Rilettura di sicurezza del codice nuovo
-- [ ] **9.2** Errori messi apposta nel codice nuovo: le prove li vedono?
+- [x] **9.1** Rilettura di sicurezza del codice nuovo
+- [x] **9.2** Errori messi apposta nel codice nuovo: le prove li vedono?
 - [ ] **9.3** Bozzetto tolto, dati personali cercati nel ramo, riepilogo « Cosa guardare »
 
 ## Appendice — Testo della prima pagina
