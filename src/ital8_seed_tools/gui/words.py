@@ -1,24 +1,23 @@
-"""Pages that show words, check their transcription and let the user type them (§6.7).
+"""Pages that show words and passwords, check their copy and let the user type a seed (§6.7).
 
 Nothing moves here and nothing plays: these are the pages that count.
 """
 
 import math
-from collections.abc import Callable
 from dataclasses import dataclass
 
 import cairo
 import segno
 from gi.repository import GLib, Gtk
 
-from .. import assurance, extract, fingerprint, sources
-from ..generation import COMPUTER, SKIPPED, USER, Generation
+from .. import extract, fingerprint, sources
 from ..messages import printable, text
+from ..password import CODE, grouped
 from . import board
 from .page import FormPage
 from .table import BoardPage
 from .themes import Theme
-from .widgets import HORIZONTAL, bar_button, box, button, caption, clear, label, menu, rename, switch, text_entry
+from .widgets import HORIZONTAL, bar_button, box, button, caption, clear, label, menu, password_entry, rename, text_entry
 
 SHOW_SECONDS = 120
 CHECKED_WORDS = 3
@@ -32,7 +31,6 @@ class Note:
     statement: str
     detail: str
     tone: str = "accent"
-    aside: tuple[str, ...] = ()
 
     def colour(self, theme: Theme) -> str:
         return theme.good if self.tone == "good" else getattr(theme, self.tone)[0]
@@ -72,31 +70,38 @@ def draw_seedqr(c, theme: Theme, words: list[str]) -> None:
 
 
 class WordsPage(BoardPage):
-    """Covered until asked, then covered again after two minutes or on request (R-EST-1)."""
+    """Covered until asked, then covered again after two minutes or on request (R-EST-1).
 
-    allows_recall = False
+    If the copy on paper is checked, the outcome takes the place of the note: it matters more.
+    """
 
-    def __init__(self, title: str, words: Callable[[], list[str]], count: int, note: Note, next_label: str, with_qr: bool = False) -> None:
+    def __init__(self, title: str, words: list[str], note: Note, next_label: str, with_qr: bool = False, seen: bool = False,
+                 outcome: Note | None = None) -> None:
         super().__init__(title)
-        self.count, self.note = count, note
-        self._words, self._with_qr = words, with_qr
-        self._shown: list[str] | None = None
-        self._as_qr, self._timer, self._left = False, 0, 0
+        self.seen = seen  # at least once: only then one can go on
+        self._words, self._note, self._outcome, self._with_qr = words, note, outcome, with_qr
+        self._shown = self._as_qr = False
+        self._timer = self._left = 0
+        self._check: Gtk.Widget | None = None
         self._qr = self.action(text("gui.words.qr"), self._turn_qr)
         self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown else self.uncover())
         self.next(self.finish, next_label)
-        self.default.set_sensitive(False)  # not before the words have been seen
-        self._qr.set_visible(False)
+        self._arrange()
+
+    def offer_check(self, control: Gtk.Widget) -> None:
+        self._check = control
+        self.actions.insert_child_after(control, self._cover)
+        self._arrange()
 
     def uncover(self) -> None:
-        self._shown = self._words()
+        self.seen = self._shown = True
+        self._outcome = None
         self._left = SHOW_SECONDS
         self._timer = self._timer or GLib.timeout_add_seconds(1, self._second)
-        self.default.set_sensitive(True)
         self._arrange()
 
     def cover(self) -> None:
-        self._shown, self._as_qr = None, False
+        self._shown = self._as_qr = False
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
@@ -106,9 +111,12 @@ class WordsPage(BoardPage):
         self.cover()
 
     def _arrange(self) -> None:
+        self.default.set_sensitive(self.seen)
         rename(self._cover, text("gui.words.cover" if self._shown else "gui.words.uncover"))
         rename(self._qr, text("gui.words.plain" if self._as_qr else "gui.words.qr"))
-        self._qr.set_visible(self._with_qr and self._shown is not None)
+        self._qr.set_visible(self._with_qr and self._shown)
+        if self._check:
+            self._check.set_visible(self.seen)
         self.area.queue_draw()
 
     def _turn_qr(self) -> None:
@@ -124,92 +132,88 @@ class WordsPage(BoardPage):
         self.cover()
         return False
 
-    def status(self) -> tuple[str, str]:
-        """The line below the words, and its colour in the theme."""
-        return text("gui.words.time-left", seconds=self._left) if self._shown else text("gui.words.covered"), "muted"
-
     def draw(self, c, theme: Theme) -> None:
+        note = self._outcome or self._note
         board.panel(c, 48, 76, 864, 62, theme.hollow, 14)
-        board.panel(c, 48, 76, 6, 62, self.note.colour(theme), 3)
-        board.write(c, self.note.statement, 72, 96, 16.5, theme.text, bold=True, align=0)
-        board.write(c, self.note.detail, 72, 119, 14.5, theme.muted, align=0)
-        for line, y in zip(self.note.aside, (96, 119)):
-            board.write(c, line, 892, y, 13, theme.muted, align=1)
+        board.panel(c, 48, 76, 6, 62, note.colour(theme), 3)
+        board.write(c, note.statement, 72, 96, 16.5, theme.text, bold=True, align=0)
+        board.write(c, note.detail, 72, 119, 14.5, theme.muted, align=0)
         if self._as_qr:
-            draw_seedqr(c, theme, self._shown)
+            draw_seedqr(c, theme, self._words)
         else:
-            draw_words(c, theme, self.count, self._shown)
-        value, colour = self.status()
-        board.write(c, value, 48, 509, 13.5, theme.muted if colour == "muted" else Note("", "", colour).colour(theme), align=0)
+            self.draw_words(c, theme)
+        board.write(c, text("gui.words.time-left", seconds=self._left) if self._shown else text("gui.words.covered"), 48, 509, 13.5, theme.muted, align=0)
 
-
-def trust_note(session: Generation, count: int) -> Note:
-    """Whom the result depends on, and who played: a statement, not an exam (R-CON-1, R-CON-2)."""
-    trust, played = session.trust(count), session.played
-    dice = next((who for who in (USER, COMPUTER) if who in (played["dice"], played["virtual-dice"])), SKIPPED)
-    games = {"keys": played["keys"], "grid": played["grid"], "dice": dice}
-    who = text("gui.played.nothing") if set(games.values()) == {SKIPPED} else " · ".join(
-        text(f"gui.played.{game}-{player}") for game, player in games.items())
-    enough = assurance.ENOUGH_ROLLS[count]
-    rolls = text("gui.played.enough" if trust.whom == assurance.DICE else "gui.played.rolls", done=session.real_rolls, enough=enough)
-    return Note(*trust.explain(), "good" if trust.whom == assurance.DICE else "accent", (who, rolls))
+    def draw_words(self, c, theme: Theme) -> None:
+        draw_words(c, theme, len(self._words), self._words if self._shown else None)
 
 
 class SeedPage(WordsPage):
-    """The seed of a session: length, checks, way back to the dice, protection (R-GEN-1).
+    """The words of a seed. Finishes with nothing, with "back", or with how many words to check."""
 
-    Finishes with nothing to go on, with "dice", or with how many words to check.
-    """
+    leave = "quit"
 
-    step, leave = "words", "quit"
-
-    def __init__(self, session: Generation, count: int, outcome: tuple[str, str] | None = None) -> None:
-        super().__init__(text("gui.words.seed-title"), lambda: session.words(self.count), count,
-                         trust_note(session, count), text("gui.words.protect"), with_qr=True)
-        self._session, self._outcome = session, outcome
-        self._fingerprint = ""
-        lengths = list(extract.WORD_COUNTS)
-        self.actions.prepend(switch([text(f"gui.lanes.{n}") for n in lengths], lengths.index(count), lambda i: self._choose(lengths[i])))
-        self._back = bar_button(text("gui.words.dice"), lambda: self.finish("dice"))
-        self.actions.prepend(self._back)
-        self._check = menu(text("gui.words.check"), [
-            (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),
-            (text("gui.words.check-all"), lambda: self.finish(self.count))], "piece")
-        self.actions.insert_child_after(self._check, self._cover)
-        self.default.set_sensitive(True)  # a backup does not need the words on paper
-        self._arrange()
-
-    def _arrange(self) -> None:
-        """Words that have been seen cannot change any more: checks take the place of the way back (R-F3-3)."""
-        super()._arrange()
-        self._back.set_visible(not self._session.settled)
-        self._check.set_visible(self._session.settled)
-
-    def _choose(self, count: int) -> None:
-        self.count, self.note, self._outcome = count, trust_note(self._session, count), None
-        if self._shown:
-            self.uncover()
-        self.area.queue_draw()
-
-    def uncover(self) -> None:
-        self._outcome = None
-        super().uncover()
-        self._fingerprint = fingerprint.of_words(self._shown)
-
-    def status(self) -> tuple[str, str]:
-        return self._outcome or super().status()
+    def __init__(self, title: str, seed: list[str], note: Note, can_go_back: bool = False, damaged: bool = False,
+                 seen: bool = False, outcome: Note | None = None) -> None:
+        super().__init__(title, seed, note, text("gui.words.done"), with_qr=not damaged, seen=seen, outcome=outcome)
+        self._fingerprint = "" if damaged else fingerprint.of_words(seed)
+        if can_go_back:
+            self.actions.prepend(bar_button(text("gui.crossroads.back"), lambda: self.finish("back")))
+        if not damaged:
+            self.offer_check(menu(text("gui.words.check"), [
+                (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),
+                (text("gui.words.check-all"), lambda: self.finish(len(seed)))], "piece"))
 
     def draw(self, c, theme: Theme) -> None:
         super().draw(c, theme)
-        if self._shown:
+        if self._shown and self._fingerprint:
             board.write(c, text("cli.fingerprint", fingerprint=self._fingerprint), 912, 509, 13.5, theme.muted, align=1)
+
+
+class SecretPage(WordsPage):
+    """What closes the crypt, as eight words or as a code: the copy can be checked while it is still known (R-PWD-4)."""
+
+    def __init__(self, kind: str, secret: str, seen: bool = False, outcome: Note | None = None) -> None:
+        self._kind = kind
+        note = Note(text(f"gui.secret.{kind}"), text(f"gui.secret.{kind}-detail"))
+        super().__init__(text("gui.secret.title"), grouped(secret) if kind == CODE else secret.split(), note, text("gui.secret.close"), seen=seen, outcome=outcome)
+        self.offer_check(bar_button(text("gui.words.check"), lambda: self.finish("check")))
+
+    def draw_words(self, c, theme: Theme) -> None:
+        if self._kind != CODE:
+            super().draw_words(c, theme)
+            return
+        for number, group in enumerate(self._words):
+            x = 60 + number * 284
+            board.panel(c, x, 226, 272, 92, theme.hollow, 16)
+            if self._shown:
+                board.write(c, group, x + 136, 272, 42, theme.text, bold=True)
+            else:
+                board.panel(c, x + 46, 267, 180, 10, theme.edge, 5)
+        board.write(c, text("gui.secret.letters"), 480, 372, 15, theme.muted)
+
+
+class RetypePage(FormPage):
+    """The secret again, read from the paper: a mistake can still be corrected. Finishes with what was typed, or nothing."""
+
+    def __init__(self) -> None:
+        super().__init__(text("gui.retype.title"), text("gui.retype.intro"))
+        self._entry = password_entry()
+        self._entry.connect("activate", lambda _: self._done())
+        self.add(self._entry)
+        self.action(text("gui.retype.back"), lambda: self.finish(None))
+        self.next(self._done, text("gui.check.verify"))
+
+    def _done(self) -> None:
+        if self._entry.get_text():
+            self.finish(self._entry.get_text())
+
+    def shown(self) -> None:
+        self._entry.grab_focus()
 
 
 class CheckPage(FormPage):
     """Some of the words, or all, typed from the written copy; the result is the wrong positions (R-EST-2)."""
-
-    allows_recall = False
-    step = "words"
 
     def __init__(self, words: list[str], count: int) -> None:
         super().__init__(text("gui.check.title"), text("gui.check.intro"))

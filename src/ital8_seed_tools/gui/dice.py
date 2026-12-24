@@ -1,4 +1,4 @@
-"""The third game: real dice, and virtual ones (R-F3-1, R-F3-2)."""
+"""The second game: real dice, and virtual ones (R-F3-1, R-F3-2)."""
 
 import math
 import time
@@ -20,7 +20,6 @@ class DicePage(GamePage):
     With `enough` it only collects real dice, for a password of the inner layer (R-PWD-3).
     """
 
-    step = "dice"
     computer_moves = 12
     X, STEP, SHOWN = 104, 96, 112
     ROLL_SECONDS = 0.55
@@ -33,7 +32,7 @@ class DicePage(GamePage):
         self._pressed_at = [0.0] * 7
         self._rolling: tuple[float, int] | None = None
         if enough:
-            self.step, self.explains = None, False
+            self.explains = False
         else:
             self.actions.prepend(switch([text("gui.dice.real"), text("gui.dice.virtual")], 0, self._choose))
         self._choose(0)
@@ -72,7 +71,6 @@ class DicePage(GamePage):
         if len(self.match.virtual) < generation.VIRTUAL_ROLLS:
             value = sources.virtual_die()
             self.match.virtual.append((value, moment))
-            self.match.estimate.virtual_roll()
             self._rolling = time.monotonic(), value
             self.animate(self.ROLL_SECONDS)
 

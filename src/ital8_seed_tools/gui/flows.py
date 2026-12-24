@@ -1,25 +1,42 @@
-"""The three paths of the interface, each readable from top to bottom (§9)."""
+"""The paths of the interface, each readable from top to bottom (§9)."""
 
 import os
-from collections.abc import Generator
+from collections.abc import Callable, Generator
+from dataclasses import dataclass, field
 
-from .. import (archive, assurance, chain, detect, extract, generation, outfile, password, png, recipe,
-                seedfile, settings, stego)
+from .. import archive, assurance, chain, detect, extract, fingerprint, outfile, password, png, recipe, seedfile, settings, stego
 from ..archive import Entry
 from ..chain import Builder, Container, Hiding, Inner
-from ..errors import CorruptError, I8stError, UsageError
+from ..errors import I8stError, UsageError
+from ..generation import COMPUTER, SKIPPED, USER, Generation
 from ..messages import text
 from . import removable
+from .crossroads import Crossroads
 from .dice import DicePage
 from .files import OpenPage, SavePage, human_size
 from .flow import Background, Path, Progress
-from .games import GridPage, KeysPage, Match, WhyPage
+from .games import KeysPage, Match
+from .ground import CRYPT, FILE, HATCH, WALL, Site
+from .hideout import Back, Design, Dig, GroundMap, ReturnMap
+from .intro import Intro
 from .page import ChoicePage, ConfirmPage
-from .protection import (FULL, INNER, SHOW_AGAIN, SKIP, ContainerPage, FinishPage, LayerPasswordPage,
-                         NewPasswordPage, OptionsPage, RecipePage, RecoveryTestPage)
-from .words import CheckPage, EnterWordsPage, Note, SeedPage, WordsPage
+from .protection import (COPY, NEW, OLD, BuriedPage, ContainerPage, DoorPage, FinishPage, KindPage, NewPasswordPage, OwnPasswordPage,
+                         RecipePage)
+from .sea import CHEST, DICE, KEYS, MACHINE, SeaMap, Trip
+from .treasure import TreasurePage, page_to_print
+from .words import CheckPage, EnterWordsPage, Note, RetypePage, SecretPage, SeedPage
 
 Step = Generator[object, object, object]
+ROOMS = {detect.SEVEN_ZIP: HATCH, detect.ZIP: HATCH, detect.PNG: WALL, detect.ENVELOPE: CRYPT}
+
+
+@dataclass(frozen=True)
+class Hidden:
+    """All that the program still knows after hiding something: where the two files are."""
+
+    backup: str
+    recipe: str
+    notes: list[str] = field(default_factory=list)
 
 
 def finish(rows: list[tuple[str, str]], notes: list[str]) -> FinishPage:
@@ -34,103 +51,123 @@ def read_file(path: str) -> bytes:
     return data
 
 
+def read_recipe(path: str) -> recipe.Recipe:
+    return recipe.parse(read_file(path))
+
+
+# --- a new seed --------------------------------------------------------------------------
+
 def generate(progress: Progress) -> Path:
-    """The games, the words, then an encrypted backup if wanted."""
-    match = Match()
-    session = yield from games(progress, match)
-    notes: list[str] = []
+    """By sea to make the key; then, at the crossroads, either it ends there or the key is hidden."""
+    session = yield from sail(progress)
     try:
-        words = yield from choose_words(session, match)
-        progress.words = words
-        entry = Entry(seedfile.NAME, seedfile.build(words))
-        rows = [(text("gui.finish.fingerprint"), seedfile.parse(entry.content).fingerprint)]
-        rows += yield from protect(entry, session.password_words(), notes, progress)
+        hidden, rows = yield from crossroads(progress, session)
     finally:
         session.wipe()
-        progress.words = None
-    return (yield finish(rows, notes))
+    if hidden:
+        return (yield from after_hiding(progress, hidden, NEW))
+    return (yield finish(rows, [text("gui.finish.on-paper")]))
 
 
-def games(progress: Progress, match: Match) -> Step:
-    """Three games alternated with three generators; each can be skipped. Shared with `i8st-gen`."""
-    session = generation.Generation()
-    progress.played = session.played
+def sail(progress: Progress) -> Step:
+    """The first journey: computer and chip draw, then keyboard and dice, if wanted. Shared with `i8st-gen`."""
+    yield Intro()
     reading = text("gui.reading")
+    session = yield Background(Generation, reading)
     try:
-        if (yield WhyPage(match)) == "skip":
-            session.add_keys()
-            session.add_grid(generation.new_grid())
-            yield Background(session.add_dice, reading)
-        else:
-            keys = yield KeysPage(match)
+        trip = progress.journey = Trip(bool(session.chip))
+        road = yield SeaMap(trip, MACHINE)
+        if road == "go":
+            trip.current = KEYS
+            keys = yield KeysPage(trip)
             yield Background(lambda: session.add_keys(*keys), reading)
-            grid = yield GridPage(match)
-            yield Background(lambda: session.add_grid(*grid), reading)
-            yield from throw_dice(session, match)
+        else:
+            session.add_keys()
+        trip.finish(KEYS, session.played["keys"])
+        if road == "go" and (yield SeaMap(trip, DICE)) == "go":
+            yield from throw_dice(session, trip)
+            yield SeaMap(trip, CHEST)
+        else:
+            yield Background(session.add_dice, reading)
+            trip.finish(DICE, SKIPPED)
+        trip.place = trip.current = CHEST
     except BaseException:
         session.wipe()
         raise
     return session
 
 
-def throw_dice(session: generation.Generation, match: Match) -> Step:
-    dice = yield DicePage(match)
+def throw_dice(session: Generation, trip: Trip) -> Step:
+    trip.current = DICE
+    dice = yield DicePage(trip)
     yield Background(lambda: session.add_dice(*dice), text("gui.reading"))
+    by = session.played["dice"], session.played["virtual-dice"]
+    trip.finish(DICE, USER if USER in by else COMPUTER if COMPUTER in by else SKIPPED)
 
 
-def choose_words(session: generation.Generation, match: Match) -> Step:
-    """12 or 24 words; until they have been seen, more dice can still change them (R-GEN-1, R-F3-3)."""
-    count, outcome = min(extract.WORD_COUNTS), None
+def crossroads(progress: Progress, session: Generation) -> Step:
+    """Nothing is final until a file has been written. Returns what was hidden, or the rows for the last page."""
+    trip, count = progress.journey, max(extract.WORD_COUNTS)
     while True:
-        page = SeedPage(session, count, outcome)
-        answer = yield page
-        count, outcome = page.count, None
-        if answer is None:
-            return session.words(count)
-        if answer == "dice":
+        progress.journey, trip.current = trip, CHEST
+        page = Crossroads(session, trip, count)
+        road = yield page
+        count = page.count
+        if road == "dice":
             session.back_to_dice()
-            yield from throw_dice(session, match)
-        else:
-            wrong = yield CheckPage(session.words(count), answer)
-            if wrong is not None:
-                outcome = check_outcome(wrong)
+            yield from throw_dice(session, trip)
+        elif road == "stay":
+            seed = session.words(count)
+            note = Note(text("gui.words.mine-note"), text("gui.words.mine-detail"))
+            answer, seen = yield from show_seed(text("gui.words.title"), seed, note, can_go_back=True)
+            trip.seen |= seen
+            if answer != "back":
+                return None, [(text("gui.finish.fingerprint"), fingerprint.of_words(seed))]
+        elif hidden := (yield from hide(progress, lambda: Entry(seedfile.NAME, seedfile.build(session.words(count))), session)):
+            return hidden, []
 
 
-def length_page(session: generation.Generation) -> ChoicePage:
-    """For `i8st-gen`, that passes the words to another command without showing them."""
-    page = ChoicePage(text("gui.length.title"), text("gui.length.intro"), [
-        (str(count), text(f"gui.lanes.{count}"), f"{text(f'gui.length.{count}')} {session.trust(count).explain()[0]}")
-        for count in extract.WORD_COUNTS])
-    page.step = "words"
-    return page
+def show_seed(title: str, seed: list[str], note: Note, can_go_back: bool = False, damaged: bool = False) -> Step:
+    """The words, and the check of the copy if wanted; tells whether they have been looked at (R-EST-2, R-EST-3)."""
+    seen, outcome = False, None
+    while True:
+        page = SeedPage(title, seed, note, can_go_back, damaged, seen, outcome)
+        answer = yield page
+        seen, outcome = page.seen, None
+        if not isinstance(answer, int):
+            return answer, seen
+        wrong = yield CheckPage(seed, answer)
+        if wrong is not None:
+            outcome = check_outcome(wrong)
 
 
-def check_outcome(wrong: list[int]) -> tuple[str, str]:
-    """What to say about the transcription, and in which colour."""
+def check_outcome(wrong: list[int]) -> Note:
     if not wrong:
-        return text("gui.check.right"), "good"
+        return Note(text("gui.check.right"), text("gui.check.right-detail"), "good")
     numbers = ", ".join(str(position + 1) for position in wrong)
-    return text("gui.check.wrong" if len(wrong) == 1 else "gui.check.many-wrong", numbers=numbers), "stop"
+    return Note(text("gui.check.wrong" if len(wrong) == 1 else "gui.check.many-wrong", numbers=numbers), text("gui.check.wrong-detail"), "stop")
 
+
+def length_page(session: Generation) -> ChoicePage:
+    """For `i8st-gen`, that passes the words to another command without showing them."""
+    return ChoicePage(text("gui.length.title"), text("gui.length.intro"), [
+        (str(count), text(f"gui.lanes.{count}"), f"{text(f'gui.length.{count}')} {session.trust(count).explain()[0]}")
+        for count in sorted(extract.WORD_COUNTS, reverse=True)])
+
+
+# --- hiding ----------------------------------------------------------------------------------
 
 def protect_existing(progress: Progress) -> Path:
     kind = yield ChoicePage(text("gui.content.title"), "", [
         ("words", text("gui.content.words"), text("gui.content.words-text")),
         ("file", text("gui.content.file"), text("gui.content.file-text"))])
-    rows: list[tuple[str, str]] = []
-    notes: list[str] = []
-    try:
-        if kind == "words":
-            words = yield EnterWordsPage()
-            progress.words = words
-            entry = Entry(seedfile.NAME, seedfile.build(words))
-            rows.append((text("gui.finish.fingerprint"), seedfile.parse(entry.content).fingerprint))
-        else:
-            entry = yield OpenPage(text("gui.content.choose"), "", existing_entry)
-        rows += yield from protect(entry, None, notes, progress)
-    finally:
-        progress.words = None
-    return (yield finish(rows, notes))
+    if kind == "words":
+        entry = Entry(seedfile.NAME, seedfile.build((yield EnterWordsPage())))
+    else:
+        entry = yield OpenPage(text("gui.content.choose"), "", existing_entry)
+    hidden = yield from hide(progress, lambda: entry, None)
+    del entry
+    return (yield from after_hiding(progress, hidden, COPY))
 
 
 def existing_entry(path: str) -> Entry:
@@ -146,46 +183,74 @@ def existing_entry(path: str) -> Entry:
         return Entry(name, content)
 
 
-def protect(entry: Entry, password_words: list[str] | None, notes: list[str], progress: Progress) -> Step:
-    """Build the chain in memory, test it with the written passwords, then write the files."""
-    builder, problem = Builder(entry), ""
-    hideable = detect.layer_of(entry.content) is not None
+def hide(progress: Progress, content: Callable[[], Entry], session: Generation | None) -> Step:
+    """The second journey, from the bottom up. Returns nothing to go back to the crossroads, if there was one."""
+    can_go_back = session is not None
+    dig = progress.journey = Dig(Site(False, False))
+    if not (yield Design(dig, can_go_back)):
+        return None
+    builder, notes, backup, drawn = Builder(content()), [], "", ""
+    for stage in dig.site.order:
+        if (yield GroundMap(dig, stage, can_go_back)) == "back":
+            return None
+        dig.current = dig.site.index(stage)
+        if stage == CRYPT:
+            dig.kind = yield from close_crypt(builder, session)
+        elif stage == WALL:
+            yield from paint_wall(builder, notes)
+        elif stage == HATCH:
+            yield from close_hatch(builder)
+        elif stage == FILE:
+            backup = yield from save(text("gui.save.backup-title"), text("gui.save.backup-intro"), suggested_name(builder.data, "backup"),
+                                     lambda path: outfile.create(path, builder.data))
+            progress.saved = True
+            builder.name_outermost(os.path.basename(backup))
+        else:
+            drawn = yield from draw_map(builder, backup)
+        dig.finish(dig.current)
+    return Hidden(backup, drawn, notes)
+
+
+def close_crypt(builder: Builder, session: Generation | None) -> Step:
+    """The only door that really protects. Returns the kind of its password."""
+    made, problem = {}, ""
     while True:
-        options = yield OptionsPage(offer_dice=password_words is None, hideable=hideable, problem=problem)
-        if not options.inner:
-            break
-        if password_words is None:
-            password_words = yield from new_inner_password(options.dice)
-        yield inner_password_page(password_words)
-        inner = Inner(password.join(password_words), options.kdf_name, options.params)
+        page = KindPage(offer_dice=session is None, problem=problem)
+        kind = yield page
+        if kind not in made:  # after a failure it is the same one: it may already be on paper
+            made[kind] = yield from new_secret(kind, session, page.dice)
+        inner = Inner(made[kind], *page.strength, kind)
         try:
             yield Background(lambda: builder.add_inner(inner), text("gui.encrypting"))
-            break
+            return kind
         except I8stError as error:  # usually too little memory: a lighter choice is one page away
             problem = str(error)
-    if options.hide:
-        yield from hide(builder, notes)
-    if options.container:
-        kind, name = yield ContainerPage(suggested_name(builder.data, "contenuto"))
-        chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-intro"))
-        yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
-    yield from recovery_test(builder, password_words)
-    return (yield from write_files(builder, progress))
 
 
-def inner_password_page(words: list[str]) -> WordsPage:
-    note = Note(text("gui.words.password-note"), text("gui.words.password-detail"))
-    return WordsPage(text("gui.words.password-title"), lambda: words, len(words), note, text("gui.words.written"))
+def new_secret(kind: str, session: Generation | None, with_dice: bool) -> Step:
+    """Made by the program, and shown until it is on paper; or chosen by the user (R-PWD-1, R-PWD-4)."""
+    if kind == password.OWN:
+        return (yield OwnPasswordPage())
+    if session:
+        secret = session.inner_password(kind)
+    else:
+        rolls = []
+        if with_dice:
+            rolls, *_ = yield DicePage(Match(), enough=assurance.ENOUGH_ROLLS[password.WORD_COUNT])
+        secret = (yield Background(lambda: password.generate(kind, rolls), text("gui.reading"))).value
+    seen, outcome = False, None
+    while (yield SecretPage(kind, secret, seen, outcome)) == "check":
+        seen, typed = True, (yield RetypePage())
+        if typed is None:
+            outcome = None
+        elif secret in password.readings(typed):
+            outcome = Note(text("gui.retype.right"), text("gui.retype.right-detail"), "good")
+        else:
+            outcome = Note(text("gui.retype.wrong"), text("gui.retype.wrong-detail"), "stop")
+    return secret
 
 
-def new_inner_password(with_dice: bool) -> Step:
-    rolls = []
-    if with_dice:
-        rolls, *_ = yield DicePage(Match(), enough=assurance.ENOUGH_ROLLS[password.WORDS])
-    return (yield Background(lambda: password.generate(rolls), text("gui.reading"))).words
-
-
-def hide(builder: Builder, notes: list[str]) -> Step:
+def paint_wall(builder: Builder, notes: list[str]) -> Step:
     preferences, warnings = settings.load()
     notes += warnings
     needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
@@ -207,48 +272,10 @@ def hide(builder: Builder, notes: list[str]) -> Step:
         notes.append(text("cli.lost-metadata", names=", ".join(builder.lost_metadata)))
 
 
-def recovery_test(builder: Builder, password_words: list[str] | None) -> Step:
-    """Whether the passwords were written down correctly; the chain itself has already been read back (R-PROVA-1)."""
-    kinds = {value: key for key, value in chain.RECIPE_TYPE.items()}
-    layers = [kinds[item["type"]] for item in builder.layers if item["type"] in kinds]
-    problem, mode = "", FULL
-    while True:
-        answer = yield RecoveryTestPage(layers, problem, mode)
-        if answer is SHOW_AGAIN:
-            yield inner_password_page(password_words)
-            problem = ""
-            continue
-        mode, typed = answer
-        if mode == SKIP or mode == INNER and password.normalize(typed[detect.ENVELOPE]) == password.join(password_words):
-            return
-        if mode == INNER:
-            problem = text("gui.test.different")
-            continue
-        try:
-            yield Background(lambda: check_chain(builder, typed), text("gui.testing"))
-            return
-        except CorruptError as error:
-            problem = str(error)
-
-
-class LayerError(CorruptError):
-    """A recovery test that failed at a known layer (R-REC-2)."""
-
-    def __init__(self, kind: str, error: CorruptError) -> None:
-        Exception.__init__(self, f"{text(f'layer.{kind}')}: {error}")
-        self.key = error.key
-
-
-def check_chain(builder: Builder, passwords: dict[str, str]) -> None:
-    def answer(kind: str, error: CorruptError | None) -> str:
-        if error:
-            raise LayerError(kind, error)
-        typed = passwords[kind]
-        return password.normalize(typed) if kind == detect.ENVELOPE else typed
-
-    opened = chain.open_chain(builder.data, answer, recipe.Recipe(builder.layers) if builder.layers else None)
-    if opened.content != builder.entry.content:
-        raise CorruptError("read-back")
+def close_hatch(builder: Builder) -> Step:
+    kind, name = yield ContainerPage(suggested_name(builder.data, "contenuto"))
+    chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-intro"))
+    yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
 
 
 def suggested_name(data: bytes, stem: str) -> str:
@@ -257,22 +284,25 @@ def suggested_name(data: bytes, stem: str) -> str:
     return stem + extension.get(detect.layer_of(data), "")
 
 
-def write_files(builder: Builder, progress: Progress) -> Step:
-    """First the backup, then the recipe, on different devices if possible (R-RIC-1)."""
-    backup = yield from save(builder.data, text("gui.save.backup-title"), text("gui.save.backup-intro"),
-                             suggested_name(builder.data, "backup"))
-    progress.saved = True
-    builder.name_outermost(os.path.basename(backup))
+def draw_map(builder: Builder, backup: str) -> Step:
+    """The recipe, for the program and for people, on another device if possible (R-RIC-1, R-RIC-6)."""
     is_seed = builder.entry.name == seedfile.NAME
     with_fingerprint, location = yield RecipePage(is_seed)
-    fingerprint = seedfile.parse(builder.entry.content).fingerprint if is_seed and with_fingerprint else None
-    value = recipe.Recipe(builder.layers, fingerprint=fingerprint, location=location)
-    written = yield from save(value.to_markdown(), text("gui.save.recipe-title"), text("gui.save.recipe-intro"),
-                              "ricetta.md", backup)
-    return [(text("gui.finish.backup"), backup), (text("gui.finish.recipe"), written)]
+    known = seedfile.parse(builder.entry.content).fingerprint if is_seed and with_fingerprint else None
+    value = recipe.Recipe(builder.layers, fingerprint=known, location=location)
+    yield TreasurePage(value)
+
+    def write(path: str) -> None:
+        page = os.path.splitext(path)[0] + ".pdf"
+        if os.path.lexists(page):  # either both or none
+            raise UsageError("file-exists", path=page)
+        outfile.create(path, value.to_markdown())
+        outfile.create(page, page_to_print(value))
+
+    return (yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md", write, backup))
 
 
-def save(data: bytes, title: str, intro: str, name: str, other: str | None = None, problem: str = "") -> Step:
+def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "") -> Step:
     """Ask where, warn about unsafe places, write and read back (R-PROVA-2)."""
     folder = None
     while True:
@@ -287,34 +317,109 @@ def save(data: bytes, title: str, intro: str, name: str, other: str | None = Non
             problem = ""
             continue
         try:
-            yield Background(lambda: outfile.create(path, data), text("gui.save.writing"))
+            yield Background(lambda: write(path), text("gui.save.writing"))
             return path
         except I8stError as error:
             problem = str(error)
 
 
+# --- coming back ---------------------------------------------------------------------------------
+
+def after_hiding(progress: Progress, hidden: Hidden, losing: str) -> Path:
+    """Nothing secret is left in the program: the way back is also the test of the hideout (R-PROVA-1)."""
+    rows, notes = [], hidden.notes
+    if (yield BuriedPage()) == "now":
+        data = yield from read_again(hidden.backup, read_file, text("gui.recover.title"), text("gui.recover.intro"))
+        known = yield from read_again(hidden.recipe, read_recipe, text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"))
+        rows = yield from come_back(progress, data, known, losing)
+        if rows is None:
+            return None  # the paper was wrong: from the first page again
+    else:
+        notes = [*notes, text("gui.finish.not-tried")]
+    return (yield finish([*rows, (text("gui.finish.backup"), hidden.backup), (text("gui.finish.recipe"), hidden.recipe)], notes))
+
+
+def read_again(path: str, read: Callable[[str], object], title: str, intro: str) -> Step:
+    """From the device, not from memory: otherwise the way back would prove nothing."""
+    try:
+        return read(path)
+    except (I8stError, OSError) as error:
+        return (yield OpenPage(title, intro, read, problem=str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)))
+
+
 def recover(progress: Progress) -> Path:
     data = yield OpenPage(text("gui.recover.title"), text("gui.recover.intro"), read_file)
-    known = yield OpenPage(text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"),
-                           lambda path: recipe.parse(read_file(path)), skip=text("gui.recover.no-recipe"))
-    opened = yield from open_layers(data, known)
-    rows: list[tuple[str, str]] = []
+    known = yield OpenPage(text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"), read_recipe, skip=text("gui.recover.no-recipe"))
+    return (yield finish((yield from come_back(progress, data, known, OLD)), []))
+
+
+def come_back(progress: Progress, data: bytes, known: recipe.Recipe | None, losing: str) -> Step:
+    """Every door, then the treasure. Returns the rows for the last page, or nothing to start again."""
+    kinds = {name: kind for kind, name in chain.RECIPE_TYPE.items()}
+    rooms = [ROOMS[kinds[item["type"]]] for item in known.layers if item["type"] in kinds] if known else None
+    secret = next((item.get("password", "") for item in known.layers if item["type"] == recipe.ENVELOPE), "") if known else ""
+    secret = secret if secret in password.KINDS else ""
+    # An unusual chain, made with the commands, has no map: its doors are opened all the same.
+    drawable = rooms is None or Back.can_draw(rooms) and rooms[-1:] == [CRYPT]
+    back = progress.journey = Back(rooms, secret) if drawable else None
+    opened = yield from open_doors(progress, data, known, back, losing, secret)
+    if opened is None:
+        return None
+    back = progress.journey
+    if back and CRYPT in back.opened:
+        yield ReturnMap(back, len(back.rooms) + 1)
+        back.current = len(back.rooms) + 1
+    return (yield from take_treasure(progress, opened, bool(known)))
+
+
+def open_doors(progress: Progress, data: bytes, known: recipe.Recipe | None, back: Back | None, losing: str, secret: str) -> Step:
+    """One layer at a time, from the outside in (R-REC-1). Returns what was found, or nothing to start again."""
+    layers = chain.opening(data, known)
+
+    def advance(answer: str | None) -> chain.Question | chain.Opened:
+        try:
+            return layers.send(answer)
+        except StopIteration as end:
+            return end.value
+
+    number, outcome = 0, (yield Background(lambda: advance(None), text("gui.opening")))
+    while isinstance(outcome, chain.Question):
+        room, answer, wanted = ROOMS[outcome.kind], None, True
+        if outcome.error is None:  # another door
+            if outcome.kind == detect.PNG and not known:  # nothing in an image tells that it hides something
+                wanted = yield ConfirmPage(text("gui.open.image-title"), [text("gui.open.image-text")], text("gui.open.image-yes"), text("gui.open.image-no"))
+            if wanted:
+                number += 1
+                if back and not back.known:
+                    if Back.can_draw([*back.rooms, room]):
+                        back.discover(room)
+                    else:
+                        back = progress.journey = None
+                if back:
+                    yield ReturnMap(back, number)
+                    back.current = number
+        if wanted:
+            answer = yield DoorPage(room, outcome.kind, str(outcome.error or ""), losing, secret)
+            if answer is None and losing != OLD:
+                return None
+        outcome = yield Background(lambda: advance(answer), text("gui.opening"))
+        if back and answer and not (isinstance(outcome, chain.Question) and outcome.error):
+            back.finish(number)
+    return outcome
+
+
+def take_treasure(progress: Progress, opened: chain.Opened, with_map: bool) -> Step:
+    """The words of a seed, or a file to save. Returns the rows for the last page."""
     if opened.seed:
-        words = opened.seed.words
-        note = Note(text("gui.words.recovered-note"), text("gui.words.recovered-detail"), "good")
+        note = Note(text("gui.words.found-note"), text("gui.words.found-detail" if with_map else "gui.words.found-dark"), "good")
         if opened.problem:
             note = Note(text("gui.words.damaged-note", problem=str(opened.problem)), text("gui.words.damaged-detail"), "stop")
-        yield WordsPage(text("gui.words.seed-title"), lambda: words, len(words), note, text("gui.words.done"),
-                        with_qr=not opened.problem)
-        rows.append((text("gui.finish.fingerprint"), opened.seed.fingerprint))
-        rows.append((text("gui.finish.created"), opened.seed.created))
-    else:
-        size = human_size(len(opened.content))
-        path = yield from save(opened.content, text("gui.save.file-title"), text("gui.save.file-intro", size=size),
-                               safe_name(opened.name), problem=str(opened.problem or ""))
-        progress.saved = True
-        rows.append((text("gui.finish.file"), path))
-    return (yield finish(rows, []))
+        yield from show_seed(text("gui.words.found"), opened.seed.words, note, damaged=bool(opened.problem))
+        return [(text("gui.finish.fingerprint"), opened.seed.fingerprint), (text("gui.finish.created"), opened.seed.created)]
+    path = yield from save(text("gui.save.file-title"), text("gui.save.file-intro", size=human_size(len(opened.content))), safe_name(opened.name),
+                           lambda path: outfile.create(path, opened.content), problem=str(opened.problem or ""))
+    progress.saved = True
+    return [(text("gui.finish.file"), path)]
 
 
 def safe_name(name: str | None) -> str:
@@ -323,26 +428,3 @@ def safe_name(name: str | None) -> str:
         return archive.check_name(os.path.basename((name or "").replace("\\", "/")))
     except I8stError:
         return "recuperato"
-
-
-def open_layers(data: bytes, known: recipe.Recipe | None) -> Step:
-    steps = chain.opening(data, known)
-
-    def advance(answer: str | None) -> chain.Question | chain.Opened:
-        try:
-            return steps.send(answer)
-        except StopIteration as end:
-            return end.value
-
-    outcome = yield Background(lambda: advance(None), text("gui.opening"))
-    while isinstance(outcome, chain.Question):
-        kind, problem = outcome.kind, str(outcome.error or "")
-        answer = None
-        if kind != detect.PNG or known or problem or (yield ConfirmPage(
-                text("gui.open.image-title"), [text("gui.open.image-text")], text("gui.open.image-yes"), text("gui.open.image-no"))):
-            answer = yield LayerPasswordPage(kind, problem)
-        if answer and kind == detect.ENVELOPE:
-            answer = password.normalize(answer)
-        outcome = yield Background(lambda: advance(answer), text("gui.opening"))
-    return outcome
-

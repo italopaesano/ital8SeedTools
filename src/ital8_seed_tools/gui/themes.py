@@ -68,7 +68,7 @@ CHESS_LIGHT = replace(
     text="#33241a", muted="#79624a", ivory=piece("#fffaf0", "#cbb68b"), accent=("#b88f3c", "#836325"),
     machine=("#8d7f6b", "#645845"), good="#4f7440",
 )
-THEMES = dict(zip(settings.THEMES, (TABLE, TABLE_LIGHT, CHESS, CHESS_LIGHT)))
+THEMES = dict(zip(settings.THEMES, (CHESS_LIGHT, TABLE_LIGHT, CHESS, TABLE)))
 
 
 def css(theme: Theme) -> str:

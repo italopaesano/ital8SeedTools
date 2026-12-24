@@ -10,9 +10,9 @@ from traces import CALLS, written
 
 TRACED = ["by_hand"]
 CONFIGURED = ["theme_menu"]
-NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "protect_words", "protect_and_recover_file", "recover_seed", "damaged_seed",
-         "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied", "words_cover_by_themselves",
-         "environment_changes", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
+NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "second_thoughts", "wrong_paper", "protect_words", "protect_and_recover_file",
+         "recover_seed", "unusual_chain", "damaged_seed", "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied",
+         "words_cover_by_themselves", "environment_changes", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
 
 
 @pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ, reason="needs a virtual screen, see nix/interface.nix")
@@ -42,5 +42,5 @@ def check_writes(trace: str, home: Path, shots: Path) -> None:
     # In the Nix sandbox the builder can write in the cache of the fonts; on a real system it belongs to root.
     found = {path for path in written(trace) if not path.startswith((str(shots), "/var/cache/fontconfig")) and "strano" not in path}
     prepared = {str(home / name) for name in ("chiavetta1", "chiavetta2", "copertura.png", "piccola.png", "appunti.zip")}
-    asked = {str(home / name) for name in ("chiavetta1/backup.7z", "chiavetta2/ricetta.md")}
+    asked = {str(home / name) for name in ("chiavetta1/backup.7z", "chiavetta2/ricetta.md", "chiavetta2/ricetta.pdf")}
     assert found - prepared == asked, sorted(found - prepared - asked)

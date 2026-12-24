@@ -9,7 +9,7 @@ from .buildinfo import NAME
 from .messages import text
 
 
-THEMES = ("tavolo", "tavolo-chiaro", "scacchi", "scacchi-chiaro")
+THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first is the one to start from
 
 
 @dataclass(frozen=True)

@@ -1,14 +1,17 @@
-"""Pages that choose the layers, collect their passwords and test them (§9, §7.5)."""
-
-from dataclasses import dataclass
+"""Pages that ask for passwords: to close the doors of the hideout, and to open them again (§9)."""
 
 from gi.repository import Gtk
 
 from .. import archive, detect, kdf
 from ..errors import I8stError
 from ..messages import text
-from .page import FormPage
-from .widgets import HORIZONTAL, box, caption, check, label, password_entry, rows, switch, text_entry
+from ..password import CODE, OWN, OWN_LENGTH, WORDS
+from . import board
+from .figures import explorer, lock, parchment
+from .ground import CRYPT, STAGES
+from .page import ChoicePage, FormPage
+from .themes import Theme, piece
+from .widgets import HORIZONTAL, box, caption, check, label, password_entry, rows, text_entry
 
 # Recommended first; the others are for machines with little memory (R-WRAP-1).
 STRENGTHS = [
@@ -17,58 +20,48 @@ STRENGTHS = [
 ]
 
 
-@dataclass
-class Options:
-    inner: bool
-    hide: bool
-    container: bool
-    dice: bool
-    kdf_name: str
-    params: dict
+# --- closing -------------------------------------------------------------------------
+
+def _draw_words(c, width: float, height: float, theme: Theme) -> None:
+    for line in range(3):
+        board.tile(c, 6 + line * 6, 12 + line * 13, 42, 11, theme.ivory, theme, depth=3, radius=4, shadow=False)
 
 
-class OptionsPage(FormPage):
-    """Which layers to apply: each one can be skipped, but not all of them."""
+def _draw_code(c, width: float, height: float, theme: Theme) -> None:
+    for place, letter in enumerate("7k"):
+        board.tile(c, 5 + place * 27, 19, 24, 27, piece(*theme.machine), theme, depth=5, radius=6)
+        board.write(c, letter, 17 + place * 27, 32, 16, "#ffffff", bold=True)
 
-    def __init__(self, offer_dice: bool, hideable: bool, problem: str = "") -> None:
-        super().__init__(text("gui.options.title"), text("gui.options.intro"))
-        self._hideable = hideable  # the content itself, without the inner layer
-        self._inner = check(text("gui.options.inner"), active=True)
-        self._hide = check(text("gui.options.hide"))
-        self._container = check(text("gui.options.container"))
-        self._dice = check(text("gui.options.dice"))
-        self.add(self._inner, self._hide, self._container)
-        names = [
-            text(f"gui.options.{name}", memory=kdf.memory_needed(name, {**kdf.DEFAULTS[name], **change}) / 2**30)
-            for name, change in STRENGTHS
-        ]
-        self._strength = Gtk.DropDown.new_from_strings(names)
+
+def _draw_own(c, width: float, height: float, theme: Theme) -> None:
+    lock(c, 31, 37, 36, theme, piece(*theme.accent), striped=True)
+
+
+class KindPage(ChoicePage):
+    """What closes the crypt (R-PWD-1). With `offer_dice`, real dice can enter a generated password."""
+
+    def __init__(self, offer_dice: bool, problem: str = "") -> None:
+        pictures = {WORDS: _draw_words, CODE: _draw_code, OWN: _draw_own}
+        super().__init__(text("gui.kind.title"), text("gui.kind.intro"), [
+            (kind, text(f"gui.kind.{kind}"), text(f"gui.kind.{kind}-text")) for kind in pictures], pictures)
+        self._dice = check(text("gui.kind.dice"))
+        self._strength = Gtk.DropDown.new_from_strings([
+            text(f"gui.kind.{name}", memory=kdf.memory_needed(name, {**kdf.DEFAULTS[name], **change}) / 2**30) for name, change in STRENGTHS])
         advanced = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         if offer_dice:
             advanced.append(self._dice)
-        advanced.append(box(HORIZONTAL, caption(text("gui.options.strength")), self._strength))
-        self.add(Gtk.Expander(label=text("gui.options.advanced"), child=advanced, expanded=bool(problem)))
-        self._next = self.next(self._done)
-        for option in (self._inner, self._hide, self._container):
-            option.connect("toggled", lambda _: self._update())
-        self._update()
-        if problem:
-            self.problem(problem)
+        advanced.append(box(HORIZONTAL, caption(text("gui.kind.strength")), self._strength))
+        self.add(Gtk.Expander(label=text("gui.kind.advanced"), child=advanced, expanded=bool(problem)))
+        self.problem(problem)
 
-    def _update(self) -> None:
-        inner = self._inner.get_active()
-        if not inner and not self._hideable:
-            self._hide.set_active(False)
-        self._hide.set_sensitive(inner or self._hideable)
-        self._next.set_sensitive(inner or self._hide.get_active() or self._container.get_active())
-        self.problem("" if inner else text("gui.options.no-inner"))
+    @property
+    def dice(self) -> bool:
+        return self._dice.get_active()
 
-    def _done(self) -> None:
+    @property
+    def strength(self) -> tuple[str, dict]:
         name, change = STRENGTHS[self._strength.get_selected()]
-        self.finish(Options(
-            self._inner.get_active(), self._hide.get_active(), self._container.get_active(),
-            self._dice.get_active(), name, {**kdf.DEFAULTS[name], **change},
-        ))
+        return name, {**kdf.DEFAULTS[name], **change}
 
 
 class NewPasswordPage(FormPage):
@@ -101,6 +94,28 @@ class NewPasswordPage(FormPage):
         self._first.grab_focus()
 
 
+class OwnPasswordPage(NewPasswordPage):
+    """For the crypt: a minimum length, and the truth about its strength, without green lights (R-PWD-1)."""
+
+    def __init__(self) -> None:
+        super().__init__(text("gui.secret.title"), text("gui.own.intro", least=OWN_LENGTH))
+        self._count = label("", "strong")
+        self.add(self._count, label(text("password.own-warning"), "warning"))
+        self._first.connect("changed", lambda _: self._tell())
+        self._tell()
+
+    def _tell(self) -> None:
+        count = len(self._first.get_text())
+        self._count.set_label(text("gui.own.short" if count < OWN_LENGTH else "gui.own.enough", count=count, least=OWN_LENGTH))
+
+    def _done(self) -> None:
+        if 0 < len(self._first.get_text()) < OWN_LENGTH:
+            self.problem(text("cli.short-password", least=OWN_LENGTH))
+            self._first.grab_focus()
+        else:
+            super()._done()
+
+
 class ContainerPage(FormPage):
     """7z or zip, and the name of the file inside (R-PACK)."""
 
@@ -122,80 +137,8 @@ class ContainerPage(FormPage):
         self.finish((detect.ZIP if self._zip.get_active() else detect.SEVEN_ZIP, name))
 
 
-SHOW_AGAIN = object()
-FULL, INNER, SKIP = "full", "inner", "skip"  # how much of the backup to test
-
-
-class RecoveryTestPage(FormPage):
-    """The passwords again, from the written copy: all of them, only the eight words, or none (R-PROVA-1).
-
-    Finishes with the choice and what was typed, by layer.
-    """
-
-    allows_recall = False
-
-    def __init__(self, layers: list[str], problem: str = "", chosen: str = FULL) -> None:
-        super().__init__(text("gui.test.title"), text("gui.test.intro"), problem)
-        self._modes = [FULL, INNER, SKIP] if detect.ENVELOPE in layers and len(layers) > 1 else [FULL, SKIP]
-        self.add(switch([text(f"gui.test.{mode}") for mode in self._modes], self._modes.index(chosen), self._choose))
-        self._entries: dict[str, Gtk.PasswordEntry] = {}
-        self._lines: dict[str, Gtk.Box] = {}
-        for layer in layers:
-            entry = self._entries[layer] = password_entry()
-            entry.connect("activate", lambda _: self._done())
-            self._lines[layer] = box(HORIZONTAL, caption(text(f"gui.test.{layer}"), width=230), entry)
-            self.add(self._lines[layer])
-        self._skipping = label(text("gui.test.skipping"), "note")
-        self.add(self._skipping)
-        self._again = self.action(text("gui.test.show-again"), lambda: self.finish(SHOW_AGAIN))
-        self.next(self._done)
-        self._choose(self._modes.index(chosen))
-
-    def _choose(self, index: int) -> None:
-        self._mode = self._modes[index]
-        for layer, line in self._lines.items():
-            line.set_visible(self._mode == FULL or self._mode == INNER and layer == detect.ENVELOPE)
-        self._skipping.set_visible(self._mode == SKIP)
-        self._again.set_visible(self._mode != SKIP and detect.ENVELOPE in self._lines)
-        self.shown()
-
-    def _asked(self) -> dict[str, Gtk.PasswordEntry]:
-        return {layer: entry for layer, entry in self._entries.items() if self._lines[layer].get_visible()}
-
-    def _done(self) -> None:
-        asked = self._asked()
-        empty = [entry for entry in asked.values() if not entry.get_text()]
-        if empty:
-            empty[0].grab_focus()
-        else:
-            self.finish((self._mode, {layer: entry.get_text() for layer, entry in asked.items()}))
-
-    def shown(self) -> None:
-        for entry in list(self._asked().values())[:1]:
-            entry.grab_focus()
-
-
-class LayerPasswordPage(FormPage):
-    """Password of a layer found while recovering; "stop here" delivers what is left (R-REC-5)."""
-
-    def __init__(self, kind: str, problem: str = "") -> None:
-        super().__init__(text(f"gui.open.{kind}.title"), text(f"gui.open.{kind}.intro"), problem)
-        self._entry = password_entry()
-        self._entry.connect("activate", lambda _: self._done())
-        self.add(self._entry)
-        self.action(text("gui.open.stop"), lambda: self.finish(None))
-        self.next(self._done, text("gui.open.open"))
-
-    def _done(self) -> None:
-        if self._entry.get_text():
-            self.finish(self._entry.get_text())
-
-    def shown(self) -> None:
-        self._entry.grab_focus()
-
-
 class RecipePage(FormPage):
-    """What the recipe may say besides the chain (R-RIC-4)."""
+    """What the map may say besides the doors (R-RIC-4)."""
 
     def __init__(self, with_fingerprint: bool) -> None:
         super().__init__(text("gui.recipe.title"), text("gui.recipe.intro"))
@@ -207,10 +150,62 @@ class RecipePage(FormPage):
         self.next(lambda: self.finish((self._fingerprint.get_active(), self._location.get_text().strip() or None)))
 
 
+# --- opening again ----------------------------------------------------------------------
+
+NEW, COPY, OLD = "new", "copy", "old"  # what one loses if the paper is wrong: nothing, the backup, everything
+
+
+def _draw_now(c, width: float, height: float, theme: Theme) -> None:
+    c.scale(1.25, 1.25)
+    explorer(c, 20, 46, theme)
+
+
+def _draw_later(c, width: float, height: float, theme: Theme) -> None:
+    parchment(c, 8, 13, 46, 37, 4)
+    board.mark(c, "✕", 31, 32, 20, theme.stop[0])
+
+
+class BuriedPage(ChoicePage):
+    """The program has forgotten everything: the treasure can only be seen by digging, now or another day (R-PROVA-1)."""
+
+    leave, asks = "quit", False
+
+    def __init__(self) -> None:
+        super().__init__(text("gui.buried.title"), text("gui.buried.intro"), [
+            (key, text(f"gui.buried.{key}"), text(f"gui.buried.{key}-text")) for key in ("now", "later")], {"now": _draw_now, "later": _draw_later})
+
+
+class DoorPage(FormPage):
+    """The password of a door. If it is wrong nobody can help: the program does not know it (R-REC-2, R-REC-5).
+
+    Finishes with what was typed, or with nothing: stop here, or start again.
+    """
+
+    def __init__(self, room: int, layer: str, problem: str, losing: str, kind: str = "") -> None:
+        where = STAGES[room]
+        super().__init__(text(f"gui.ground.{where}"), text(f"gui.door.{layer}"), text("gui.door.wrong", problem=problem) if problem else "")
+        self._entry = password_entry()
+        self._entry.connect("activate", lambda _: self._done())
+        self.add(self._entry)
+        if room == CRYPT and kind:
+            self.add(label(text(f"gui.door.kind.{kind}"), "note"))
+        if problem:  # first what happened, then what it means
+            self._problem.get_parent().append(label(text(f"gui.door.lost.{losing}"), "warning"))
+        if losing == OLD or problem:
+            self.action(text("gui.door.stop" if losing == OLD else "gui.door.again"), lambda: self.finish(None))
+        self.next(self._done, text(f"gui.door.open.{where}"))
+
+    def _done(self) -> None:
+        if self._entry.get_text():
+            self.finish(self._entry.get_text())
+
+    def shown(self) -> None:
+        self._entry.grab_focus()
+
+
 class FinishPage(FormPage):
     """Outcome of the session; the secrets have already been overwritten (R-GUI-4)."""
 
-    allows_recall = False
     leave, asks = "quit", False
 
     def __init__(self, outcome: list[tuple[str, str]], notes: list[str]) -> None:

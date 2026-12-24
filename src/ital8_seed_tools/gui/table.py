@@ -15,7 +15,6 @@ class BoardPage(Page):
     """Sizes are those of a board of 960 x 540, scaled to the window."""
 
     WIDTH, HEIGHT = BOARD
-    LANES = 48, 421, 864
 
     def __init__(self, title: str, hint: str = "") -> None:
         super().__init__(title)

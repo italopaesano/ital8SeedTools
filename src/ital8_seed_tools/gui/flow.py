@@ -6,14 +6,14 @@ generator runs its `finally` blocks, which overwrite the secrets.
 
 import threading
 from collections.abc import Callable, Generator
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from gi.repository import GLib
 
 from ..errors import I8stError
 from ..messages import text
+from .journey import Journey
 from .page import BusyPage, Page
-
 
 PATIENCE = 400  # milliseconds before a page says that the program is working
 
@@ -22,9 +22,8 @@ PATIENCE = 400  # milliseconds before a page says that the program is working
 class Progress:
     """What a path tells the window while it runs."""
 
-    words: list[str] | None = None  # those that « Rivedi le parole » can show again (R-EST-1)
+    journey: Journey | None = None  # what the strip in the header shows
     saved: bool = False  # at least one file has been written
-    played: dict[str, str] = field(default_factory=dict)  # who played each game
 
 
 @dataclass

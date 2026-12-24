@@ -159,7 +159,7 @@ def test_theme(config):
     for wrong in ('"dama"', "3", "[]"):
         user.write_text(f"[gui]\ntheme = {wrong}\n")
         loaded, warnings = settings.load()
-        assert loaded.theme == "tavolo" and "gui.theme" in warnings[0] and len(warnings) == 1
+        assert loaded.theme == "scacchi-chiaro" and "gui.theme" in warnings[0] and len(warnings) == 1
 
 
 def test_settings_paths(monkeypatch):

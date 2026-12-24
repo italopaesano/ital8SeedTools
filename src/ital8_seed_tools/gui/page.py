@@ -17,9 +17,7 @@ BOARD = 960, 540  # size of the board in the units of the drawings; ordinary pag
 class Page(Gtk.Box):
     """The window shows the page, and its `actions` in the bar below."""
 
-    step: str | None = None  # the one of the header the page belongs to
     explains = False  # whether « Perché? » is offered
-    allows_recall = True  # whether the words of the session can be shown over this page
     leave: str | None = "stop"  # button that closes the program: "stop", "quit", or none
     asks = True  # whether closing needs a confirmation
 
@@ -98,7 +96,6 @@ class FormPage(Page):
 class BusyPage(FormPage):
     """The computer is working: its tiles go down one after the other."""
 
-    allows_recall = False
     TILES, TILES_PER_SECOND = 5, 3
 
     def __init__(self, message: str) -> None:

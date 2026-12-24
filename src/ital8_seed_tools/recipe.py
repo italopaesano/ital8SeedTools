@@ -79,8 +79,8 @@ class Recipe:
             lines += [text("recipe.location", location=_code(self.location)), ""]
         lines += [text("recipe.chain"), ""]
         for number, item in enumerate(self.layers, 1):
-            lines.append(f"{number}. {text('recipe.layer.' + item['type'])}")
-            lines += [f"   - {detail}" for detail in _details(item)]
+            name, *details = describe(item)
+            lines += [f"{number}. {name}", *(f"   - {detail}" for detail in details)]
         lines += ["", text("recipe.block"), "", f"```{INFO_STRING}", self.to_json().decode("utf-8"), "```", ""]
         return "\n".join(lines).encode("utf-8")
 
@@ -89,8 +89,9 @@ def _code(value: object) -> str:
     return "`" + re.sub(r"[`\r\n]", "'", str(value)) + "`"
 
 
-def _details(item: dict) -> list[str]:
-    details = []
+def describe(item: dict) -> list[str]:
+    """What a layer is, then its details, in Markdown."""
+    details = [text(f"recipe.layer.{item['type']}")]
     if "file" in item:
         details.append(text("recipe.file", file=_code(item["file"])))
     if item.get("password") in KINDS:

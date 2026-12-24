@@ -6,18 +6,16 @@ from gi.repository import Gdk, GLib, Gtk
 
 from .. import envcheck, settings
 from ..accumulator import PRESSED, RELEASED
-from ..generation import USER
 from ..messages import text
 from . import flows, home
 from .flow import Path, Progress, Runner
-from .games import Match, WhyPage
+from .intro import Intro
+from .journey import Strip
 from .page import Page, modifiers
 from .themes import THEMES, css
 from .widgets import HORIZONTAL, VERTICAL, bar_button, box, button, caption, clear, label, menu
-from .words import Note, WordsPage
 
 CHECK_SECONDS = 5
-STEPS = {"keys": ("keys",), "grid": ("grid",), "dice": ("dice", "virtual-dice"), "words": ()}  # step -> its games
 
 Answer = tuple[str, Callable[[], None], str]  # what the button says, what it does, its kind
 
@@ -60,18 +58,12 @@ class Window(Gtk.ApplicationWindow):
             self._run(self._home())
 
     def _build(self) -> None:
-        self._chips = {step: (Gtk.Box(spacing=7), Gtk.Label(css_classes=["number"], valign=Gtk.Align.CENTER)) for step in STEPS}
-        for step, (chip, number) in self._chips.items():
-            chip.append(number)
-            chip.append(Gtk.Label(label=text(f"gui.steps.{step}")))
-            chip.set_valign(Gtk.Align.CENTER)
-        self._steps = box(HORIZONTAL, *(chip for chip, _ in self._chips.values()), spacing=2)
-        self._why = button(text("gui.why.ask"), self._explain, "round")
-        self._recall = button(text("gui.words.recall"), self._show_words_again, "round")
+        self._strip = Strip()
+        self._why = button(text("gui.intro.ask"), self._explain, "round")
         looks = menu(text("gui.theme.title"), [(text(f"gui.theme.{name}"), lambda name=name: self._dress(name)) for name in THEMES])
-        header = Gtk.HeaderBar(title_widget=self._steps)
+        header = Gtk.HeaderBar(title_widget=self._strip)
         header.pack_start(caption("Ital8SeedTools", "name", shrinks=True))
-        for widget in (looks, self._why, self._recall):
+        for widget in (looks, self._why):
             widget.set_valign(Gtk.Align.CENTER)
             header.pack_end(widget)
         self.set_titlebar(header)
@@ -88,6 +80,8 @@ class Window(Gtk.ApplicationWindow):
         """The choice lasts until the program closes: the settings are never written (R-SET-1)."""
         self.theme = THEMES[name]
         self._style.load_from_string(css(self.theme))
+        self._strip.theme = self.theme
+        self._strip.queue_draw()
         self._holder.queue_draw()
 
     def _key(self, controller: Gtk.EventControllerKey, value: int, code: int, state: Gdk.ModifierType, kind: int) -> bool:
@@ -142,6 +136,7 @@ class Window(Gtk.ApplicationWindow):
         elif result in paths:
             self._check_environment(lambda: self._start(paths[result]), lambda: self._run(self._home()))
         else:
+            self._progress = Progress()
             self._run(self._home(problem or ""))
 
     # --- page and bar ------------------------------------------------------
@@ -155,21 +150,10 @@ class Window(Gtk.ApplicationWindow):
         clear(self._holder)
         self._shown = page
         self._holder.append(page)
-        self._steps.set_visible(page.step is not None)
-        if page.step:
-            self._mark_steps(page.step)
+        self._strip.follow(self._progress.journey)
         self._why.set_visible(page.explains)
-        self._recall.set_visible(bool(self._progress.words) and page.allows_recall)
         if not self._question:
             self._fill_bar()
-
-    def _mark_steps(self, current: str) -> None:
-        reached = list(STEPS).index(current)
-        for index, (step, (chip, number)) in enumerate(self._chips.items()):
-            won = USER in (self._progress.played.get(game) for game in STEPS[step])
-            done = index < reached
-            chip.set_css_classes(["step"] + ["now"] * (index == reached) + ["done"] * (done and won))
-            number.set_label(("✓" if won else "–") if done else str(index + 1))
 
     def _fill_bar(self) -> None:
         clear(self._bar)
@@ -201,22 +185,12 @@ class Window(Gtk.ApplicationWindow):
         self.set_default_widget(None)
         buttons[0].grab_focus()
 
-    def _cover(self, page: Page) -> None:
-        """Another page above the current one, which stays as it is."""
+    def _explain(self) -> None:
+        """The explanation covers the current page, which stays as it is."""
         self._page.pause()
-        page.leave, page.step = None, self._page.step
+        page = Intro(again=True)
         page.on_done = lambda _: self._place(self._page)
         self._place(page)
-
-    def _explain(self) -> None:
-        self._cover(WhyPage(self._page.match, again=True))
-
-    def _show_words_again(self) -> None:
-        words = self._progress.words
-        page = WordsPage(text("gui.words.seed-title"), lambda: words, len(words),
-                         Note(text("gui.words.recall-note"), text("gui.words.private")), text("gui.words.back"), with_qr=True)
-        page.default.set_sensitive(True)
-        self._cover(page)
 
     # --- leaving -----------------------------------------------------------
 

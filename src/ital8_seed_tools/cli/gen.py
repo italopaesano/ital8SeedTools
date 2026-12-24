@@ -22,7 +22,7 @@ def command(args) -> None:
     collected: list[list[str]] = []
 
     def path(progress):
-        session = yield from flows.games(progress, flows.Match())
+        session = yield from flows.sail(progress)
         try:
             collected.append(session.words(int(args.words or (yield flows.length_page(session)))))
         finally:
