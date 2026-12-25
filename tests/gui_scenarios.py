@@ -590,6 +590,7 @@ def on_paper(r: Robot) -> None:
     r.wait("Scegli la ricetta")
     r.click("Torna all'inizio")
     r.wait("Cosa vuoi fare?")
+    assert "Errore" not in r.texts()
     r.click("Stampa una mappa")
     r.wait("Scegli la ricetta")
     r.click("appunti.zip")
@@ -756,6 +757,7 @@ def without_encryption(r: Robot) -> None:
         for legs in (site.legs, site.back):
             assert all(before[-1] == after[0] for before, after in zip(legs, legs[1:])), chosen
         assert site.back[-1][-1] == (345, 346) and 0 < site.laid <= 1 and site.bare == (1 not in chosen), chosen
+        assert on_screen(lambda: hideout.Design(hideout.Dig(site), True).default.get_sensitive()) == bool(chosen), chosen
     straight_to_the_chest(r)
     r.click("La nascondo")
     r.wait("Progetta il nascondiglio")
@@ -885,6 +887,7 @@ def protect_words(r: Robot) -> None:
         r.wait("Cosa vuoi proteggere?" if "seed" in wrong else "Scegli il backup")
         r.click("Torna all'inizio")
         r.wait("Cosa vuoi fare?")
+        assert "Errore" not in r.texts()
     begin(r, "Proteggi una seed")
     r.wait("Cosa vuoi proteggere?")
     r.shot("cosa")

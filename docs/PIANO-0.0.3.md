@@ -172,4 +172,4 @@ Più piccolo e più spiegato, come chiesto. Le metafore (cripta, parete, botola)
 - **Titolo:** Questo programma crea la tua chiave segreta e, se vuoi, ti aiuta a nasconderla.
 - **Regola:** Ogni numero pescato a caso la rafforza o la lascia com'era: mai più debole.
 - **Come nasce la chiave:** il computer pesca per primo; il chip, se c'è, pesca anche lui; tu batti tasti a caso; tu lanci dadi veri. Alla fine: 24 parole da scrivere su carta.
-- **Come si nasconde (facoltativo):** la cifratura, il solo passaggio che protegge davvero; un'immagine, se vuoi; un archivio, se vuoi; la mappa per ritrovarla. Alla fine: si torna a riprenderla, ed è la prova che funziona.
+- **Come si nasconde (facoltativo):** la cifratura, consigliata, il solo passaggio che protegge davvero; un'immagine, se vuoi; un archivio, se vuoi; la mappa per ritrovarla. Alla fine: si torna a riprenderla, ed è la prova che funziona.
