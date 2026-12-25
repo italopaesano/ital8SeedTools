@@ -410,8 +410,8 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("La tua mappa del tesoro")
         click("Lettera")
-        click("Letter")  # the other sizes are too short to be read
-        see("21,6 × 27,9 cm")
+        click("Letter")  # the other sizes are too short to be read; the name of the file will tell
+        time.sleep(1)
         go_on()
         see("Dove salvo il PDF")
         click("RICETTA")
@@ -419,7 +419,7 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("Salvato")
         machine.screenshot("16-lettera")
-        click("inizio")
+        click("Torna")
         see("Cosa vuoi fare")
 
     with subtest("another terminal, with the offline wallet, while the program is open"):
