@@ -141,7 +141,7 @@ gridview.gallery > child {{ border-radius: 10px; padding: 4px; }}
 gridview.gallery > child:hover {{ background: {veil(0.07)}; }}
 gridview.gallery > child:selected {{ background: {theme.accent[0]}; color: {theme.ink}; }}
 .tile label {{ font-size: 13.5px; }}
-button.stick {{ font-weight: 700; background: {theme.accent[0]}; color: {theme.ink}; }}
+button.stick {{ font-weight: 700; font-size: 15px; padding: 3px 14px; border-bottom: 3px solid {theme.accent[0]}; }}
 button.step {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 7px; padding: 2px 6px; font-size: 14px; font-weight: 600; min-height: 0; }}
 button.step:hover {{ background: {veil(0.09)}; }}
 button.language {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 11px; padding: 6px 12px; font-weight: 600; }}

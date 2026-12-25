@@ -199,7 +199,7 @@ class Browser(Gtk.Box):
     A click opens a folder and chooses a file; `confirmed` is for a double click on a file, or Enter.
     """
 
-    DOUBLE, NEAR = 0.45, 6  # seconds and pixels: the second click of who is used to two must not touch what has just appeared
+    DOUBLE, NEAR = 0.6, 6  # seconds and pixels: the second click of who is used to two must not touch what has just appeared
 
     def __init__(self, picked: Callable[[str], None], moved: Callable[[str], None] = lambda _: None, suffixes: tuple[str, ...] = (),
                  confirmed: Callable[[], None] = lambda: None, miniatures: Miniatures | None = None) -> None:

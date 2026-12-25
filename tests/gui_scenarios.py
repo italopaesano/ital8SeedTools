@@ -891,7 +891,10 @@ def choosing_an_image(r: Robot) -> None:
     x, y = on_screen(lambda: r._centre(r._find("Album")[0]))
     time.sleep(0.5)
     r.point_at(x, y)
-    tool("click", "--repeat", 2, "--delay", 120, 1)  # who is used to two clicks opens one folder, not two
+    tool("click", 1)
+    r.point_at(x + 2, y + 1)  # no hand is perfectly still
+    time.sleep(0.15)
+    tool("click", 1)  # who is used to two clicks opens one folder, not two
     time.sleep(0.6)
     assert "▸\nAlbum" in r.texts() and "Mare" in r.texts() and "▸\nMare" not in r.texts()
     r.click("Mare")

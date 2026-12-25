@@ -161,7 +161,7 @@ class Robot:
             time.sleep(0.05)
         self._scroll_to(value)
         if on_screen(lambda: bool(self._find(value)[0].get_ancestor(Gtk.GridView))):
-            time.sleep(0.5)  # in the same place, at once, it would be the second half of a double click
+            time.sleep(0.7)  # in the same place, at once, it would be the second half of a double click
         self.click_at(*self._settled(value))
 
     def _settled(self, value: str) -> tuple[int, int]:
