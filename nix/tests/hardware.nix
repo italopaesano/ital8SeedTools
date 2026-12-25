@@ -25,7 +25,7 @@ let
     print(stick.label, folder, os.path.ismount(folder), folder in disks, file=open("/run/probe/result", "w"))
   '';
   session = pkgs.writeShellScript "session" ''
-    export GI_TYPELIB_PATH=${pkgs.lib.makeSearchPath "lib/girepository-1.0" [ pkgs.gtk4 pkgs.glib.out pkgs.gobject-introspection ]}
+    export GI_TYPELIB_PATH=${pkgs.lib.makeSearchPath "lib/girepository-1.0" [ pkgs.gtk4 pkgs.glib.out pkgs.gobject-introspection pkgs.pango.out ]}
     ${python}/bin/python3 ${sticks} 2> /run/probe/errors || echo failed > /run/probe/result
     sleep infinity
   '';
