@@ -152,6 +152,11 @@ class Design(BoardPage):
         if can_go_back:
             self.action(text("gui.crossroads.back"), lambda: self.finish(False))
         self.next(lambda: self.finish(True), text("gui.design.go"))
+        self._allow()
+
+    def _allow(self) -> None:
+        """Without any door there would be nothing to hide behind."""
+        self.default.set_sensitive(bool(self._dig.site.rooms))
 
     def _room_at(self, x: float, y: float) -> int | None:
         """A room can be touched on the map or on its card."""
@@ -180,7 +185,7 @@ class Design(BoardPage):
         if room:
             self._before, self._since = self._dig.site, time.monotonic()
             self._dig.plan(Site({*self._dig.site.rooms} ^ {room}))
-            self.default.set_sensitive(bool(self._dig.site.rooms))
+            self._allow()
             self.animate()
 
     def draw(self, c, theme: Theme) -> None:
