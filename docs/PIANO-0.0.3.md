@@ -33,6 +33,7 @@
 | 14 | La ricetta è la mappa del tesoro: disegnata, e anche in una pagina da stampare accanto al file che il programma legge; nomi dei file discreti | Maintainer (1A) |
 | 15 | A `main` si unisce solo dopo la 0.0.3, col suo ok; non ci sono backup vecchi da salvaguardare | Maintainer (4A) |
 | 16 | La ricetta si può stampare dal programma e salvare in PDF, in più formati di foglio e in più stili: mappa del tesoro, lettera scritta a macchina | Maintainer (25/12/2026) |
+| 17 | Rivedendo la seed, « Mostra parole » e « Mostra QR code » ci sono da subito: 60 secondi le parole, 10 il QR, con un conto silenzioso in un angolo; « Più tempo » porta a 120 | Maintainer (25/12/2026) |
 
 ## Decisioni prese strada facendo
 
@@ -155,6 +156,13 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - I backup fatti con la 0.0.1 e la 0.0.2 si aprono, con e senza ricetta, e le loro ricette si possono mettere su carta.
 - Errori messi apposta nel codice nuovo: 63 per i due viaggi, visti tutti. 60 per la cripta facoltativa e i fogli: visti tutti tranne uno, che non cambia niente di visibile. Per arrivarci sono stati chiusi tredici buchi nelle prove.
 - Immagine live `ital8-seed-tools-0.0.3-live.iso`, dal commit `b1a093e`. SHA-256: `01c4cafd53d499337a3f9792ef1e73b089802c029b2231860a46644090798f6c`.
+
+**Dopo la prima prova del maintainer** (25/12/2026, pomeriggio)
+
+- La mappa non si salvava dove c'era già una `ricetta.md`, e il motivo era in fondo alla pagina: ora si propone un nome libero, e i problemi si leggono in alto.
+- Parole e QR come da decisione 17; lo stesso conto vale per la password della cripta.
+- `nix flake check` per intero sul commit `d1056b8`: tutto superato, con 27 percorsi dell'interfaccia. **L'immagine live qui sopra è precedente a queste correzioni:** va rifatta quando la versione è approvata.
+- In attesa di una scelta: come si sceglie l'immagine della parete (cartelle a icone, anteprima, trascinamento).
 
 **Domande rimaste al maintainer**
 
