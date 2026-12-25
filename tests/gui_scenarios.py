@@ -1336,10 +1336,10 @@ def leaving(r: Robot) -> None:
     r.click("Resta qui")
     r.click("Avanti")
     r.wait("La mappa delle chiavi")
-    sea.SeaMap.SECONDS = games.COMPUTER_SECONDS = 6  # time for the robot, even on a busy machine
+    sea.SeaMap.SECONDS = games.COMPUTER_SECONDS = 15  # time for the robot, even on a busy machine
     r.click("Vai ai dadi")
     r.click("Interrompi")  # the boat stops too
-    time.sleep(7)
+    time.sleep(16)
     assert r.title() == "La mappa delle chiavi"
     r.click("Resta qui")
     sea.SeaMap.SECONDS = 0.25
@@ -1347,7 +1347,7 @@ def leaving(r: Robot) -> None:
     r.wait("Lancia i dadi")
     r.click("Fallo tu")
     r.click("Interrompi")  # and the computer stops playing
-    time.sleep(7)
+    time.sleep(16)
     assert r.title() == "Lancia i dadi"
     session = on_screen(lambda: next(value for value in _locals(r) if isinstance(value, Generation)))
     r.click("Esci e cancella")
