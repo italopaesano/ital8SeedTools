@@ -200,11 +200,14 @@ pkgs.testers.runNixOSTest {
         left, top = on_board(48, 150)
         width, bottom = 864 * SCALE / columns, on_board(0, 500)[1]
         found = []
-        for text, x, y in tokens():
-            if re.fullmatch(r"[a-z]{3,8}", text) and top < y < bottom and x > left:
-                close = difflib.get_close_matches(text, WORDS, 1, 0.6)
-                if close and not any(abs(x - a) < 40 and abs(y - b) < 20 for a, b, _ in found):  # read twice
-                    found.append((x, y, close[0]))
+        for _ in range(4):  # a word can be missed: it is looked for again, before the countdown ends
+            for text, x, y in tokens():
+                if re.fullmatch(r"[a-z]{3,8}", text) and top < y < bottom and x > left:
+                    close = difflib.get_close_matches(text, WORDS, 1, 0.6)
+                    if close and not any(abs(x - a) < 40 and abs(y - b) < 20 for a, b, _ in found):  # read twice
+                        found.append((x, y, close[0]))
+            if len(found) >= count:
+                break
         found.sort(key=lambda word: (int((word[0] - left) / width), word[1]))
         assert len(found) == count, found
         return [word for _, _, word in found]

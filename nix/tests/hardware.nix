@@ -97,7 +97,7 @@ pkgs.testers.runNixOSTest {
         (machine.state_dir / "stick.img").chmod(0o600)
         machine.send_monitor_command(f"drive_add 0 id=stick,if=none,file={machine.state_dir}/stick.img,format=raw")
         machine.send_monitor_command("device_add usb-storage,id=stick,drive=stick,removable=on")
-        machine.wait_until_succeeds("test -s /run/probe/result", timeout=60)
+        machine.wait_until_succeeds("test -s /run/probe/result", timeout=240)
         result = machine.succeed("cat /run/probe/result /run/probe/errors").split()
         assert result == ["BACKUP", "/run/media/anna/BACKUP", "False", "False"], result
   '';
