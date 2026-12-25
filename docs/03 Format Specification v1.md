@@ -208,6 +208,7 @@ Each structure carries its own integer version, and a new version is issued only
 - The envelope (`format`), `seed.json` (`format`), the steganography method (`method_version`) and the recipe (`recipe`) are versioned independently.
 - Readers MUST keep supporting every earlier version.
 - A new optional key, which a reader can ignore and still open the backup, does not need a new version. `password` in the recipe was added this way on 2026-12-24.
+- The open ZIP (section 8.1) and its layer type `open-zip` were added on 2026-12-25, before version 1.0 of the tools. Nothing written before that date changes; programs older than 0.0.3 do not know them, but any ZIP program opens the file.
 - Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys. For `seed.json`, rejecting means saying so and not interpreting it: its content is still given to the user (section 6).
 
 ## 11. Test vectors and fixed names

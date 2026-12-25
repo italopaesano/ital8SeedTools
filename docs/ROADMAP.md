@@ -90,7 +90,7 @@
   Dopo la prima prova del maintainer. Scaletta, scelte e verifiche: [piano 0.0.2](PIANO-0.0.2.md). Modifica le fasi 2, 7 e 8: valgono le decisioni D46–D61 di `SPEC.md`.
 
 - [x] **Versione 0.0.3 — Due viaggi**
-  Dopo il giudizio del maintainer sulla 0.0.2. Scaletta, scelte e verifiche: [piano 0.0.3](PIANO-0.0.3.md). Modifica le fasi 1, 2, 5, 6 e 7: valgono le decisioni D62–D70 di `SPEC.md`.
+  Dopo il giudizio del maintainer sulla 0.0.2. Scaletta, scelte e verifiche: [piano 0.0.3](PIANO-0.0.3.md). Modifica le fasi 1, 2, 5, 6 e 7: valgono le decisioni D62–D73 di `SPEC.md`.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.

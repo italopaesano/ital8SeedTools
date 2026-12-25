@@ -71,7 +71,7 @@ class PaperPage(FormPage):
         self.add(box(HORIZONTAL, whole, choices, spacing=26))
 
         if alone:
-            self.action(text("gui.treasure.home"), self.finish)
+            self.action(text("gui.home.back"), self.finish)
         self._print = self.action(text("gui.treasure.print"), self._ask_the_printer)
         self._print.set_visible(False)
         if alone:
@@ -141,7 +141,7 @@ class PaperPage(FormPage):
         self._printers.set_label(text("gui.treasure.printer"))
 
     def _ask_the_printer(self) -> None:
-        """The dialog of GTK chooses printer and paper; the sheet is composed again for that paper."""
+        """The dialog of GTK chooses printer and paper; the sheet is composed again for that paper (R-RIC-8)."""
         setup = Gtk.PageSetup()
         setup.set_paper_size(Gtk.PaperSize.new(PAPERS[self.sheet]))
         operation = Gtk.PrintOperation(job_name=text("gui.treasure.job"), default_page_setup=setup, use_full_page=True, unit=Gtk.Unit.POINTS,

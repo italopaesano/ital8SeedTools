@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.5 (bozza) · 24/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.6 (bozza) · 25/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -25,7 +25,7 @@ Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazio
 Ital8SeedTools genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parole, e protegge anche file qualsiasi con gli stessi strati.
 
 - Sistema: Linux in generale; un sistema live NixOS costruito dal flake del progetto è l'ambiente raccomandato. Su un sistema installato il programma funziona, ma i controlli d'ambiente produrranno avvisi (sezione 4).
-- Fuori ambito nella versione 1: passphrase BIP39, derivazione di indirizzi, suddivisione in quote (SLIP-39), stampa (il programma prepara la pagina, non la manda alla stampante), conservazione fisica dei supporti, protezione dalla coercizione.
+- Fuori ambito nella versione 1: passphrase BIP39, derivazione di indirizzi, suddivisione in quote (SLIP-39), stampa di parole e password, conservazione fisica dei supporti, protezione dalla coercizione.
 
 ## 2. Nomi e identificatori (D8)
 
@@ -95,7 +95,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 - **R-DEP-1.** Python 3.11 o successivo (`tomllib`, `hashlib`, `hmac`, `secrets`, `os.getrandom` sono nella libreria standard).
 - **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21; ChaCha20; curva secp256k1 per il fingerprint, D35), `Pillow` (PNG), `segno` (SeedQR), `pyzipper` (zip cifrato, D31).
 - **R-DEP-3.** `hashlib.scrypt` non si usa: non accetta un limite di memoria di 2^31 byte o più, quindi non calcola i parametri predefiniti (verificato il 19/12/2026).
-- **R-DEP-5.** I caratteri dei temi, Rubik e Libre Baskerville (licenza OFL), stanno in una cartella di sola lettura che solo il programma guarda; se manca, si usano quelli del sistema.
+- **R-DEP-5.** I caratteri dei temi e dei fogli, Rubik, Libre Baskerville e TT2020 Style E (licenza OFL), stanno in una cartella di sola lettura che solo il programma guarda; se manca, si usano quelli del sistema.
 - **R-DEP-4.** Nessun programma esterno viene avviato durante il funzionamento normale: nessuna password passa mai a un altro processo (C6).
 
 ## 4. Ambiente di esecuzione
@@ -112,7 +112,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 
 ### 4.2 Regole su disco, memoria e segreti
 
-- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK, Mesa e fontconfig scrivono da soli cache in `~/.cache`: prima di avviare l'interfaccia si indicano cartelle che non possono esistere (verificato il 23/12/2026). Anche il salvataggio della memoria dopo un errore (core dump) è disattivato.
+- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK, Mesa e fontconfig scrivono da soli cache in `~/.cache`: prima di avviare l'interfaccia si indicano cartelle che non possono esistere (verificato il 23/12/2026). Anche il salvataggio della memoria dopo un errore (core dump) è disattivato. L'unica eccezione la chiede l'utente: chi stampa la ricetta la affida al sistema di stampa, che ne conserva una copia (verificato il 25/12/2026), e la pagina lo dice. Parole e password non si stampano mai.
 - **R-AMB-5.** I segreti propri del programma stanno in `bytearray` e vengono sovrascritti a fine sessione.
 - **R-AMB-5a.** Limite dichiarato: oggetti immutabili di Python e testi dei widget GTK non si possono sovrascrivere. La protezione reale è lo spegnimento del sistema live; per questo, a fine sessione, l'interfaccia invita a spegnere.
 
@@ -267,7 +267,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ## 7. Strati di protezione
 
-Con i comandi ogni strato si può usare da solo o in catena (C16); nell'interfaccia lo strato interno c'è sempre (D64). Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
+Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia lo strato interno è già scelto e consigliato; chi lo toglie vede prima cosa perde, e il backup resta solo nascosto (D64). In quel caso il contenuto viaggia in uno zip aperto (Format §8.1), e lo schermo consiglia password lunghe anche per gli altri strati, che di solito possono averne una semplice. Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
 
 ### 7.1 Strato interno: wrap-c
 
@@ -316,7 +316,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 - **R-REC-2.** Un errore indica quale strato ha fallito. Con una password sbagliata `py7zr` solleva eccezioni di tipo diverso, di solito `TypeError`, a volte `Bad7zFile` (verificato il 23/12/2026): diventano tutte lo stesso messaggio, «password sbagliata o archivio corrotto». Se invece lo strato si apre ma il checksum o il fingerprint della seed non tornano, il programma lo dichiara e mostra comunque le parole: potrebbero essere l'unica copia rimasta.
 - **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
 - **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
-- **R-REC-5.** Il recupero finisce con il contenuto dello strato interno, qualunque sia il suo tipo: uno zip o un PNG protetti dall'utente si consegnano così come sono (D38). Se la catena non ha uno strato interno, l'utente può fermarsi a ogni strato. Il nome scritto nell'archivio è solo un suggerimento e non si usa mai come percorso.
+- **R-REC-5.** Il recupero finisce con il contenuto dello strato interno, o dello zip aperto che ne prende il posto, qualunque sia il suo tipo: uno zip o un PNG protetti dall'utente si consegnano così come sono (D38). Se la catena non ha né l'uno né l'altro, l'utente può fermarsi a ogni strato. Il nome scritto nell'archivio è solo un suggerimento e non si usa mai come percorso.
 
 ### 7.5 Prova di recupero immediata (C13)
 
@@ -364,8 +364,8 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiuta a capire.
 
-- **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio tre percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup».
-- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3) e dal controllo alle parole (R-EST-3). Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti e chiude il programma (D34, D51).
+- **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio quattro percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup», «Stampa una mappa».
+- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti e chiude il programma (D34, D51).
 - **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
@@ -373,8 +373,9 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 | Genera | Avvio → Spiegazione (R-GUI-8) → Mappa per mare: computer, chip, tastiera, dadi, forziere → Bivio (R-GUI-11) → «Finisco qui»: parole, SeedQR e controllo → Fine; oppure «La nascondo»: Nascondiglio → Il tesoro è nascosto → Ritorno, subito o un altro giorno → Fine |
 | Proteggi | Avvio → Inserimento (parole con completamento dalla lista BIP39 e verifica del checksum, oppure file) → Nascondiglio → Il tesoro è nascosto → Ritorno, subito o un altro giorno → Fine |
 | Recupera | Avvio → Scelta del file e, se c'è, della mappa → Ritorno → Fine |
+| Stampa | Avvio → Scelta di una ricetta già salvata → Foglio (R-RIC-6). Non tocca segreti: i controlli d'ambiente non chiedono conferma |
 
-**Nascondiglio**, dal fondo verso l'alto: progetto (R-GUI-12) → cripta (strato interno): tipo di password, password, controllo del foglio → parete, se scelta (steganografia): immagine, dimensione minima, password → botola, se scelta (contenitore): 7z o zip, nome, password → destinazione del backup → cosa può dire la mappa, il suo disegno e la sua destinazione. I file si scrivono solo alla fine, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta della password, con la stessa già trascritta e parametri più leggeri a portata di mano.
+**Nascondiglio**, dal fondo verso l'alto: progetto (R-GUI-12) → cripta (strato interno), se non è stata tolta: tipo di password, password, controllo del foglio → parete, se scelta (steganografia): immagine, dimensione minima, password → botola, se scelta (contenitore): 7z o zip, nome, password → destinazione del backup → cosa può dire la mappa, il foglio (R-RIC-6) e la sua destinazione. I file si scrivono solo alla fine, uno alla volta: così basta una sola porta USB (D45). Se la memoria non basta si torna alla scelta della password, con la stessa già trascritta e parametri più leggeri a portata di mano.
 
 **Ritorno**, da fuori verso dentro: davanti a ogni porta la sua password, poi le parole, oppure il salvataggio del file (R-GUI-5).
 
@@ -386,7 +387,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 - **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Le prime due tappe sono automatiche: computer e chip hanno già pescato quando la barca ci arriva. Se il chip non si può leggere la barca salta la sua isola.
 - **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
-- **R-GUI-12.** Il nascondiglio si progetta prima di scavare: la cripta c'è sempre, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. La pagina dice quante password andranno scritte sul foglio.
+- **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. La cripta è già scelta. Senza di lei la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
 
 ## 10. Ricetta
 
@@ -397,8 +398,10 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
 - **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
 - **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite. La ricetta dice però di che tipo è la password della cifratura (8 parole, codice, propria): non è un indizio, serve a sapere cosa cercare tra le carte.
-
-- **R-RIC-6.** L'interfaccia disegna la ricetta come una mappa, con le sole porte che ci sono, e accanto al file che il programma legge ne scrive un altro con lo stesso nome ed estensione `.pdf`: una pagina A4 da stampare, con la mappa e i valori che servono a chi apre il backup senza il programma. I due file si scrivono insieme o per niente, e hanno nomi che non attirano l'attenzione.
+- **R-RIC-6.** L'interfaccia mette la ricetta su carta, in tre stili (D71): mappa del tesoro, con le sole porte che ci sono; lettera scritta a macchina, a chi dovrà tornare; foglio semplice, con poco inchiostro. Quattro formati: A4, A5, A6 e Letter. Tutti gli stili dicono le stesse cose: cosa cercare, in che ordine si aprono le porte, cosa serve per ognuna, e i valori per chi apre il backup senza il programma. Se una pagina non basta, la parte tecnica va sul retro. L'anteprima mostra il foglio come uscirà.
+- **R-RIC-7.** Il foglio si può salvare in PDF quante volte si vuole. Accanto al file che il programma legge se ne scrive sempre uno, con lo stesso nome ed estensione `.pdf`: i due si scrivono insieme o per niente, e hanno nomi che non attirano l'attenzione.
+- **R-RIC-8.** Dove c'è una stampante il foglio si può stampare (D72), con il dialogo di GTK, che resta nello stesso processo; il foglio si ricompone per la carta scelta lì. Nella coda di stampa il documento ha un nome che non dice niente. Sull'immagine live il sistema di stampa non c'è: lo schermo dice di salvare il PDF e stamparlo da un altro computer.
+- **R-RIC-9.** Una ricetta già salvata si può rimettere su carta in qualsiasi momento, da qualsiasi computer: non contiene segreti. Siccome arriva da un file, ogni suo testo si tratta come contenuto e mai come istruzione di impaginazione.
 
 ## 11. Versionamento e pacchettizzazione
 
@@ -416,7 +419,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Vincolo | Requisiti |
 | --- | --- |
 | Nessun segreto su riga di comando, ambiente o file | R-CLI-2, R-DEP-4 |
-| Nessuna scrittura su disco oltre ai file d'uscita scelti | R-AMB-3 |
+| Nessuna scrittura su disco oltre ai file d'uscita scelti e, se si stampa, al foglio della ricetta | R-AMB-3, R-RIC-8 |
 | Nessun segreto negli appunti o su un terminale non voluto | R-GUI-3, R-CLI-3, R-EST-1 |
 | Segreti sovrascritti, e invito a spegnere | R-AMB-5, R-AMB-5a, R-EST-4 |
 | Una seed già vista non può cambiare | R-F3-3 |
@@ -439,6 +442,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-11.** I vettori propri si accettano solo quando due implementazioni indipendenti coincidono.
 - **R-TEST-12.** Lettura del TPM: il parser si verifica su risposte registrate (successo, risposta corta, codici di riprova, errore, risposta troncata).
 - **R-TEST-13.** Nessuna scrittura su disco durante una sessione: verificato con una cartella temporanea vuota e il tracciamento delle chiamate di sistema (`strace -e trace=openat,creat`).
+- **R-TEST-14.** I fogli della ricetta si rileggono dal PDF, per ogni catena, stile e formato: ogni parola è al suo posto, dentro i margini e non coperta da altre. La stampa si prova in una macchina virtuale con il suo sistema di stampa.
 
 ### 13.1 Tracciabilità
 
@@ -448,7 +452,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Fiducia e stima (R-CON, R-STIMA) | C3, non misurabilità | Revisione; R-TEST-9 |
 | Strato interno e password (R-WRAP, R-PWD) | C9, C12, C13, C14 | R-TEST-7, 8, 9 |
 | Steganografia e contenitore (R-STEGO, R-PACK) | C10 | R-TEST-9, 10 |
-| Recupero e ricetta (R-REC, R-PROVA, R-RIC) | C11, C13, C18 | R-TEST-6, 9, 10 |
+| Recupero e ricetta (R-REC, R-PROVA, R-RIC) | C11, C13, C18 | R-TEST-6, 9, 10, 14 |
 | Ambiente e segreti (R-AMB, R-CLI, R-GUI, R-SET) | C2, C6 | R-TEST-13; revisione |
 | Versioni (R-VER) | C15, C17 | R-TEST-7, 10 |
 
@@ -519,13 +523,16 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D61 Lettori di schermo | Spenti nell'interfaccia (R-GUI-3): i segreti non escono dalla finestra, ma con un lettore di schermo restano solo i comandi, che non generano una seed nuova | Decisa, da rivedere |
 | D62 Cosa mette l'utente | Solo tastiera e dadi: la griglia di caselle è stata tolta. Computer e chip pescano per primi | Decisa |
 | D63 Password della cifratura | 8 parole, proposte; in alternativa un codice generato di 18 caratteri o una password propria di almeno 14 (R-PWD-1) | Decisa |
-| D64 Cifratura nell'interfaccia | C'è sempre: immagine e archivio da soli nascondono, non proteggono. I comandi restano componibili | Decisa, da rivedere |
+| D64 Cifratura nell'interfaccia | Già scelta e consigliata; si può togliere, con un avviso, e allora il contenuto viaggia in uno zip aperto (R-GUI-12) | Decisa |
 | D65 Due viaggi | Per mare si crea la chiave, sotto terra la si nasconde; in mezzo un bivio (R-GUI-9–12) | Decisa |
 | D66 Prova di recupero | È il ritorno: scritti i file il programma dimentica tutto, e si rivede il contenuto solo rifacendo la strada, subito o un altro giorno. Se il foglio è sbagliato si ricomincia da capo (R-PROVA-1) | Decisa |
-| D67 Ricetta | È la mappa del tesoro: disegnata sullo schermo e in una pagina da stampare (R-RIC-6) | Decisa |
+| D67 Ricetta | È la mappa del tesoro: disegnata, e su un foglio da stampare (R-RIC-6) | Decisa |
 | D68 Forma del codice | 18 caratteri da 5 bit, minuscoli, senza i, l, o, u; in lettura si perdonano maiuscole, spazi, trattini e lettere simili (R-PWD-5) | Decisa, da rivedere |
 | D69 Tipo di password nella ricetta | Scritto, perché dopo anni bisogna sapere cosa cercare; non è un indizio (R-RIC-5) | Decisa, da rivedere |
 | D70 «Rivedi le parole» | Tolto: al suo posto ci sono il bivio e il ritorno | Decisa, da rivedere |
+| D71 Stili e formati della ricetta | Mappa del tesoro, lettera a macchina, foglio semplice; A4, A5, A6 e Letter (R-RIC-6) | Decisa; i formati da rivedere |
+| D72 Stampa | Dal programma, solo della ricetta, dove c'è una stampante; altrove il PDF (R-RIC-8) | Decisa |
+| D73 Forma del contenuto non cifrato | Uno zip senza password, riconoscibile da un commento di quattro byte: lo apre qualunque programma, e il recupero sa che è l'ultimo strato (Format §8.1) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -537,3 +544,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.3 (bozza) | 23/12/2026 | Allineate al programma: D44, D45, R-GUI-6, moduli aggiunti, opzioni dei comandi, memoria minima misurata; correzioni nate dalla seconda implementazione (normalizzazione delle password, record della sola password, seed che non supera i controlli) |
 | 1.4 (bozza) | 24/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D61), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |
 | 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |
+| 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |

@@ -294,6 +294,7 @@ protect = "Proteggi una seed o un file"
 protect-text = "Quello che hai già finisce in un nascondiglio, con la mappa per ritrovarlo."
 recover = "Recupera un backup"
 recover-text = "Si torna al nascondiglio e si aprono le porte una alla volta, con le tue password."
+back = "Torna all'inizio"
 print = "Stampa una mappa"
 print-text = "Da una ricetta già salvata: come mappa del tesoro, lettera o foglio semplice."
 
@@ -685,7 +686,6 @@ print = "Stampa"
 save = "Salva la mappa"
 only-pdf = "Salva solo il PDF"
 save-pdf = "Salva il PDF"
-home = "Torna all'inizio"
 
 [gui.treasure.sheet]
 a4 = "A4"

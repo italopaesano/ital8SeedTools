@@ -54,9 +54,12 @@ def test_the_open_archive_is_an_ordinary_one(tmp_path):
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         (found,) = archive.infolist()
         assert archive.read(found) == SEED.content and found.filename == "seed.json" and found.date_time == (1980, 1, 1, 0, 0, 0)
+        assert found.external_attr >> 16 == 0o600  # or some programs extract a file that nobody can read
     assert pack.carry(SEED) == data and detect.layer_of(data) == "open-zip" and pack.unpack(data) == SEED
     # Only its comment tells it from a ZIP of the user, or from one with a password.
     assert detect.layer_of(data[:-4] + b"I8SX") == detect.layer_of(pack.pack(SEED, "debole", "zip")) == detect.layer_of(ZIP.content) == "zip"
+    for start, layer in ((b"7z\xbc\xaf\x27\x1c", "7z"), (b"\x89PNG\r\n\x1a\n", "png"), (b"I8ST", "envelope")):
+        assert detect.layer_of(start + data[-6:]) == layer
     with pytest.raises(UsageError):
         pack.carry(Entry("a/b", b""))
 

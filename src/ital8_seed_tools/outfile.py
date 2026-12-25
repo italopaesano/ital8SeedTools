@@ -41,7 +41,7 @@ def create(path: str, data: bytes) -> None:
 
 
 def create_together(files: dict[str, bytes]) -> None:
-    """All of them or none: what was already written goes away if another one fails (R-RIC-6)."""
+    """All of them or none: what was already written goes away if another one fails (R-RIC-7)."""
     written = []
     try:
         for path, data in files.items():

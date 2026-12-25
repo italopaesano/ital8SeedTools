@@ -114,9 +114,7 @@ def write_open_zip(entry: Entry) -> bytes:
     """No password: it only keeps the name next to the content. No date either (Format §8.1)."""
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
-        info = zipfile.ZipInfo(entry.name)
-        info.external_attr = 0o600 << 16  # otherwise some programs extract a file nobody can read
-        archive.writestr(info, entry.content, zipfile.ZIP_DEFLATED)
+        archive.writestr(zipfile.ZipInfo(entry.name), entry.content, zipfile.ZIP_DEFLATED)
         archive.comment = OPEN_MARK
     return buffer.getvalue()
 

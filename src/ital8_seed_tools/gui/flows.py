@@ -20,7 +20,7 @@ from .games import KeysPage, Match
 from .ground import CRYPT, FILE, HATCH, WALL, Site
 from .hideout import Back, Design, Dig, GroundMap, ReturnMap
 from .intro import Intro
-from .page import ChoicePage, ConfirmPage
+from .page import ChoicePage, ConfirmPage, Page
 from .printing import PDF, PaperPage
 from .protection import (COPY, NEW, OLD, BuriedPage, ContainerPage, DoorPage, FinishPage, KindPage, NewPasswordPage, OwnPasswordPage,
                          RecipePage)
@@ -43,6 +43,14 @@ class Hidden:
 def finish(rows: list[tuple[str, str]], notes: list[str]) -> FinishPage:
     removable.unmount_own()
     return FinishPage(rows, notes)
+
+
+def first(page: Page) -> Page:
+    """Nothing has been done yet: from here one can go back, or leave, without being asked anything."""
+    page.leave, page.asks = "quit", False
+    back = page.action(text("gui.home.back"), page.finish)
+    page.actions.reorder_child_after(back, None)
+    return page
 
 
 def read_file(path: str) -> bytes:
@@ -161,9 +169,11 @@ def length_page(session: Generation) -> ChoicePage:
 # --- hiding ----------------------------------------------------------------------------------
 
 def protect_existing(progress: Progress) -> Path:
-    kind = yield ChoicePage(text("gui.content.title"), "", [
+    kind = yield first(ChoicePage(text("gui.content.title"), "", [
         ("words", text("gui.content.words"), text("gui.content.words-text")),
-        ("file", text("gui.content.file"), text("gui.content.file-text"))])
+        ("file", text("gui.content.file"), text("gui.content.file-text"))]))
+    if kind is None:
+        return None
     if kind == "words":
         entry = Entry(seedfile.NAME, seedfile.build((yield EnterWordsPage())))
     else:
@@ -302,7 +312,7 @@ def suggested_name(data: bytes, stem: str) -> str:
 
 
 def draw_map(builder: Builder, backup: str) -> Step:
-    """The recipe, for the program and for people, on another device if possible (R-RIC-1, R-RIC-6)."""
+    """The recipe, for the program and for people, on another device if possible (R-RIC-1)."""
     is_seed = builder.entry.name == seedfile.NAME
     with_fingerprint, location = yield RecipePage(is_seed)
     known = seedfile.parse(builder.entry.content).fingerprint if is_seed and with_fingerprint else None
@@ -310,7 +320,7 @@ def draw_map(builder: Builder, backup: str) -> Step:
 
 
 def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
-    """The sheet can be printed, or saved, in as many ways as one likes. Returns where the recipe is.
+    """The sheet can be printed, or saved, in as many ways as one likes (R-RIC-6–8). Returns where the recipe is.
 
     Without a `backup` the recipe is already on a device: there is only the sheet to make.
     """
@@ -329,7 +339,7 @@ def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
 
 
 def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
-    """The recipe for the program, and beside it the sheet for people (R-RIC-6)."""
+    """The recipe for the program, and beside it the sheet for people (R-RIC-7)."""
     name, extension = os.path.splitext(path)
     if extension.lower() == ".pdf":
         raise UsageError("recipe-name")
@@ -337,10 +347,11 @@ def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
 
 
 def print_again(progress: Progress) -> Path:
-    """A recipe saved on another day becomes a sheet of paper: nothing here is secret."""
-    value = yield OpenPage(text("gui.treasure.choose"), text("gui.treasure.choose-intro"), read_recipe)
+    """A recipe saved on another day becomes a sheet of paper: nothing here is secret (R-RIC-9)."""
+    value = yield first(OpenPage(text("gui.treasure.choose"), text("gui.treasure.choose-intro"), read_recipe))
     try:
-        yield from put_on_paper(value)
+        if value:
+            yield from put_on_paper(value)
     finally:
         removable.unmount_own()
 
@@ -393,7 +404,9 @@ def read_again(path: str, read: Callable[[str], object], title: str, intro: str)
 
 
 def recover(progress: Progress) -> Path:
-    data = yield OpenPage(text("gui.recover.title"), text("gui.recover.intro"), read_file)
+    data = yield first(OpenPage(text("gui.recover.title"), text("gui.recover.intro"), read_file))
+    if data is None:
+        return None
     known = yield OpenPage(text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"), read_recipe, skip=text("gui.recover.no-recipe"))
     return (yield finish((yield from come_back(progress, data, known, OLD)), []))
 

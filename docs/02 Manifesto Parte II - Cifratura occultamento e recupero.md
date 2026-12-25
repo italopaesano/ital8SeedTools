@@ -72,6 +72,8 @@ L’intestazione resta fuori dallo strato interno perché serve a toglierlo: con
 | Immagine PNG con steganografia | Inganno: chi apre vede una foto | Chi non sospetta | 0 |
 | Strato interno: 7z AES-256, password allungata con Argon2id o scrypt | Riservatezza | Furto mirato, attacco offline | Pari all’entropia della password |
 
+Si può anche rinunciare allo strato interno. Allora il backup è solo nascosto, e il suo credito è zero: il programma lo permette, lo sconsiglia e lo dice, perché chi sceglie deve sapere che cosa perde (C10).
+
 La steganografia nasconde un dato dentro un altro, qui nei pixel di un’immagine. Per il principio di Kerckhoffs il metodo si considera noto all’attaccante, e la sicurezza deve stare solo nelle password: il progetto deve reggere anche se l’attaccante conosce tutta la struttura.
 
 ## La password, anello debole

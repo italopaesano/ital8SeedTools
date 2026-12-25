@@ -345,6 +345,7 @@ pkgs.testers.runNixOSTest {
         see("Cosa può dire la mappa")
         go_on()
         see("La tua mappa del tesoro")
+        see("Qui non c'è una stampante")  # there is no printing system, on purpose: the sheet is saved
         machine.screenshot("12-mappa")
         go_on()
         see("Dove salvo la mappa")
@@ -399,19 +400,41 @@ pkgs.testers.runNixOSTest {
         go_on()
         dig_up("15-un-altro-giorno")
 
+    with subtest("the same recipe becomes a letter, on a smaller sheet"):
+        go_on()
+        see("Cosa vuoi fare")
+        click("Stampa")
+        see("Scegli la ricetta")
+        click("RICETTA")
+        click("ricetta.md")
+        go_on()
+        see("La tua mappa del tesoro")
+        click("Lettera")
+        click("A5")
+        see("14,8 × 21 cm")
+        go_on()
+        see("Dove salvo il PDF")
+        click("RICETTA")
+        see("ricetta.pdf")
+        go_on()
+        see("Salvato")
+        machine.screenshot("16-lettera")
+        click("inizio")
+        see("Cosa vuoi fare")
+
     with subtest("another terminal, with the offline wallet, while the program is open"):
         machine.send_key("ctrl-alt-f2")
         see("riapre il programma")
         write("wallet", "ret")
         see("Welcome to Sparrow", timeout=180)  # the guide in the terminal names it too
-        machine.screenshot("16-wallet")
+        machine.screenshot("17-wallet")
         machine.send_key("ctrl-alt-f1")
-        see("Fatto")
+        see("Cosa vuoi fare")
 
     with subtest("leaving the program leads to the terminal, and back"):
         press(STOP)
         see("riapre il programma")
-        machine.screenshot("17-terminale")
+        machine.screenshot("18-terminale")
         write("i8st", "ret")
         see("Cosa vuoi fare")
         press(STOP)
@@ -423,7 +446,9 @@ pkgs.testers.runNixOSTest {
         run("mcopy", "-i", here / "backup.img", "::/backup.7z", here / "backup.7z")
         run("mcopy", "-i", here / "recipe.img", "::/ricetta.md", here / "ricetta.md")
         run("mcopy", "-i", here / "recipe.img", "::/ricetta.pdf", here / "ricetta.pdf")
-        assert (here / "ricetta.pdf").read_bytes().startswith(b"%PDF")
+        run("mcopy", "-i", here / "recipe.img", "::/ricetta-lettera-a5.pdf", here / "lettera.pdf")
+        for name in ("ricetta.pdf", "lettera.pdf"):
+            assert (here / name).read_bytes().startswith(b"%PDF")
         print(run("${python}/bin/python3", "${verify}", here / "backup.7z", here / "ricetta.md", digits,
                   "debole", "nascosta", " ".join(password)).decode())
         for name, digest in untouched.items():

@@ -54,6 +54,13 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 | E12 | Nei temi chiari i testi piccoli e il verde sono più scuri; nei temi Tavolo il rosso è più scuro | La riga in fondo aveva poco contrasto proprio nel tema iniziale |
 | E13 | Una catena in un ordine insolito, fatta con i comandi, si apre senza mappa | Il disegno conosce solo l'ordine botola, parete, cripta |
 | E14 | Le stanze si scelgono anche con i tasti 1, 2 e 3 | Chi non usa il mouse deve poter fare tutto |
+| E15 | Senza la cripta il contenuto viaggia in uno zip senza password, riconoscibile da un commento di quattro byte | Lo apre qualunque programma, e il ritorno sa di essere arrivato in fondo |
+| E16 | Senza la cripta lo schermo consiglia password lunghe anche per parete e botola | « Può essere semplice », il consiglio di prima, qui diventerebbe dannoso |
+| E17 | « In vari formati » è inteso come formati di foglio: A4, A5, A6 e Letter | È la lettura più naturale. Se servivano altri tipi di file si aggiungono |
+| E18 | Oltre a mappa e lettera c'è un terzo stile, il foglio semplice | Una pergamena consuma inchiostro, e non a tutti piace |
+| E19 | « Salva la mappa » scrive sempre anche la ricetta per il programma; il PDF da solo è in più | Senza la ricetta il ritorno va a tentoni |
+| E20 | Si può stampare anche una ricetta già salvata, dalla prima pagina, senza domande sull'ambiente | Dentro non ci sono segreti, e una stampante di solito non c'è dove si crea la chiave |
+| E21 | Dalla prima pagina di « Proteggi », « Recupera » e « Stampa » si torna all'inizio | Un clic sbagliato non deve costare la chiusura del programma |
 
 ## Passi
 
@@ -132,8 +139,8 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - [x] **10.2** Interfaccia: la cripta si può togliere, con un avviso; progetto, mappe, scatole, ritorno
 - [x] **10.3** Ricetta su carta: più stili, più fogli, con l'anteprima
 - [x] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
-- [ ] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta
-- [ ] **10.6** Documenti
+- [x] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta
+- [x] **10.6** Documenti
 - [ ] **10.7** Verifica completa e immagine live
 
 ## Cosa guardare

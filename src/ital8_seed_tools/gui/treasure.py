@@ -57,7 +57,7 @@ def _need(item: dict) -> str:
     need = text(f"gui.paper.kind.{kind}") if kind in KINDS else text("gui.paper.kind.unknown")
     try:
         memory = kdf.memory_needed(item["kdf"], kdf.check(item["kdf"], item["params"])) / 2**30
-    except (I8stError, KeyError):  # not written by this program: the details below say what there is
+    except (I8stError, KeyError, TypeError):  # not written by this program: the details below say what there is
         return need
     return need + " " + text("gui.paper.encryption", kdf=item["kdf"].capitalize(), memory=f"{memory:g}")
 

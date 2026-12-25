@@ -207,6 +207,10 @@ def save_files(r: Robot, name: str) -> None:
     r.shot("mappa")
     r.click("Salva la mappa")
     r.wait("Dove salvo la mappa?")
+    r.click("Indietro")
+    r.wait("La tua mappa del tesoro")
+    r.click("Salva la mappa")
+    r.wait("Dove salvo la mappa?")
     r.click("chiavetta2")
     on_screen(lambda: r._page()._name.set_text("ricetta.pdf"))
     r.click("Salva")
@@ -569,13 +573,19 @@ def in_dialog(r: Robot, *names: str) -> None:
 
 
 def on_paper(r: Robot) -> None:
-    """A recipe saved on another day becomes a sheet: styles, sizes, PDF, printer. Nothing secret, so no question (R-RIC-6)."""
+    """A recipe saved on another day becomes a sheet: styles, sizes, PDF, printer. Nothing secret, so no question (R-RIC-8, R-RIC-9)."""
     write_backup(chain.Container("7z", "gatto.png", "debole"))
     window.envcheck.run = lambda: [envcheck.Check("network", False, "eth9")]
     on_screen(r.main._update_environment)
     r.wait("Cosa vuoi fare?")
     r.click("Stampa una mappa")
     r.wait("Scegli la ricetta")
+    r.click("Torna all'inizio")
+    r.wait("Cosa vuoi fare?")
+    r.click("Stampa una mappa")
+    r.wait("Scegli la ricetta")
+    r.click("appunti.zip")
+    assert "danneggiata o non ne contiene" in r.texts() and not r.is_active("Avanti")
     r.click("ricetta.md")
     r.click("Avanti")
     r.wait("La tua mappa del tesoro")
@@ -619,13 +629,24 @@ def on_paper(r: Robot) -> None:
     r.click("Lettera a macchina")
     r.click("A5")
     r.click("Stampa")
+    in_dialog(r, "Annulla", "Cancel")
+    time.sleep(0.5)
+    assert "Mandata" not in r.texts() and "non è riuscita" not in r.texts()
+    r.click("Stampa")
     in_dialog(r, "Stampa su file", "Print to File")
+    names = on_screen(lambda: [w.get_text() for window in Gtk.Window.list_toplevels() if window is not r.main for w in descendants(window)
+                               if isinstance(w, Gtk.Label) and w.get_mapped()])
+    assert not {"Anteprima", "Preview", "Pre_view"} & {*names}, names  # it would start another program
     r.shot("stampante")
     in_dialog(r, "Stampa", "Print")
     r.wait_text("Mandata alla stampante.")
     r.shot("stampata")
     pages = read_pdf((HOME / "output.pdf").read_bytes())
     assert [(round(page.width), round(page.height)) for page in pages] == [(420, 595)] * 2 and "Caro me di domani" in pages[0].text
+    seen = read_pdf(on_screen(lambda: r._page().paper.pdf("Prova", "2026-01-01T00:00:00Z")))
+    for page, expected in zip(pages, seen, strict=True):  # every word where the preview showed it
+        assert [word[0] for word in page.words] == [word[0] for word in expected.words]
+        assert all(abs(a - b) < 0.5 for one, other in zip(page.words, expected.words) for a, b in zip(one[1:], other[1:]))
 
 
 def really_printed(r: Robot) -> None:
@@ -649,8 +670,8 @@ def really_printed(r: Robot) -> None:
 
 
 def printed_page(r: Robot) -> None:
-    """What the sheets say, and that every word stays in its place, for every map, style and size (R-RIC-6)."""
-    def written(value, style, sheet):
+    """What the sheets say, and that every word stays in its place, for every map, style and size (R-TEST-14)."""
+    def written(value, style, sheet, usual=True):
         pages = read_pdf(on_screen(lambda: treasure.compose(value, style, paper.SHEETS[sheet]).pdf("Prova", value.created)))
         size = paper.SHEETS[sheet]
         for page in pages:
@@ -663,6 +684,10 @@ def printed_page(r: Robot) -> None:
             assert (len(words) < len(page.words)) == (len(pages) > 1), (style, sheet)
             covered = [(one[0], other[0]) for index, one in enumerate(words) for other in words[index + 1:] if _overlap(one, other) > 0.12]
             assert not covered, (style, sheet, covered)
+        if usual and len(pages) == 2:  # what is technical goes together on the back
+            assert pages[1].text.startswith(("Per chi lo apre", "P.S.")), (style, sheet, pages[1].text[:40])
+            if style == "map":  # and the drawing grows to fill the front
+                assert max(word[4] for word in pages[0].words if word[0] == "file.") > 0.85 * pages[0].height, sheet
         return " ".join(page.text for page in pages), len(pages)
 
     doors = {"7z-outer": recipe.layer("7z-outer", b"a", "backup.7z"), "png": recipe.stego_layer(b"b", "immagine.png")}
@@ -681,21 +706,31 @@ def printed_page(r: Robot) -> None:
                     assert ("73c5da0a" in found) == ("Fingerprint" in found) == (kind == "words") and ("bottoni" in found) == (kind == "code")
                     assert ("Apri la botola" in found, "Guarda dietro la parete" in found, "Entra nella cripta" in found) == ("7z-outer" in chosen, "png" in chosen, bool(kind))
                     assert "Recupera un backup" in found and "accanto al file" in found and layers[0]["file"] in found
+                    assert ("Cerca il file" in found, "in un file che si chiama" in found) == (style != "letter", style == "letter")
                     assert ("8 marzo 2026" in found) == (style == "letter") and "2026-03-08T09:10:11Z" in found
                     assert pages <= {"a4": 1, "letter": 1, "a5": 2, "a6": 2}[sheet], (style, sheet, pages)
 
     # Recipes that this program does not write: they come from a file, and can say anything.
-    strange = "<b>&amp; " + "molto lungo " * 120 + "</i> fine"
+    strange = "<b>&amp;\x07 " + "molto lungo " * 400 + "</i> fine"
     odd = [recipe.layer("7z-outer", b"a", "x" * 300 + ".7z"), recipe.layer("zip-outer", b"b", "<i>"), recipe.stego_layer(b"c", "a\nb.png"),
            recipe.layer("7z-outer", b"d"), recipe.layer("zip-outer", b"e"), recipe.stego_layer(b"f", None), recipe.layer("7z-outer", b"g"),
-           recipe.layer("envelope", b"h", kdf="rot13", params={"giri": "<u>"}, password="boh")]
+           recipe.layer("envelope", b"h", kdf="rot13", params={"giri": "<u>"}, password="boh"), recipe.layer("envelope", b"i", kdf=["x"], params={})]
     for layers in ([], odd, odd[:1], odd[-1:]):
         value = recipe.Recipe(layers, author={}, location=strange if layers == odd else None, fingerprint="</b>" if layers == odd else None)
         for style in treasure.STYLES:
             for sheet in paper.SHEETS:
-                found, _ = written(value, style, sheet)
+                found, _ = written(value, style, sheet, usual=False)
                 assert all(item["sha256"] in found.replace(" ", "") for item in layers), (style, sheet)
-                assert found.split().count("lungo") == (120 if layers == odd else 0), (style, sheet)
+                assert found.split().count("lungo") == (400 if layers == odd else 0), (style, sheet)
+                assert found.count("Apri la botola") == sum("outer" in item["type"] for item in layers), (style, sheet)
+                assert ("x" * 300 in found.replace(" ", "")) == (odd[0] in layers), (style, sheet)  # divided without adding anything
+
+
+    # A name too long for a line is divided without a hyphen, that could be taken for a part of it: there is only room for its letters.
+    pages = read_pdf(on_screen(lambda: treasure.compose(recipe.Recipe(odd), "plain", paper.SHEETS["a6"]).pdf("Prova", "2026-01-01T00:00:00Z")))
+    lines = [(right - left) / len(word) for word, left, _, right, _ in pages[0].words if re.fullmatch("x{40,}", word)]
+    letter = on_screen(lambda: paper.Writer(paper.SHEETS["a6"], "Rubik", 10.5, "#000000").lay("x" * 40).get_extents()[1].width / 40 / 1024)
+    assert len(lines) > 3 and all(abs(width - letter) < 0.02 for width in lines), (lines, letter)
 
 
 def _overlap(one, other) -> float:
@@ -707,6 +742,12 @@ def _overlap(one, other) -> float:
 
 def without_encryption(r: Robot) -> None:
     """The crypt can be taken away, never by distraction; the way there and the way back work all the same (D64)."""
+    for chosen in ([], [1], [2], [3], [1, 2], [1, 3], [2, 3], [1, 2, 3]):  # one stop for each thing to do, and no jumps
+        site = ground.Site(chosen)
+        assert len(site.legs) == max(len(site.order), 1) and len(site.back) == len(chosen) + 1, chosen
+        for legs in (site.legs, site.back):
+            assert all(before[-1] == after[0] for before, after in zip(legs, legs[1:])), chosen
+        assert site.back[-1][-1] == (345, 346) and 0 < site.laid <= 1 and site.bare == (1 not in chosen), chosen
     straight_to_the_chest(r)
     r.click("La nascondo")
     r.wait("Progetta il nascondiglio")
@@ -726,9 +767,12 @@ def without_encryption(r: Robot) -> None:
     r.click("Vado avanti senza")
     r.wait("Il nascondiglio")
     assert "Il forziere resta in fondo, senza porta" in r.texts() and "non cifrato: si legge subito" in r.texts()
+    assert "Senza la cripta niente protegge davvero." in r.texts()
     assert journey(r).visible == 4 and not r.exists("Scendi alla cripta")
     r.shot("si-scende")
+    assert "senza porta" not in r.texts().splitlines()  # not before the chest is there
     paint_the_wall(r, bare=True)
+    assert "senza porta" in r.texts().splitlines()
     r.shot("parete")
     close_the_hatch(r, bare=True)
     save_files(r, "backup.7z")
@@ -828,6 +872,11 @@ def wrong_paper(r: Robot) -> None:
 
 def protect_words(r: Robot) -> None:
     """An existing seed, typed with completion, with dice added to the password."""
+    for wrong in ("Proteggi una seed", "Recupera"):  # a choice made by mistake costs nothing
+        begin(r, wrong)
+        r.wait("Cosa vuoi proteggere?" if "seed" in wrong else "Scegli il backup")
+        r.click("Torna all'inizio")
+        r.wait("Cosa vuoi fare?")
     begin(r, "Proteggi una seed")
     r.wait("Cosa vuoi proteggere?")
     r.shot("cosa")
@@ -968,6 +1017,15 @@ def recover_seed(r: Robot) -> None:
         assert take_the_treasure(r) == WORDS_12 and "73c5da0a" in r.texts()
         r.shot("fine")
         r.click("Un'altra operazione")
+    choose_backup(r, with_map=True)  # the last door stays closed: there is no treasure to walk to
+    open_door(r, "Vai alla botola", "La botola", "debole")
+    open_door(r, "Vai alla parete", "La parete", "nascosta")
+    r.wait("Il ritorno")
+    r.click("Vai alla cripta")
+    r.wait("La cripta")
+    r.click("Fermati qui")
+    r.wait("Dove salvo il file recuperato?")
+    assert r.fields() == ["recuperato"]
 
 
 def unusual_chain(r: Robot) -> None:
@@ -1347,14 +1405,15 @@ def _scrolls(widget) -> bool:
 
 def theme_menu(r: Robot) -> None:
     """The theme chosen in the settings, then another one from the menu."""
-    assert on_screen(lambda: r.main.theme.name) == "Scacchi"
+    dark = lambda: on_screen(lambda: Gtk.Settings.get_default().get_property("gtk-interface-color-scheme") == Gtk.InterfaceColorScheme.DARK)
+    assert on_screen(lambda: r.main.theme.name) == "Scacchi" and dark()
     r.shot("scacchi")
     r.click("Tema")
     r.shot("menu")
     shown = [line for line in r.texts().splitlines() if line.startswith(("Scacchi", "Tavolo"))]
     assert shown == ["Scacchi chiaro", "Tavolo chiaro", "Scacchi", "Tavolo"]
     r.click("Tavolo chiaro")
-    assert on_screen(lambda: r.main.theme.name) == "Tavolo chiaro"
+    assert on_screen(lambda: r.main.theme.name) == "Tavolo chiaro" and not dark()  # the dialog of the printers follows it
     r.shot("tavolo-chiaro")
 
 
