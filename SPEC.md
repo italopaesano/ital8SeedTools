@@ -107,8 +107,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
   1. interfacce di rete attive oltre a `lo` (`/sys/class/net/*/operstate`);
   2. swap attiva (`/proc/swaps`);
   3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live);
-  4. generatore registrato in `/dev/hwrng` (`/sys/class/misc/hw_random/rng_current` diverso da `none`);
-  5. presenza e accessibilità di `/dev/tpmrm0`.
+  4. un chip generatore leggibile dall'utente: `/dev/hwrng`, se nel kernel c'è un generatore registrato, oppure `/dev/tpmrm0`. Ne basta uno: per i TPM dentro i processori AMD il kernel spegne di proposito il primo (verificato il 25/12/2026). Se il chip c'è ma è chiuso all'utente, lo si dice, insieme al comando per aprirlo fino al riavvio.
 - **R-AMB-2.** Se qualche controllo fallisce, il programma lo dice alla prima azione e chiede una sola conferma (D6): dentro la finestra nell'interfaccia, sul terminale nei comandi. Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. L'esito resta visibile in fondo alla finestra per tutta la sessione e si aggiorna da solo.
 
 ### 4.2 Regole su disco, memoria e segreti

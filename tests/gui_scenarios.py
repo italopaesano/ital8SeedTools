@@ -297,7 +297,7 @@ def journey(r: Robot):
 
 def pretend_a_chip() -> None:
     """The computer of the tests has no hardware generator to read."""
-    sources.detect = lambda: sources.TPM
+    sources.detect = lambda *_: sources.TPM
     sources._READERS[sources.TPM] = sources.kernel_bytes
 
 
@@ -1438,7 +1438,7 @@ def words_cover_by_themselves(r: Robot) -> None:
 
 def environment_changes(r: Robot) -> None:
     """One question, at the first action; the line at the bottom follows the cable (R-AMB-2)."""
-    good = [envcheck.Check(name, True) for name in ("network", "swap", "disks", "hwrng", "tpm")]
+    good = [envcheck.Check(name, True) for name in ("network", "swap", "disks", "chip")]
     window.envcheck.run = lambda: [envcheck.Check("network", False, "eth9"), *good[1:]]
     r.wait_text("Ambiente non adatto a una seed vera: rete attiva")
     r.click("Recupera")
@@ -1452,6 +1452,22 @@ def environment_changes(r: Robot) -> None:
     window.envcheck.run = lambda: good
     r.wait_text("Ambiente: tutti i controlli superati.")
     r.shot("cavo-tolto")
+
+
+def chip_without_permission(r: Robot) -> None:
+    """The chip is there, but closed to this user: the program says so, and how to open it (R-AMB-2)."""
+    sources.detect, sources.chip = lambda *_: sources.KERNEL, lambda *_: sources.DENIED
+    window.envcheck.run = lambda: [envcheck.Check(sources.DENIED, False)]
+    r.wait_text("Ambiente non adatto a una seed vera: chip presente, ma senza permesso")
+    r.click("Genera una nuova seed")
+    r.wait_text("sudo setfacl -m u:$USER:rw /dev/tpmrm0")
+    r.shot("permesso")
+    r.click("Continua lo stesso")
+    r.wait_text("mai più debole")
+    r.click("Salta")
+    r.wait_text("il tuo utente non ha il permesso di leggerlo")
+    r.shot("mare")
+    assert journey(r).played[sea.CHIP] == "skipped"
 
 
 def _contrast(first: str, second: str) -> float:
@@ -1677,7 +1693,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, environment_changes, chip_without_permission, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

@@ -237,7 +237,8 @@ class SeaMap(MapPage):
         self._automatic = False
         if not trip.chip:
             trip.played[CHIP] = SKIPPED
-        self.hint, self._target = text("gui.sea.both-drew" if trip.chip else "gui.sea.no-chip"), KEYS
+        self.hint, self._target = text(
+            "gui.sea.both-drew" if trip.chip else "gui.sea.chip-denied" if sources.chip() == sources.DENIED else "gui.sea.no-chip"), KEYS
         rename(self.default, text("gui.sea.keys.go"))
         self.default.set_sensitive(True)
         self._skip.set_visible(True)

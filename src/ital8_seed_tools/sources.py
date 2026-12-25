@@ -12,6 +12,7 @@ HWRNG, TPM, KERNEL = "hwrng", "tpm", "kernel"
 HWRNG_DEVICE = "/dev/hwrng"
 HWRNG_CURRENT = "/sys/class/misc/hw_random/rng_current"
 LENGTH = 32
+READABLE, DENIED, MISSING = "chip", "chip-denied", "chip-missing"
 
 
 @dataclass(frozen=True)
@@ -48,23 +49,33 @@ _READERS = {HWRNG: hwrng_bytes, TPM: tpm.random_bytes, KERNEL: kernel_bytes}
 _CASCADE = [HWRNG, TPM, KERNEL]
 
 
-def current_generator() -> str | None:
+def current_generator(root: str = "/") -> str | None:
     """Name of the generator behind `/dev/hwrng`, if the kernel registered one."""
     try:
-        with open(HWRNG_CURRENT, encoding="ascii", errors="replace") as file:
+        with open(root + HWRNG_CURRENT[1:], encoding="ascii", errors="replace") as file:
             name = file.read().strip()
     except OSError:
         return None
     return name if name not in ("", "none") else None
 
 
-def detect() -> str:
+def detect(root: str = "/") -> str:
     """First available source, chosen once per session (R-G-2)."""
-    if current_generator() and os.access(HWRNG_DEVICE, os.R_OK):
+    if current_generator(root) and os.access(root + HWRNG_DEVICE[1:], os.R_OK):
         return HWRNG
-    if os.access(tpm.DEVICE, os.R_OK | os.W_OK):
+    if os.access(root + tpm.DEVICE[1:], os.R_OK | os.W_OK):
         return TPM
     return KERNEL
+
+
+def chip(root: str = "/") -> str:
+    """Whether a hardware generator can be read, is there but closed to this user, or is missing (R-AMB-1).
+
+    One of the two ways is enough: for the TPMs inside AMD processors the kernel turns `/dev/hwrng` off on purpose.
+    """
+    if detect(root) != KERNEL:
+        return READABLE
+    return DENIED if current_generator(root) or os.path.exists(root + tpm.DEVICE[1:]) else MISSING
 
 
 def _timed(source: str) -> Reading:

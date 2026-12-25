@@ -24,6 +24,7 @@
 - [x] **1.4** Testo della lettera
 - [x] **1.5** Prove e documenti
 - [x] **1.6** Verifica completa
+- [x] **1.7** Il chip: un controllo solo, che distingue « non c'è » da « chiuso al tuo utente » (segnalato dal maintainer, che ha approvato il resto)
 
 ## Cosa è stato verificato (25/12/2026)
 

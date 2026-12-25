@@ -4,7 +4,7 @@ from collections.abc import Callable
 
 from gi.repository import Gdk, GLib, Gtk
 
-from .. import envcheck, settings
+from .. import envcheck, settings, sources
 from ..accumulator import PRESSED, RELEASED
 from ..messages import LANGUAGES, speak, text
 from . import flows, home
@@ -116,7 +116,10 @@ class Window(Gtk.ApplicationWindow):
             proceed()
         else:
             back = text("gui.leave.quit" if self._single_path else "gui.env.back")
-            self._ask(text("gui.env.question"), text("gui.env.explanation"),
+            explanation = text("gui.env.explanation")
+            if any(item.name == sources.DENIED for item in self._checks):
+                explanation += " " + text("gui.env.unlock")
+            self._ask(text("gui.env.question"), explanation,
                       (back, refuse, "quiet"), (text("gui.env.accept"), accept, "main"))
 
     # --- paths -------------------------------------------------------------

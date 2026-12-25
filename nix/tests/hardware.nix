@@ -66,16 +66,22 @@ pkgs.testers.runNixOSTest {
     with subtest("without permissions only the kernel is left"):
         result = probe("bruno")
         assert (result["detected"], result["used"]) == ("kernel", "kernel"), result
-        assert result["checks"]["tpm"] == [False, ""], result
+        assert result["checks"]["chip-denied"] == [False, ""], result  # it is there, but closed to him
     with subtest("without a registered generator the TPM is read directly"):
         machine.succeed(f"echo none > {current}")
         result = probe("anna")
         assert (result["detected"], result["used"], result["bytes"]) == ("tpm", "tpm", 32), result
-        assert result["checks"]["hwrng"][0] is False and result["checks"]["tpm"][0] is True, result
+        assert result["checks"]["chip"][0] is True, result  # as with AMD processors: one way is enough
     with subtest("a source that fails while reading leaves the place to the next"):
         assert probe("anna", "hwrng")["used"] == "tpm"
         machine.succeed("chmod 000 /dev/tpmrm0")
         assert probe("anna", "hwrng")["used"] == "kernel"
+    with subtest("the command that the program suggests really opens the chip to a user"):
+        machine.succeed("chmod 660 /dev/tpmrm0")
+        assert probe("bruno")["detected"] == "kernel"
+        machine.succeed("${pkgs.acl}/bin/setfacl -m u:bruno:rw /dev/tpmrm0")
+        result = probe("bruno")
+        assert (result["detected"], result["used"], result["checks"]["chip"][0]) == ("tpm", "tpm", True), result
 
     with subtest("network"):
         assert probe("anna")["checks"]["network"][0] is False

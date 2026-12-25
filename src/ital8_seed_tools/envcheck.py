@@ -7,12 +7,14 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import sources
+
 _DOWN = {"down", "notpresent", "lowerlayerdown"}
 
 
 @dataclass(frozen=True)
 class Check:
-    name: str  # network, swap, disks, hwrng, tpm: keys of `messages`
+    name: str  # network, swap, disks, chip, chip-denied, chip-missing: keys of `messages`
     ok: bool
     detail: str = ""
 
@@ -74,13 +76,12 @@ def _internal_mounts(root: Path) -> list[str]:
 def run(root: str | Path = "/") -> list[Check]:
     root = Path(root)
     network, swap, disks = _network(root), _swap(root), _internal_mounts(root)
-    generator = _text(root / "sys/class/misc/hw_random/rng_current").strip()
+    chip = sources.chip(f"{root}/".replace("//", "/"))
     return [
         Check("network", not network, ", ".join(network)),
         Check("swap", not swap, ", ".join(swap)),
         Check("disks", not disks, ", ".join(disks)),
-        Check("hwrng", generator not in ("", "none"), generator),
-        Check("tpm", os.access(root / "dev/tpmrm0", os.R_OK | os.W_OK)),
+        Check(chip, chip == sources.READABLE),
     ]
 
 

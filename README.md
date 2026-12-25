@@ -71,6 +71,15 @@ programs.ital8-seed-tools = { enable = true; users = [ "nome-utente" ]; };
 
 Senza il modulo il programma funziona lo stesso, ma si affida al solo generatore del kernel.
 
+### Su un PC già installato: il permesso per il chip
+
+Quasi tutti i PC recenti hanno un generatore nel TPM, ma di norma lo legge solo l'amministratore. Se il programma dice « chip presente, ma senza permesso »:
+
+- **Per provare, fino al riavvio:** `sudo setfacl -m u:$USER:rw /dev/tpmrm0`
+- **Per sempre, su NixOS:** il modulo qui sopra, oppure `security.tpm2.enable = true;` e il gruppo `tss` tra quelli dell'utente. Poi si riavvia.
+
+Il permesso vale per tutto il TPM, non solo per i numeri casuali.
+
 ## Immagine live
 
 Un sistema già pronto, che contiene solo questo programma e gli strumenti per il recupero manuale.

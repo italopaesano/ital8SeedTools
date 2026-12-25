@@ -59,7 +59,7 @@ def machine(tmp_path):
 def test_everything_in_order(machine):
     machine.mount("tmpfs", "/", "tmpfs")
     checks = envcheck.run(machine.root)
-    assert [c.name for c in checks] == ["network", "swap", "disks", "hwrng", "tpm"]
+    assert [c.name for c in checks] == ["network", "swap", "disks", "chip"]
     assert envcheck.failed(checks) == []
 
 
@@ -91,15 +91,28 @@ def test_internal_disks(machine):
     assert machine.result("disks").detail == "/home/con spazi, /emmc"
 
 
-def test_generators(machine):
-    machine.write("sys/class/misc/hw_random/rng_current", "none\n")
-    (machine.root / "dev/tpmrm0").unlink()
-    assert not machine.result("hwrng").ok and not machine.result("tpm").ok
+@pytest.mark.parametrize("registered, device, tpm, found", [
+    ("tpm-rng-0", 0o400, None, "chip"), ("tpm-rng-0", None, 0o600, "chip"), ("tpm-rng-0", 0, 0o600, "chip"),
+    ("none", None, 0o600, "chip"),  # AMD processors: the kernel turns the first way off, the second one is enough
+    ("none", 0, 0, "chip-denied"), ("none", None, 0, "chip-denied"), ("none", None, 0o400, "chip-denied"), ("tpm-rng-0", 0, None, "chip-denied"),
+    ("none", 0o400, None, "chip-missing"), ("none", None, None, "chip-missing"),
+])
+def test_generator_chip(machine, registered, device, tpm, found):
+    """Readable in one way or the other, there but closed to this user, or missing (R-AMB-1)."""
+    machine.write("sys/class/misc/hw_random/rng_current", registered + "\n")
+    for name, mode in (("hwrng", device), ("tpmrm0", tpm)):
+        path = machine.root / "dev" / name
+        path.unlink(missing_ok=True)
+        if mode is not None:
+            path.touch()
+            path.chmod(mode)
+    check = envcheck.run(machine.root)[-1]
+    assert (check.name, check.ok) == (found, found == "chip")
 
 
 def test_this_machine_can_be_checked():
-    assert len(envcheck.run()) == 5
+    assert len(envcheck.run()) == 4
 
 
 def test_missing_files_do_not_stop_the_program(tmp_path):
-    assert [c.ok for c in envcheck.run(tmp_path)] == [True, True, True, False, False]
+    assert [c.ok for c in envcheck.run(tmp_path)] == [True, True, True, False]
