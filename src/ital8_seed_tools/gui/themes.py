@@ -122,6 +122,7 @@ popover listview, popover row {{ background: transparent; color: inherit; }}
 .card {{ background: {theme.hollow}; border-radius: 14px; padding: 16px 20px; }}
 .strong {{ font-weight: 700; }}
 button.choice {{ border: none; background-image: none; background: {theme.hollow}; color: inherit; border-radius: 14px; box-shadow: 0 4px 0 {veil(0.07)}; padding: 13px 18px; margin-bottom: 4px; font-weight: 400; }}
+button.choice.close {{ padding: 8px 18px; }}
 button.choice:hover {{ background: {theme.edge}; }}
 .choice-name {{ font-size: 18px; font-weight: 700; }}
 entry, passwordentry {{ background: {theme.hollow}; color: {theme.text}; border: 1px solid {theme.edge}; border-radius: 9px; padding: 6px 12px; font-size: 16px; box-shadow: none; outline: none; caret-color: {theme.accent[0]}; }}

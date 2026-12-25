@@ -36,6 +36,7 @@
         interface = import ./nix/interface.nix { inherit pkgs package; };
         # Virtual machine tests: they need KVM.
         vm-hardware = import ./nix/tests/hardware.nix { inherit pkgs package; };
+        vm-printing = import ./nix/tests/printing.nix { inherit pkgs package; };
         vm-live = import ./nix/tests/live.nix { inherit nixpkgs pkgs package; iso = live.testing; };
       };
     };

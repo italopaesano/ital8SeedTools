@@ -79,6 +79,9 @@ class Window(Gtk.ApplicationWindow):
     def _dress(self, name: str) -> None:
         """The choice lasts until the program closes: the settings are never written (R-SET-1)."""
         self.theme = THEMES[name]
+        # What GTK draws by itself, such as the dialog of the printers, must have the same background as the texts expect.
+        scheme = Gtk.InterfaceColorScheme.DARK if self.theme.dark else Gtk.InterfaceColorScheme.LIGHT
+        Gtk.Settings.get_for_display(self.get_display()).set_property("gtk-interface-color-scheme", scheme)
         self._style.load_from_string(css(self.theme))
         self._strip.theme = self.theme
         self._strip.queue_draw()
@@ -135,6 +138,8 @@ class Window(Gtk.ApplicationWindow):
             self._leave()
         elif result in paths:
             self._check_environment(lambda: self._start(paths[result]), lambda: self._run(self._home()))
+        elif result == "print":  # nothing secret: any computer will do
+            self._start(flows.print_again)
         else:
             self._progress = Progress()
             self._run(self._home(problem or ""))

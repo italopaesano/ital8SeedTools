@@ -1,14 +1,16 @@
-{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, tt2020, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
   version = lib.head (builtins.match ''.*VERSION = "([^"]+)".*'' buildinfo);
 
-  # The type of the themes, in a data folder that only this program reads: nothing gets installed.
+  # The type of themes and printed sheets, in a data folder that only this program reads: nothing gets installed.
   fonts = runCommand "ital8-seed-tools-fonts" { } ''
     mkdir -p $out/fonts
     ln -s ${rubik}/share/fonts $out/fonts/rubik
     ln -s ${libre-baskerville}/share/fonts $out/fonts/libre-baskerville
+    # Of the typewriter only the face in use: the whole family takes almost 300 MB.
+    install -Dm444 ${tt2020}/share/fonts/truetype/TT2020StyleE-Regular.ttf -t $out/fonts/tt2020
   '';
 in
 python3Packages.buildPythonApplication {

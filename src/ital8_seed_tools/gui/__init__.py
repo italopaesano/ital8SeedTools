@@ -19,5 +19,5 @@ os.environ.update({
     "GDK_DEBUG": "no-portals",  # nor does anything else reach other programs of the session,
     "GTK_A11Y": "none",  # not even through the screen readers' channel, that any of them can read (D61)
 })
-gi.require_version("Gdk", "4.0")
-gi.require_version("Gtk", "4.0")
+for library, version in (("Gdk", "4.0"), ("Gtk", "4.0"), ("Pango", "1.0"), ("PangoCairo", "1.0")):
+    gi.require_version(library, version)

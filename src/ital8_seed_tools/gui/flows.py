@@ -21,10 +21,10 @@ from .ground import CRYPT, FILE, HATCH, WALL, Site
 from .hideout import Back, Design, Dig, GroundMap, ReturnMap
 from .intro import Intro
 from .page import ChoicePage, ConfirmPage
+from .printing import PDF, PaperPage
 from .protection import (COPY, NEW, OLD, BuriedPage, ContainerPage, DoorPage, FinishPage, KindPage, NewPasswordPage, OwnPasswordPage,
                          RecipePage)
 from .sea import CHEST, DICE, KEYS, MACHINE, SeaMap, Trip
-from .treasure import TreasurePage, page_to_print
 from .words import CheckPage, EnterWordsPage, Note, RetypePage, SecretPage, SeedPage
 
 Step = Generator[object, object, object]
@@ -306,23 +306,52 @@ def draw_map(builder: Builder, backup: str) -> Step:
     is_seed = builder.entry.name == seedfile.NAME
     with_fingerprint, location = yield RecipePage(is_seed)
     known = seedfile.parse(builder.entry.content).fingerprint if is_seed and with_fingerprint else None
-    value = recipe.Recipe(builder.layers, fingerprint=known, location=location)
-    yield TreasurePage(value)
-
-    def write(path: str) -> None:
-        name, extension = os.path.splitext(path)
-        if extension.lower() == ".pdf":
-            raise UsageError("recipe-name")
-        outfile.create_together({path: value.to_markdown(), name + ".pdf": page_to_print(value)})
-
-    return (yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md", write, backup))
+    return (yield from put_on_paper(recipe.Recipe(builder.layers, fingerprint=known, location=location), backup))
 
 
-def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "") -> Step:
-    """Ask where, warn about unsafe places, write and read back (R-PROVA-2)."""
+def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
+    """The sheet can be printed, or saved, in as many ways as one likes. Returns where the recipe is.
+
+    Without a `backup` the recipe is already on a device: there is only the sheet to make.
+    """
+    page = PaperPage(value, alone=backup is None)
+    while (what := (yield page)) is not None:
+        pdf = page.paper.pdf(text("gui.paper.title"), value.created)
+        if what == PDF:
+            name = f"ricetta-{text(f'gui.treasure.file-name.{page.style}')}-{page.sheet}.pdf"
+            path = yield from save(text("gui.save.pdf-title"), text("gui.save.pdf-intro"), name, lambda path: outfile.create(path, pdf), backup, can_go_back=True)
+        else:
+            path = yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md",
+                                   lambda path: outfile.create_together(both(path, value, pdf)), backup, can_go_back=True)
+            if path:
+                return path
+        page = PaperPage(value, backup is None, page.style, page.sheet, text("gui.treasure.saved", path=path) if path else "")
+
+
+def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
+    """The recipe for the program, and beside it the sheet for people (R-RIC-6)."""
+    name, extension = os.path.splitext(path)
+    if extension.lower() == ".pdf":
+        raise UsageError("recipe-name")
+    return {path: value.to_markdown(), name + ".pdf": pdf}
+
+
+def print_again(progress: Progress) -> Path:
+    """A recipe saved on another day becomes a sheet of paper: nothing here is secret."""
+    value = yield OpenPage(text("gui.treasure.choose"), text("gui.treasure.choose-intro"), read_recipe)
+    try:
+        yield from put_on_paper(value)
+    finally:
+        removable.unmount_own()
+
+
+def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "", can_go_back: bool = False) -> Step:
+    """Ask where, warn about unsafe places, write and read back (R-PROVA-2). Returns the path, or nothing if one goes back."""
     folder = None
     while True:
-        path = yield SavePage(title, intro, name, problem, folder)
+        path = yield SavePage(title, intro, name, problem, folder, can_go_back)
+        if path is None:
+            return None
         folder, name = os.path.split(path)
         warnings = []
         if outfile.is_volatile(path):

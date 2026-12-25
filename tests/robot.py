@@ -126,11 +126,15 @@ class Robot:
             subprocess.run(["import", "-window", "root", self._shots / f"{self._number:02}-{name}.png"], check=True)
 
     def _find(self, value: str, kind=None):
+        """Buttons, checks and rows are known by how their text starts; a full stop at the end stands for the whole of it."""
+        whole, value = value.endswith("."), value.removesuffix(".")
+
         def matches(widget):
             if not widget.get_mapped():
                 return False
             if isinstance(widget, (Gtk.Button, Gtk.CheckButton, Gtk.ListBoxRow)):
-                return any(isinstance(w, Gtk.Label) and w.get_label().startswith(value) for w in descendants(widget))
+                names = [w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)]
+                return value in names if whole else any(name.startswith(value) for name in names)
             hiding = widget.get_ancestor(Gtk.Expander) if isinstance(widget, Gtk.Label) else None
             return bool(hiding) and widget.get_label() == hiding.get_label() == value
 

@@ -11,6 +11,7 @@ import sys
 import time
 from pathlib import Path
 
+from pdf import read_pdf
 from robot import Robot, descendants, edges, on_screen, perform
 from samples import FAST, WORDS_12, noise, picture
 
@@ -19,9 +20,10 @@ from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.errors import I8stError
 from ital8_seed_tools.generation import Generation
-from ital8_seed_tools.gui import app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, protection, sea, themes, treasure, window, words
+from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing, protection, sea, themes,
+                                  treasure, window, words)
 
-from gi.repository import Gtk
+from gi.repository import Graphene, Gtk
 
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
@@ -542,38 +544,165 @@ def warnings_on_passwords(r: Robot) -> None:
     assert "Le due digitazioni non coincidono." in r.texts()
 
 
-def printed_page(r: Robot) -> None:
-    """What the page to print says, and that it stays inside its margins, for every map the program can draw (R-RIC-6)."""
-    written = []
+def in_dialog(r: Robot, *names: str) -> None:
+    """A click in the dialog of GTK, that is another window: without a window manager it lies on ours, from the corner.
 
-    def write(c, value, x, y, *arguments, original=treasure.board.write, **options):
-        width = original(c, value, x, y, *arguments, **options)
-        align = options.get("align", arguments[4] if len(arguments) > 4 else 0.5)
-        written.append((value, x - width * align, x + width * (1 - align), y))
-        return width
+    It speaks the language of the system, that can be English on a test machine.
+    """
+    def place():
+        found = next(window for window in Gtk.Window.list_toplevels() if window is not r.main and window.get_mapped())
+        widget = next(w for w in descendants(found) if isinstance(w, (Gtk.Label, Gtk.Inscription)) and w.get_mapped() and w.get_text() in names)
+        ok, point = widget.compute_point(found, Graphene.Point().init(widget.get_width() / 2, widget.get_height() / 2))
+        return ok and (round(point.x), round(point.y))
 
-    def lines(value):
-        written.clear()
-        treasure.board.write = write
+    end = time.monotonic() + 20
+    while True:
         try:
-            return treasure.page_to_print(value)
-        finally:
-            treasure.board.write = write.__kwdefaults__["original"]
+            before = on_screen(place)
+            time.sleep(0.3)
+            if before == on_screen(place):
+                break
+        except StopIteration:
+            assert time.monotonic() < end, f"{names} never appeared"
+            time.sleep(0.1)
+    r.click_at(*before)
+
+
+def on_paper(r: Robot) -> None:
+    """A recipe saved on another day becomes a sheet: styles, sizes, PDF, printer. Nothing secret, so no question (R-RIC-6)."""
+    write_backup(chain.Container("7z", "gatto.png", "debole"))
+    window.envcheck.run = lambda: [envcheck.Check("network", False, "eth9")]
+    on_screen(r.main._update_environment)
+    r.wait("Cosa vuoi fare?")
+    r.click("Stampa una mappa")
+    r.wait("Scegli la ricetta")
+    r.click("ricetta.md")
+    r.click("Avanti")
+    r.wait("La tua mappa del tesoro")
+    assert "Qui non c'è una stampante" in r.texts() and not r.exists("Stampa") and r.exists("Salva il PDF")
+    r.shot("mappa")
+    r.click_at(*on_screen(lambda: r._centre(r._page()._preview)))
+    time.sleep(0.3)
+    assert not r.exists("Lettera a macchina")
+    r.shot("da-vicino")
+    r.click_at(*on_screen(lambda: r._centre(r._page()._preview, y=60)))
+    time.sleep(0.3)
+    for style, sheet, name, size in (("Lettera a macchina", "A5", "ricetta-lettera-a5.pdf", (420, 595)), ("Foglio semplice", "A6", "ricetta-foglio-a6.pdf", (298, 420)),
+                                     ("Mappa del tesoro", "Letter", "ricetta-mappa-letter.pdf", (612, 792))):
+        r.click(style)
+        r.click(sheet + ".")
+        r.shot(name)
+        r.click("Salva il PDF")
+        r.wait("Dove salvo il PDF?")
+        if sheet == "A5":  # one can think again
+            r.click("Indietro")
+            r.wait("La tua mappa del tesoro")
+            assert "Salvato" not in r.texts()
+            r.click("Salva il PDF")
+            r.wait("Dove salvo il PDF?")
+        r.click("chiavetta1")
+        assert r.fields() == [name]
+        r.click("Salva")
+        confirm_if_asked(r, "La tua mappa del tesoro")
+        r.wait_text("Salvato: ")
+        pages = read_pdf((HOME / "chiavetta1" / name).read_bytes())
+        assert {(round(page.width), round(page.height)) for page in pages} == {size}
+
+    printing.when_there_is_a_printer = lambda act: act()  # there is only the one that writes a file
+    r.click("Torna all'inizio")
+    r.wait("Cosa vuoi fare?")
+    r.click("Stampa una mappa")
+    r.wait("Scegli la ricetta")
+    r.click("ricetta.md")
+    r.click("Avanti")
+    r.wait("La tua mappa del tesoro")
+    r.click("Lettera a macchina")
+    r.click("A5")
+    r.click("Stampa")
+    in_dialog(r, "Stampa su file", "Print to File")
+    r.shot("stampante")
+    in_dialog(r, "Stampa", "Print")
+    r.wait_text("Mandata alla stampante.")
+    r.shot("stampata")
+    pages = read_pdf((HOME / "output.pdf").read_bytes())
+    assert [(round(page.width), round(page.height)) for page in pages] == [(420, 595)] * 2 and "Caro me di domani" in pages[0].text
+
+
+def really_printed(r: Robot) -> None:
+    """With the printing system of a virtual machine: see nix/tests/printing.nix."""
+    write_backup(chain.Container("7z", "gatto.png", "debole"))
+    r.wait("Cosa vuoi fare?")
+    r.click("Stampa una mappa")
+    r.wait("Scegli la ricetta")
+    r.click("ricetta.md")
+    r.click("Avanti")
+    r.wait("La tua mappa del tesoro")
+    r.wait_text("possono conservarne una copia")  # the printer has been found
+    r.click("Lettera a macchina")
+    r.click("A5.")
+    r.click("Stampa")
+    in_dialog(r, os.environ["I8ST_QUEUE"])
+    r.shot("stampante")
+    in_dialog(r, "Stampa", "Print")
+    r.wait_text("Mandata alla stampante.")
+    r.shot("stampata")
+
+
+def printed_page(r: Robot) -> None:
+    """What the sheets say, and that every word stays in its place, for every map, style and size (R-RIC-6)."""
+    def written(value, style, sheet):
+        pages = read_pdf(on_screen(lambda: treasure.compose(value, style, paper.SHEETS[sheet]).pdf("Prova", value.created)))
+        size = paper.SHEETS[sheet]
+        for page in pages:
+            assert (round(page.width), round(page.height)) == (round(size.width), round(size.height))
+            number = rf"\d/{len(pages)}"  # in the margin
+            words = [word for word in page.words if not re.fullmatch(number, word[0])]
+            outside = [word for word in words if min(word[1], word[2]) < 0.9 * size.margin or word[3] > size.width - 0.9 * size.margin
+                       or word[4] > size.height - 0.9 * size.margin]
+            assert not outside, (style, sheet, outside)
+            assert (len(words) < len(page.words)) == (len(pages) > 1), (style, sheet)
+            covered = [(one[0], other[0]) for index, one in enumerate(words) for other in words[index + 1:] if _overlap(one, other) > 0.12]
+            assert not covered, (style, sheet, covered)
+        return " ".join(page.text for page in pages), len(pages)
 
     doors = {"7z-outer": recipe.layer("7z-outer", b"a", "backup.7z"), "png": recipe.stego_layer(b"b", "immagine.png")}
     for chosen in ((), ("png",), ("7z-outer",), ("7z-outer", "png")):
-        for kind, said in (("words", "8 parole"), ("code", "18 caratteri"), ("own", "scelta da te")):
-            crypt = recipe.layer("envelope", b"c", "busta.i8st", kdf="argon2id", params=kdf.DEFAULTS["argon2id"], password=kind)
-            layers = [*(doors[name] for name in chosen), crypt, recipe.layer("7z-inner", b"d"), recipe.layer("seed-json" if kind != "own" else "file")]
-            value = recipe.Recipe(layers, fingerprint="73c5da0a" if kind == "words" else None, location="nella scatola dei bottoni" if kind == "code" else None)
-            data = on_screen(lambda: lines(value))
-            text = " ".join(line for line, *_ in written)
-            assert data.startswith(b"%PDF") and data.count(b"/Type /Page\n") + data.count(b"/Type /Page ") <= 1
-            assert said in text and "2 GiB" in text and all(item["sha256"] in text for item in layers[:-1])
-            assert ("73c5da0a" in text) == ("Fingerprint" in text) == (kind == "words") and ("bottoni" in text) == ("Luogo" in text) == (kind == "code")
-            assert ("Apri la botola" in text, "Guarda dietro la parete" in text) == ("7z-outer" in chosen, "png" in chosen)
-            outside = [line for line, left, right, y in written if not (40 <= left <= right <= 555 or line.isdigit()) or y > 825]
-            assert not outside, outside
+        for kind, said in (("words", "8 parole"), ("code", "18 caratteri"), ("own", "scelta da te"), (None, "Non è cifrato")):
+            crypt = [recipe.layer("envelope", b"c", "busta.i8st", kdf="argon2id", params=kdf.DEFAULTS["argon2id"], password=kind), recipe.layer("7z-inner", b"d")]
+            layers = [*(doors[name] for name in chosen), *(crypt if kind else [recipe.layer("open-zip", b"c", "contenuto.zip")]),
+                      recipe.layer("seed-json" if kind != "own" else "file")]
+            value = recipe.Recipe(layers, fingerprint="73c5da0a" if kind == "words" else None, location="nella scatola dei bottoni" if kind == "code" else None,
+                                  created="2026-03-08T09:10:11Z")
+            for style in treasure.STYLES:
+                for sheet in paper.SHEETS:
+                    found, pages = written(value, style, sheet)
+                    assert said.lower() in found.lower() and ("2 GiB" in found) == bool(kind), (style, sheet)
+                    assert all(item["sha256"] in found.replace(" ", "") for item in layers[:-1]), (style, sheet)
+                    assert ("73c5da0a" in found) == ("Fingerprint" in found) == (kind == "words") and ("bottoni" in found) == (kind == "code")
+                    assert ("Apri la botola" in found, "Guarda dietro la parete" in found, "Entra nella cripta" in found) == ("7z-outer" in chosen, "png" in chosen, bool(kind))
+                    assert "Recupera un backup" in found and "accanto al file" in found and layers[0]["file"] in found
+                    assert ("8 marzo 2026" in found) == (style == "letter") and "2026-03-08T09:10:11Z" in found
+                    assert pages <= {"a4": 1, "letter": 1, "a5": 2, "a6": 2}[sheet], (style, sheet, pages)
+
+    # Recipes that this program does not write: they come from a file, and can say anything.
+    strange = "<b>&amp; " + "molto lungo " * 120 + "</i> fine"
+    odd = [recipe.layer("7z-outer", b"a", "x" * 300 + ".7z"), recipe.layer("zip-outer", b"b", "<i>"), recipe.stego_layer(b"c", "a\nb.png"),
+           recipe.layer("7z-outer", b"d"), recipe.layer("zip-outer", b"e"), recipe.stego_layer(b"f", None), recipe.layer("7z-outer", b"g"),
+           recipe.layer("envelope", b"h", kdf="rot13", params={"giri": "<u>"}, password="boh")]
+    for layers in ([], odd, odd[:1], odd[-1:]):
+        value = recipe.Recipe(layers, author={}, location=strange if layers == odd else None, fingerprint="</b>" if layers == odd else None)
+        for style in treasure.STYLES:
+            for sheet in paper.SHEETS:
+                found, _ = written(value, style, sheet)
+                assert all(item["sha256"] in found.replace(" ", "") for item in layers), (style, sheet)
+                assert found.split().count("lungo") == (120 if layers == odd else 0), (style, sheet)
+
+
+def _overlap(one, other) -> float:
+    """How much of the smaller word is under the other one."""
+    wide, high = min(one[3], other[3]) - max(one[1], other[1]), min(one[4], other[4]) - max(one[2], other[2])
+    areas = [(word[3] - word[1]) * (word[4] - word[2]) for word in (one, other)]
+    return wide * high / max(min(areas), 0.01) if min(wide, high) > 0 else 0
 
 
 def without_encryption(r: Robot) -> None:
@@ -1166,7 +1295,9 @@ def every_page_in_every_theme(r: Robot) -> None:
         "password-mia": protection.OwnPasswordPage,
         "contenitore": lambda: protection.ContainerPage("contenuto.i8st"),
         "ricetta": lambda: protection.RecipePage(True),
-        "mappa": lambda: treasure.TreasurePage(drawn),
+        "mappa": lambda: printing.PaperPage(drawn),
+        "mappa-lettera": lambda: printing.PaperPage(drawn, style="letter", sheet="a6"),
+        "mappa-foglio": lambda: printing.PaperPage(drawn, alone=True, style="plain", sheet="letter", said="Salvato: /run/media/persona/CHIAVETTA/ricetta-foglio-letter.pdf"),
         "nascosto": protection.BuriedPage,
         "ritorno": with_journey(lambda: coming_back(2, True, whole), lambda back: hideout.ReturnMap(back, 3)),
         "ritorno-senza-cripta": with_journey(lambda: coming_back(2, True, whole[:2]), lambda back: hideout.ReturnMap(back, 3)),
@@ -1259,9 +1390,9 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, *COMMANDS]
+             words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

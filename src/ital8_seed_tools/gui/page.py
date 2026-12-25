@@ -133,18 +133,20 @@ class ChoicePage(FormPage):
 
     def __init__(self, title: str, intro: str, choices: list[tuple[str, str, str]], pictures: dict[str, Drawing] | None = None) -> None:
         super().__init__(title, intro)
+        many = len(choices) > 3  # closer together, so that they are all in sight even in the smallest window
+        self.body.set_spacing(9 if many else 14)
         for key, name, explanation in choices:
             words = box(VERTICAL, label(name, "choice-name"), label(explanation, "choice-text"), spacing=3)
             words.set_valign(Gtk.Align.CENTER)
             content = box(HORIZONTAL, words, spacing=18)
             if pictures:
-                content.prepend(self._picture(pictures[key]))
-            choice = Gtk.Button(child=content, css_classes=["choice"])
+                content.prepend(self._picture(pictures[key], 52 if many else 62))
+            choice = Gtk.Button(child=content, css_classes=["choice"] + ["close"] * many)
             choice.connect("clicked", lambda _, value=key: self.finish(value))
             self.add(choice)
 
-    def _picture(self, draw: Drawing) -> Gtk.DrawingArea:
-        area = Gtk.DrawingArea(width_request=62, height_request=62, valign=Gtk.Align.CENTER)
+    def _picture(self, draw: Drawing, side: int) -> Gtk.DrawingArea:
+        area = Gtk.DrawingArea(width_request=side, height_request=side, valign=Gtk.Align.CENTER)
         area.set_draw_func(lambda _, c, width, height: draw(c, width, height, self.theme))
         return area
 

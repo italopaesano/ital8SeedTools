@@ -10,7 +10,7 @@ from traces import CALLS, written
 
 TRACED = ["by_hand"]
 CONFIGURED = ["theme_menu"]
-NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "printed_page", "without_encryption", "second_thoughts", "wrong_paper", "protect_words", "protect_and_recover_file",
+NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "printed_page", "without_encryption", "on_paper", "second_thoughts", "wrong_paper", "protect_words", "protect_and_recover_file",
          "recover_seed", "unusual_chain", "damaged_seed", "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied",
          "words_cover_by_themselves", "environment_changes", "readable_colours", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
 
@@ -22,12 +22,12 @@ def test_scenario(name, tmp_path):
     shots.mkdir(parents=True, exist_ok=True)
     home = tmp_path / "home"
     home.mkdir()
-    env = {**os.environ, "HOME": str(home)}
+    env = {**os.environ, "HOME": str(home), "CUPS_SERVER": "localhost:1"}  # nobody answers there: no test uses a real printer
     env.pop("XDG_CONFIG_HOME", None)
     command = [sys.executable, Path(__file__).with_name("gui_scenarios.py"), name, shots]
     if name in TRACED:
         command = ["strace", "-f", "-qq", "-y", "-e", f"trace={CALLS}", "-o", tmp_path / "trace", *command]
-    run = subprocess.run(command, env=env, capture_output=True, text=True, timeout=400)
+    run = subprocess.run(command, env=env, cwd=home, capture_output=True, text=True, timeout=400)
     assert run.returncode == 0, run.stderr[-3000:]
     assert "Traceback" not in run.stderr and "CRITICAL" not in run.stderr, run.stderr[-3000:]
     # The program writes only the files the user asked for (R-AMB-3).

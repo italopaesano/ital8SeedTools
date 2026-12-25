@@ -1,9 +1,10 @@
-"""First page: the three things the program can do, each with its picture (§9)."""
+"""First page: what the program can do, each thing with its picture (§9)."""
 
 import math
 
 from ..messages import text
 from . import board
+from .figures import parchment
 from .page import ChoicePage
 from .themes import Theme, piece
 
@@ -36,11 +37,17 @@ def draw_recover(c, width: float, height: float, theme: Theme) -> None:
     board.polygon(c, ink, (x - 13.5, y - 6), (x - 2.5, y - 10.5), (x - 10, y + 1.5))
 
 
+def draw_print(c, width: float, height: float, theme: Theme) -> None:
+    """The map of a treasure."""
+    parchment(c, width / 2 - 23, height / 2 - 19, 46, 37, 4)
+    board.mark(c, "✕", width / 2, height / 2, 20, theme.stop[0])
+
+
 class HomePage(ChoicePage):
     leave, asks = "quit", False
 
     def __init__(self, problem: str = "") -> None:
-        pictures = {"generate": draw_generate, "protect": draw_protect, "recover": draw_recover}
+        pictures = {"generate": draw_generate, "protect": draw_protect, "recover": draw_recover, "print": draw_print}
         super().__init__(text("gui.home.title"), "", [
             (key, text(f"gui.home.{key}"), text(f"gui.home.{key}-text")) for key in pictures], pictures)
         self.problem(problem)

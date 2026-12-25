@@ -180,7 +180,7 @@ class OpenPage(FormPage):
 class SavePage(FormPage):
     """Chooses a folder and a name for a new file."""
 
-    def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None) -> None:
+    def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None, can_go_back: bool = False) -> None:
         super().__init__(title, intro, problem)
         self._browser = Browser(lambda path: self._name.set_text(printable(os.path.basename(path))), lambda _: None)
         if folder:
@@ -189,6 +189,8 @@ class SavePage(FormPage):
         self._name.set_text(name)
         self._name.connect("activate", lambda _: self._done())
         self.add(self._browser, box(HORIZONTAL, caption(text("gui.files.name")), self._name))
+        if can_go_back:
+            self.action(text("gui.intro.back"), self.finish)
         self.next(self._done, text("gui.files.save"))
 
     def _done(self) -> None:

@@ -130,8 +130,8 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 
 - [x] **10.1** Contenuto senza cripta: uno zip senza password come ultimo strato; catena, ricetta, formato, procedura manuale, seconda implementazione
 - [x] **10.2** Interfaccia: la cripta si può togliere, con un avviso; progetto, mappe, scatole, ritorno
-- [ ] **10.3** Ricetta su carta: più stili, più fogli, con l'anteprima
-- [ ] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
+- [x] **10.3** Ricetta su carta: più stili, più fogli, con l'anteprima
+- [x] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
 - [ ] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta
 - [ ] **10.6** Documenti
 - [ ] **10.7** Verifica completa e immagine live

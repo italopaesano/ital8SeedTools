@@ -14,6 +14,7 @@ pkgs.mkShell {
     pkgs.xvfb-run
     pkgs.xdotool
     pkgs.imagemagick
+    pkgs.poppler-utils  # to read the printed sheets back
   ];
   env = {
     inherit (package) BIP39_VECTORS;
