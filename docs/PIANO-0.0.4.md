@@ -33,4 +33,7 @@
 - Ogni pagina in inglese nella finestra più piccola, e un percorso intero in inglese fino ai file.
 - I backup della 0.0.1 e della 0.0.2 si aprono.
 
-**Da rifare quando la versione è approvata:** l'immagine live da consegnare, con il suo hash.
+- Il chip: `nix flake check` per intero sul commit `8c521b9`, con 30 percorsi dell'interfaccia. In macchina virtuale il comando suggerito apre davvero il TPM a un utente comune.
+- Immagine live `ital8-seed-tools-0.0.4-live.iso`, dal commit `8c521b9`. SHA-256: `1f1dd07abaff5042225484c6814f23166d96ae663b26b5a554d2a356038635b4`.
+
+**Resta da provare:** il chip AMD vero, dopo avergli dato il permesso; una stampante vera; la Fase 9.
