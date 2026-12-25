@@ -34,7 +34,7 @@
 - I backup della 0.0.1 e della 0.0.2 si aprono.
 
 - Il chip: `nix flake check` per intero sul commit `8c521b9`, con 30 percorsi dell'interfaccia. In macchina virtuale il comando suggerito apre davvero il TPM a un utente comune.
-- Immagine live `ital8-seed-tools-0.0.4-live.iso`, dal commit `8c521b9`. SHA-256: `1f1dd07abaff5042225484c6814f23166d96ae663b26b5a554d2a356038635b4`.
+- Immagine live `ital8-seed-tools-0.0.4-live.iso`, dal commit `dc348d1`. SHA-256: `031fda6c09439ac85096e343c762906fc2af2eb43caf273be7762a2e86aa1e84`.
 
 - Il chip AMD vero, sul PC del maintainer e con il permesso dato: 20 letture da 32 byte, tutte diverse, circa 4 millisecondi l'una.
 - Gli otto errori di Fontconfig all'avvio, uno per cartella di caratteri: il catalogo ora è già nel pacchetto.
