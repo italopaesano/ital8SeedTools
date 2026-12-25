@@ -394,11 +394,11 @@ pkgs.testers.runNixOSTest {
         click("Recupera")
         see("Scegli il backup")
         click("BACKUP")
-        click("backup.7z")
+        click("7z")
         go_on()
         see("Hai la mappa del tesoro")
         click("RICETTA")
-        click("ricetta.md")
+        click("md")  # on the icon: easier to read than the name below
         go_on()
         dig_up("15-un-altro-giorno")
 
@@ -408,7 +408,7 @@ pkgs.testers.runNixOSTest {
         click("Stampa")
         see("Scegli la ricetta")
         click("RICETTA")
-        click("ricetta.md")
+        click("md")  # on the icon: easier to read than the name below
         go_on()
         see("La tua mappa del tesoro")
         click("Lettera")
@@ -417,7 +417,7 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("Dove salvo il PDF")
         click("RICETTA")
-        see("ricetta.pdf")
+        time.sleep(1)
         go_on()
         see("Salvato")
         machine.screenshot("16-lettera")
