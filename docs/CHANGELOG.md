@@ -12,6 +12,7 @@ Dopo la prova del maintainer. **Non ancora per una seed vera.** I backup fatti c
 - **Anche fotografie JPEG:** il programma ne usa una copia PNG, senza i dati su dove e quando sono state scattate.
 - **Se un file esiste già** il programma chiede: tenerli tutti e due, sovrascrivere, o cambiare nome.
 - **Il chip dei processori AMD** ora conta: i controlli non chiedono più due vie quando una basta. E se il chip c'è ma il tuo utente non può leggerlo, il programma lo dice e dà il comando per sbloccarlo.
+- **Terminale pulito:** all'avvio non compaiono più gli errori di Fontconfig.
 - **La lettera** ha il testo rivisto dal maintainer.
 
 ## 0.0.3 — 25/12/2026

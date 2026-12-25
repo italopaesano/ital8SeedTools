@@ -1,4 +1,4 @@
-{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, tt2020, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, tt2020, makeFontsCache, writeText, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
@@ -11,6 +11,18 @@ let
     ln -s ${libre-baskerville}/share/fonts $out/fonts/libre-baskerville
     # Of the typewriter only the face in use: the whole family takes almost 300 MB.
     install -Dm444 ${tt2020}/share/fonts/truetype/TT2020StyleE-Regular.ttf -t $out/fonts/tt2020
+  '';
+
+  # The fonts of the system, and the catalogue of ours already made: the program never writes one (R-AMB-3),
+  # and without it Fontconfig complains on the terminal, once for each folder.
+  fontsConf = writeText "ital8-seed-tools-fonts.conf" ''
+    <?xml version="1.0"?>
+    <!DOCTYPE fontconfig SYSTEM "urn:fontconfig:fonts.dtd">
+    <fontconfig>
+      <include ignore_missing="yes">/etc/fonts/fonts.conf</include>
+      <dir>${fonts}/fonts</dir>
+      <cachedir>${makeFontsCache { fontDirectories = [ "${fonts}/fonts" ]; }}</cachedir>
+    </fontconfig>
   '';
 in
 python3Packages.buildPythonApplication {
@@ -42,7 +54,7 @@ python3Packages.buildPythonApplication {
   # One wrapper for Python and GTK together, instead of two nested ones.
   dontWrapGApps = true;
   preFixup = ''
-    makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --set I8ST_FONTS ${fonts})
+    makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --set I8ST_FONTS ${fonts} --set I8ST_FONTS_CONF ${fontsConf})
   '';
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook _7zz openssl strace bash ];
@@ -50,7 +62,7 @@ python3Packages.buildPythonApplication {
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 
   pythonImportsCheck = [ "ital8_seed_tools" ];
-  passthru = { inherit fonts; };
+  passthru = { inherit fonts fontsConf; };
 
   meta = {
     description = "Genera, protegge e recupera seed phrase BIP39 offline";

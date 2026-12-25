@@ -19,6 +19,7 @@ pkgs.mkShell {
   env = {
     inherit (package) BIP39_VECTORS;
     I8ST_FONTS = package.fonts;
+    I8ST_FONTS_CONF = package.fontsConf;
   };
   shellHook = ''
     export PYTHONPATH="$PWD/src"

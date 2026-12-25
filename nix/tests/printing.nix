@@ -13,7 +13,7 @@ pkgs.testers.runNixOSTest {
     services.printing = { enable = true; cups-pdf.enable = true; };
     virtualisation.memorySize = 2048;
     fonts.packages = [ pkgs.dejavu_fonts ];
-    environment.systemPackages = [ python pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.poppler-utils ];
+    environment.systemPackages = [ python package pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.poppler-utils ];
     environment.variables = {
       I8ST_FONTS = package.fonts;
       GI_TYPELIB_PATH = pkgs.lib.makeSearchPath "lib/girepository-1.0" (map pkgs.lib.getLib [
@@ -32,6 +32,11 @@ pkgs.testers.runNixOSTest {
                           "python tests/gui_scenarios.py really_printed shots 2>&1'"))
     for number in range(int(machine.succeed("ls /home/anna/shots | wc -l"))):
         machine.copy_from_machine("/home/anna/shots/" + machine.succeed(f"ls /home/anna/shots | sed -n {number + 1}p").strip())
+
+    with subtest("started from a terminal, the program has nothing to complain about"):
+        # `xvfb-run` brings its own fonts: a real screen does not.
+        said = machine.succeed("su - anna -c 'xvfb-run env -u FONTCONFIG_FILE -u I8ST_FONTS timeout 8 ital8-seed-tools 2>&1' || true")
+        assert "ontconfig" not in said and "Traceback" not in said, said
 
     with subtest("the queue remembers a name that says nothing, but it keeps a copy: the page of the program says so"):
         machine.succeed("ls /var/spool/cups/d*")

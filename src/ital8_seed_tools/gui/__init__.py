@@ -19,5 +19,8 @@ os.environ.update({
     "GDK_DEBUG": "no-portals",  # nor does anything else reach other programs of the session,
     "GTK_A11Y": "none",  # not even through the screen readers' channel, that any of them can read (D61)
 })
+# The package also gives the catalogue of those fonts, that otherwise could not be found or written.
+if "I8ST_FONTS_CONF" in os.environ:
+    os.environ.setdefault("FONTCONFIG_FILE", os.environ["I8ST_FONTS_CONF"])
 for library, version in (("Gdk", "4.0"), ("Gtk", "4.0"), ("Pango", "1.0"), ("PangoCairo", "1.0")):
     gi.require_version(library, version)
