@@ -245,7 +245,7 @@ def test_refusing_the_environment(shell, programs):
     ("i8st-wrap seed.json -o x --ricetta copertura.png", 2, "esiste già"),
     ("i8st-wrap mancante -o x", 1, "mancante"),
     ("i8st-hide --copertura copertura.png seed.json -o x", 2, "si possono nascondere solo"),
-    ("i8st-hide --copertura seed.json copertura.png -o x", 2, "non è un'immagine PNG"),
+    ("i8st-hide --copertura seed.json copertura.png -o x", 2, "serve un'immagine PNG o JPEG"),
     ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "troppo piccola"),
     ("i8st-pack < seed.json > x", 2, "--nome"),
     ("i8st-reveal seed.json > x", 2, "non è un'immagine PNG"),
@@ -350,3 +350,15 @@ def test_a_trace_is_read_correctly():
 11 <... openat resumed>)            = 4
 12 rename("/a/old", "/a/changed") = 0"""
     assert written(trace) == {"/a/new", "/a/old", "/a/changed"}
+
+
+def test_commands_speak_the_language_of_the_settings(tmp_path):
+    folder = tmp_path / "ital8-seed-tools"
+    folder.mkdir()
+    (folder / "settings.toml").write_text('language = "en"\n')
+    env = {**os.environ, "XDG_CONFIG_HOME": str(tmp_path)}
+    run = lambda *arguments: subprocess.run([sys.executable, "-c", "from ital8_seed_tools.cli.check import main; import sys; sys.exit(main())", *arguments],
+                                            env=env, capture_output=True, text=True)
+    assert "Verifies a seed, an envelope or a recipe." in run("--help").stdout
+    (tmp_path / "x").write_bytes(b"{}")
+    assert "damaged" in run(str(tmp_path / "x")).stderr

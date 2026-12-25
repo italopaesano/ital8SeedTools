@@ -2,11 +2,11 @@ import io
 import struct
 
 import pytest
-from PIL import Image
+from PIL import Image, ImageOps
 from samples import chunk, noise, picture, raw_png
 
-from ital8_seed_tools import png, stego
-from ital8_seed_tools.errors import CorruptError, UsageError
+from ital8_seed_tools import cover, png, stego
+from ital8_seed_tools.errors import CorruptError, I8stError, UsageError
 
 PAYLOAD = b"I8ST" + noise(700, seed=7)
 PW = "photo hidden layer test"
@@ -184,3 +184,48 @@ def test_damaged_images():
         png.read(b"GIF89a")
     with pytest.raises(UsageError):
         png.read(raw_png(20000, 20000, 8, 2, b""))
+
+
+def jpeg(width=700, height=500, orientation=1, mode="RGB", **options):
+    image = Image.frombytes("RGB", (width, height), noise(width * height * 3)).convert(mode)
+    exif, output = Image.Exif(), io.BytesIO()
+    exif[274], exif[271] = orientation, "Fotocamera"
+    image.save(output, "JPEG", exif=exif, quality=92, **options)
+    return output.getvalue()
+
+
+@pytest.mark.parametrize("mode", ["RGB", "L", "CMYK"])
+def test_a_photograph_becomes_a_png(mode):
+    """The same picture, upright, and nothing about where it comes from (R-STEGO-7)."""
+    photo = jpeg(orientation=6, mode=mode, icc_profile=b"profilo")
+    assert cover.look(photo) == cover.Look(500, 700, True)
+    made = cover.prepare(photo)
+    assert cover.look(made) == cover.Look(500, 700, False) and b"Fotocamera" in photo and b"Fotocamera" not in made
+    assert (b"iCCP" in made) == (mode == "RGB")  # the profile of another kind of colours would be wrong
+    upright = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
+    assert png.read(made).pixels == upright.tobytes()
+    image, lost = stego.hide(made, PAYLOAD, "pw")
+    assert stego.reveal(image, "pw") == PAYLOAD and lost == []
+
+
+def test_a_jpeg_would_lose_what_it_hides():
+    """The reason for the copy: even at the highest quality the bits do not survive."""
+    image, _ = stego.hide(cover.prepare(jpeg()), PAYLOAD, "pw")
+    again = io.BytesIO()
+    Image.open(io.BytesIO(image)).save(again, "JPEG", quality=100, subsampling=0)
+    with pytest.raises(CorruptError):
+        stego.reveal(cover.prepare(again.getvalue()), "pw")
+
+
+def test_covers_refused_at_first_sight():
+    whole = picture(300, 200)
+    assert cover.look(whole) == cover.Look(300, 200, False) and cover.prepare(whole) is whole
+    for bad, needed, key in ((b"GIF89a", 0, "not-cover"), (whole, 60001, "image-too-small"), (jpeg(), 350001, "image-too-small"), (jpeg()[:60], 0, "image")):
+        with pytest.raises(I8stError) as refusal:
+            cover.look(bad, needed)
+        assert refusal.value.key == key
+    animated = whole[:33] + chunk(b"acTL", bytes(8)) + whole[33:]
+    with pytest.raises(UsageError):
+        cover.look(animated)
+    with pytest.raises(CorruptError):
+        cover.prepare(jpeg()[:-20000])

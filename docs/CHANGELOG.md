@@ -2,6 +2,17 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
+## 0.0.4 — 25/12/2026
+
+Dopo la prova del maintainer. **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.
+
+- **Italiano e inglese:** due bandiere nella prima pagina cambiano tutti i testi, comprese le ricette. Per fissare la lingua si scrive `language = "en"` nelle impostazioni.
+- **File a icone,** con le miniature delle immagini, i posti abituali e il percorso da toccare.
+- **L'immagine della parete** si vede grande prima di usarla, e si può trascinare nel riquadro.
+- **Anche fotografie JPEG:** il programma ne usa una copia PNG, senza i dati su dove e quando sono state scattate.
+- **Se un file esiste già** il programma chiede: tenerli tutti e due, sovrascrivere, o cambiare nome.
+- **La lettera** ha il testo rivisto dal maintainer.
+
 ## 0.0.3 — 25/12/2026
 
 Due viaggi al posto dei giochi in fila. **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.

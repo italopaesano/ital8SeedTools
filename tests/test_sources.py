@@ -3,7 +3,7 @@ from collections import Counter
 
 import pytest
 
-from ital8_seed_tools import settings, sources, tpm
+from ital8_seed_tools import messages, settings, sources, tpm
 
 
 def response(data: bytes, code=0, tag=0x8001, size=None, inner=None) -> bytes:
@@ -160,6 +160,20 @@ def test_theme(config):
         user.write_text(f"[gui]\ntheme = {wrong}\n")
         loaded, warnings = settings.load()
         assert loaded.theme == "scacchi-chiaro" and "gui.theme" in warnings[0] and len(warnings) == 1
+
+
+def test_language(config, monkeypatch):
+    user, _ = config
+    user.write_text('language = "en"\n[stego]\nmin_pixels = 7\n')
+    assert settings.load() == (settings.Settings(7, language="en"), [])
+    user.write_text('language = "fr"\n')
+    loaded, warnings = settings.load()
+    assert loaded.language == "it" and len(warnings) == 1 and "language" in warnings[0]
+    monkeypatch.setattr(messages, "_language", "it")
+    messages.speak("en")
+    assert messages.text("gui.next") == "Next" and messages.spoken() == "en"
+    messages.speak("it")
+    assert messages.text("gui.next") == "Avanti"
 
 
 def test_settings_paths(monkeypatch):

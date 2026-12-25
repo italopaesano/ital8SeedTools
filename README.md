@@ -47,7 +47,9 @@ i8st-unwrap --ricetta ricetta.md backup.7z | i8st-show
 
 Ogni comando spiega le sue opzioni con `--help`.
 
-## Tema
+## Lingua e tema
+
+Italiano e inglese: si cambia con le bandiere della prima pagina, e vale finché il programma è aperto. Per fissarla si scrive `language = "en"` in cima al file delle impostazioni.
 
 Quattro temi: `scacchi-chiaro` (quello iniziale), `tavolo-chiaro`, `scacchi`, `tavolo`. Dal menu « Tema » la scelta vale finché il programma è aperto; per fissarla si scrive in `~/.config/ital8-seed-tools/settings.toml`:
 
@@ -102,7 +104,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.6 (bozza): requisiti e decisioni D1–D73 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.7 (bozza): requisiti e decisioni D1–D76 | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
@@ -110,7 +112,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | `docs/04 Procedura di recupero manuale v1 bozza.md` | Recupero senza il programma | Italiano |
 | `docs/05 Test Vectors v1.md` | Vettori di prova accettati | Inglese |
 | `docs/ROADMAP.md` | Fasi dell'implementazione e loro stato | Italiano |
-| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md` | Scalette delle versioni 0.0.2 e 0.0.3, con le scelte da rivedere | Italiano |
+| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
 | `docs/CHANGELOG.md` | Storia delle versioni del programma | Italiano |
 | `SHA256SUMS` | Hash SHA-256 di specifiche e allegati, verificabili con `sha256sum -c SHA256SUMS` | — |
 
@@ -128,4 +130,5 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.3 | Documenti allineati al programma (D44, D45); formato e vettori congelati |
 | v1.4 | Interfaccia nuova e giochi facoltativi (D46–D61); vettori della generazione sostituiti, formato dei file invariato |
 | v1.5 | Due viaggi, bivio, ricetta come mappa del tesoro e ritorno (D62–D70); vettori della generazione sostituiti, un campo facoltativo in più nella ricetta |
+| v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |

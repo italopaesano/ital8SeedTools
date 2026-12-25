@@ -115,7 +115,7 @@ def hide(cover: bytes, payload: bytes, password: str, stricter: int = 0) -> tupl
     if layer_of(payload) is None:
         raise UsageError("not-hideable")
     picture = png.read(cover)
-    png.check_cover(picture)
+    png.check_cover(cover, picture.channels)
     if picture.width * picture.height < min_pixels(len(payload), stricter):
         raise UsageError("image-too-small", pixels=min_pixels(len(payload), stricter))
     embed(picture, payload, password)

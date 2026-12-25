@@ -43,8 +43,8 @@ def _chunks(data: bytes) -> list[tuple[bytes, bytes]]:
     return chunks
 
 
-def read(data: bytes) -> Picture:
-    """Pillow turns 16-bit images into 8-bit ones silently: the header decides first."""
+def header(data: bytes) -> tuple[int, int, int]:
+    """Width, height and channels. Pillow turns 16-bit images into 8-bit ones silently: the header decides first."""
     if layer_of(data) != PNG:
         raise UsageError("not-png")
     if len(data) < 33 or data[12:16] != b"IHDR":
@@ -54,7 +54,12 @@ def read(data: bytes) -> Picture:
         raise UsageError("image-type")
     if not 0 < width * height <= MAX_PIXELS:
         raise UsageError("image-size", limit=MAX_PIXELS // 10**6)
-    mode, channels = _CHANNELS[colour]
+    return width, height, _CHANNELS[colour][1]
+
+
+def read(data: bytes) -> Picture:
+    width, height, channels = header(data)
+    mode = "RGB" if channels == 3 else "RGBA"
     try:
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
             image.load()
@@ -66,12 +71,12 @@ def read(data: bytes) -> Picture:
     return Picture(width, height, channels, pixels, data, info)
 
 
-def check_cover(picture: Picture) -> None:
+def check_cover(data: bytes, channels: int) -> None:
     """Refuse covers whose appearance would change when single bits change."""
-    kinds = {kind for kind, _ in _chunks(picture.source)}
+    kinds = {kind for kind, _ in _chunks(data)}
     if b"acTL" in kinds:
         raise UsageError("image-animated")
-    if picture.channels == 3 and b"tRNS" in kinds:
+    if channels == 3 and b"tRNS" in kinds:
         raise UsageError("image-transparent-colour")
 
 

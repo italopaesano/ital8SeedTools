@@ -6,9 +6,9 @@ import stat
 import sys
 from collections.abc import Callable
 
-from .. import archive, buildinfo, envcheck, outfile, recipe
+from .. import archive, buildinfo, envcheck, outfile, recipe, settings
 from ..errors import I8stError, RefusedError, UsageError
-from ..messages import table, text
+from ..messages import speak, table, text
 from ..secret_buffer import forbid_memory_dumps
 from .terminal import Terminal, inform
 
@@ -34,6 +34,7 @@ class _Version(argparse.Action):
 
 
 def parser(command: str, takes_file: bool = True, output: bool = True, recipe_option: bool = False) -> argparse.ArgumentParser:
+    speak(settings.load()[0].language)  # what is wrong with the settings, if anything, is said by who uses the others
     _translate_argparse()
     result = argparse.ArgumentParser(
         prog=f"i8st-{command}", description=text(f"help.{command}.description"),

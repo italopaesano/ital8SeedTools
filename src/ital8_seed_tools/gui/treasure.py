@@ -38,11 +38,12 @@ def _safe(value: object) -> str:
     return escape(printable(str(value)))
 
 
-def steps(value: recipe.Recipe) -> list[Step]:
+def steps(value: recipe.Recipe, in_a_letter: bool = False) -> list[Step]:
     """The doors in the order in which they are opened, then the treasure."""
     result = [Step(door, text(f"gui.paper.{door}"), _need(item)) for item in value.layers if (door := DOORS.get(item["type"]))]
     last = value.layers[-1]["type"] if value.layers else ""
-    content = text(f"gui.paper.content.{last}" if last in recipe.CONTENTS else "gui.paper.content.unknown")
+    content = text("gui.paper.letter.words") if last == recipe.SEED and in_a_letter else text(
+        f"gui.paper.content.{last}" if last in recipe.CONTENTS else "gui.paper.content.unknown")
     if value.fingerprint:
         content += " " + text("gui.paper.fingerprint", fingerprint=_safe(value.fingerprint))
     if any(item["type"] == recipe.OPEN_ZIP for item in value.layers):
@@ -69,7 +70,7 @@ def _file(value: recipe.Recipe) -> str:
 
 def _date(value: recipe.Recipe) -> str:
     moment = canonical_json.parse_timestamp(value.created)
-    return f"{moment.day} {text('gui.paper.months').split()[moment.month - 1]} {moment.year}"
+    return text("gui.paper.date", day=moment.day, month=text("gui.paper.months").split()[moment.month - 1], year=moment.year)
 
 
 def _marked(line: str) -> str:
@@ -127,7 +128,7 @@ TYPEWRITER = "TT2020 Style E"
 
 def _letter(value: recipe.Recipe, sheet: Sheet) -> Paper:
     """Typed, for whoever will come back: perhaps the same person, after years."""
-    writer, found = Writer(sheet, TYPEWRITER, 12, "#26231f", spacing=1.3), steps(value)  # ten letters to the inch, as it used to be
+    writer, found = Writer(sheet, TYPEWRITER, 12, "#26231f", spacing=1.3), steps(value, in_a_letter=True)  # ten letters to the inch, as it used to be
     doors, treasure = found[:-1], found[-1]
     writer.say(_date(value), align=RIGHT)
     writer.say(text("gui.paper.letter.greeting"), gap=1.6)

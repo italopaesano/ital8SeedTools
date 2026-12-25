@@ -92,6 +92,46 @@ def narrow(child: Gtk.Widget, limit: int = 0, ratio: float = 0) -> Gtk.Box:
     return result
 
 
+class _Wrap(Gtk.LayoutManager):
+    """One child after the other, like the words of a paragraph."""
+
+    def __init__(self, spacing: int) -> None:
+        super().__init__()
+        self._spacing = spacing
+
+    def _lay(self, widget: Gtk.Widget, width: int) -> tuple[list[tuple[Gtk.Widget, int, int, int, int]], int]:
+        placed, x, y, tall, child = [], 0, 0, 0, widget.get_first_child()
+        while child:
+            wide, high = child.measure(HORIZONTAL, -1)[1], child.measure(VERTICAL, -1)[1]
+            if x and x + wide > width:
+                x, y, tall = 0, y + tall + self._spacing, 0
+            placed.append((child, x, y, wide, high))
+            x, tall, child = x + wide + self._spacing, max(tall, high), child.get_next_sibling()
+        return placed, y + tall
+
+    def do_get_request_mode(self, _: Gtk.Widget) -> Gtk.SizeRequestMode:
+        return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
+
+    def do_measure(self, widget: Gtk.Widget, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
+        widths = [wide for _, _, _, wide, _ in self._lay(widget, 1 << 20)[0]] or [0]
+        if orientation == HORIZONTAL:
+            return max(widths), sum(widths) + self._spacing * (len(widths) - 1), -1, -1
+        height = self._lay(widget, other if other > 0 else 1 << 20)[1]
+        return height, height, -1, -1
+
+    def do_allocate(self, widget: Gtk.Widget, width: int, height: int, _: int) -> None:
+        for child, x, y, wide, high in self._lay(widget, width)[0]:
+            spot = Gdk.Rectangle()
+            spot.x, spot.y, spot.width, spot.height = x, y, min(wide, width), high
+            child.size_allocate(spot, -1)
+
+
+def wrap(spacing: int = 8) -> Gtk.Box:
+    result = Gtk.Box()
+    result.set_layout_manager(_Wrap(spacing))
+    return result
+
+
 def box(orientation: Gtk.Orientation, *children: Gtk.Widget, spacing: int = 12, classes: tuple = ()) -> Gtk.Box:
     result = Gtk.Box(orientation=orientation, spacing=spacing, css_classes=list(classes))
     for child in children:

@@ -135,6 +135,8 @@ class Robot:
             if isinstance(widget, (Gtk.Button, Gtk.CheckButton, Gtk.ListBoxRow)):
                 names = [w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)]
                 return value in names if whole else any(name.startswith(value) for name in names)
+            if isinstance(widget, Gtk.Label) and widget.get_ancestor(Gtk.GridView):  # a file or a folder
+                return widget.get_label() == value if whole else widget.get_label().startswith(value)
             hiding = widget.get_ancestor(Gtk.Expander) if isinstance(widget, Gtk.Label) else None
             return bool(hiding) and widget.get_label() == hiding.get_label() == value
 
@@ -158,6 +160,8 @@ class Robot:
                 raise TimeoutError(f"« {value} » is not active in « {self.title()} »")
             time.sleep(0.05)
         self._scroll_to(value)
+        if on_screen(lambda: bool(self._find(value)[0].get_ancestor(Gtk.GridView))):
+            time.sleep(0.5)  # in the same place, at once, it would be the second half of a double click
         self.click_at(*self._settled(value))
 
     def _settled(self, value: str) -> tuple[int, int]:

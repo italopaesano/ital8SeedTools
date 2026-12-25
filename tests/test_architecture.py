@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from ital8_seed_tools.messages import LANGUAGES
+
 PACKAGE = Path(__file__).resolve().parent.parent / "src" / "ital8_seed_tools"
 CORE = sorted(PACKAGE.glob("*.py"))
 ALL = sorted(PACKAGE.rglob("*.py"))
@@ -76,8 +78,28 @@ def leaves(node, prefix=""):
             yield prefix + key
 
 
+def in_language(language):
+    return tomllib.loads((PACKAGE / f"messages_{language}.toml").read_text("utf-8"))
+
+
+def test_every_language_says_the_same_things():
+    """The same keys, with the same values to fill in; and nothing left in the first language by oversight."""
+    def values(node, prefix=""):
+        for key, value in node.items():
+            yield from values(value, f"{prefix}{key}/") if isinstance(value, dict) else [(prefix + key, value)]
+
+    first, *others = [dict(values(in_language(language))) for language in LANGUAGES]
+    holes = lambda value: sorted(re.findall(r"\{[^}]*\}", value))
+    for other in others:
+        assert other.keys() == first.keys()
+        assert not [key for key in first if not key.startswith("argparse/") and holes(first[key]) != holes(other[key])]
+        same = {key for key in first if first[key] == other[key] and len(re.sub(r"\{[^}]*\}", "", first[key]).split()) > 2 and not key.startswith("argparse/")}
+        assert not same, same
+        assert all(len(other[f"gui/paper/{key}"].split()) == len(first[f"gui/paper/{key}"].split()) for key in ("months", "numbers"))
+
+
 def test_messages_match_the_code():
-    texts = set(leaves(tomllib.loads((PACKAGE / "messages_it.toml").read_text("utf-8"))))
+    texts = set(leaves(in_language("it")))
     used = set(used_message_keys())
     prefixes = tuple(key for key in used if key.endswith("."))  # e.g. text("recipe.layer." + type)
     assert not {key for key in used if not key.endswith(".")} - texts, "missing texts"

@@ -6,7 +6,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 from .. import envcheck, settings
 from ..accumulator import PRESSED, RELEASED
-from ..messages import text
+from ..messages import LANGUAGES, speak, text
 from . import flows, home
 from .flow import Path, Progress, Runner
 from .intro import Intro
@@ -25,6 +25,7 @@ class Window(Gtk.ApplicationWindow):
         super().__init__(application=application, title="Ital8SeedTools", default_width=1010, default_height=700)
         self.set_size_request(820, 600)
         preferences, self._warnings = settings.load()
+        speak(preferences.language)
         self.theme = THEMES[preferences.theme]
         self.problem: str | None = None
         self._single_path, self._runner = single_path, None
@@ -78,7 +79,7 @@ class Window(Gtk.ApplicationWindow):
 
     def _dress(self, name: str) -> None:
         """The choice lasts until the program closes: the settings are never written (R-SET-1)."""
-        self.theme = THEMES[name]
+        self._look, self.theme = name, THEMES[name]
         # What GTK draws by itself, such as the dialog of the printers, must have the same background as the texts expect.
         scheme = Gtk.InterfaceColorScheme.DARK if self.theme.dark else Gtk.InterfaceColorScheme.LIGHT
         Gtk.Settings.get_for_display(self.get_display()).set_property("gtk-interface-color-scheme", scheme)
@@ -138,11 +139,21 @@ class Window(Gtk.ApplicationWindow):
             self._leave()
         elif result in paths:
             self._check_environment(lambda: self._start(paths[result]), lambda: self._run(self._home()))
+        elif result in LANGUAGES:
+            self._speak(result)
         elif result == "print":  # nothing secret: any computer will do
             self._start(flows.print_again)
         else:
             self._progress = Progress()
             self._run(self._home(problem or ""))
+
+    def _speak(self, language: str) -> None:
+        """Everything that is written is made again; like the theme, it lasts until the program closes."""
+        speak(language)
+        self._build()
+        self._dress(self._look)
+        self._update_environment()
+        self._run(self._home())
 
     # --- page and bar ------------------------------------------------------
 

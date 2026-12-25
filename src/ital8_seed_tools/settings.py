@@ -6,8 +6,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from .buildinfo import NAME
-from .messages import text
-
+from .messages import LANGUAGES, text
 
 THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first is the one to start from
 
@@ -16,12 +15,14 @@ THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first i
 class Settings:
     min_pixels: int = 0
     theme: str = THEMES[0]
+    language: str = LANGUAGES[0]
 
 
 # Key in the file -> field, and which values are valid (R-SET-4).
 _KEYS = {
     "stego.min_pixels": ("min_pixels", lambda value: type(value) is int and value >= 0),
     "gui.theme": ("theme", lambda value: value in THEMES),
+    "language": ("language", lambda value: value in LANGUAGES),
 }
 
 

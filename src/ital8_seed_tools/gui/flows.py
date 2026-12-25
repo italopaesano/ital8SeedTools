@@ -4,7 +4,7 @@ import os
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 
-from .. import (archive, assurance, chain, detect, extract, fingerprint, opening, outfile, password, png, recipe, seedfile, settings,
+from .. import (archive, assurance, chain, cover, detect, extract, fingerprint, opening, outfile, password, png, recipe, seedfile, settings,
                 stego)
 from ..archive import Entry
 from ..chain import Builder, Container, Hiding, Inner
@@ -14,8 +14,9 @@ from ..messages import text
 from . import removable
 from .crossroads import Crossroads
 from .dice import DicePage
-from .files import OpenPage, SavePage, human_size
+from .files import OVERWRITE, LookPage, OpenPage, SavePage, TakenPage
 from .flow import Background, Path, Progress
+from .gallery import human_size
 from .games import KeysPage, Match
 from .ground import CRYPT, FILE, HATCH, WALL, Site
 from .hideout import Back, Design, Dig, GroundMap, ReturnMap
@@ -221,8 +222,8 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
         elif stage == HATCH:
             yield from close_hatch(builder, dig.site.bare)
         elif stage == FILE:
-            backup = yield from save(text("gui.save.backup-title"), text("gui.save.backup-intro"), suggested_name(builder.data, "backup"),
-                                     lambda path: outfile.create(path, builder.data))
+            backup = yield from save(text("gui.save.backup-title"), text("gui.save.backup-intro"), suggested_name(builder.data, text("gui.names.backup")),
+                                     lambda path: {path: builder.data})
             progress.saved = True
             builder.name_outermost(os.path.basename(backup))
         else:
@@ -282,32 +283,33 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
     notes += warnings
     needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
 
-    def usable_cover(path: str) -> bytes:
-        cover = read_file(path)
-        picture = png.read(cover)
-        png.check_cover(picture)
-        if picture.width * picture.height < needed:
-            raise UsageError("image-too-small", pixels=needed)
-        return cover
+    def what_it_is(path: str) -> str:
+        found = cover.look(read_file(path), needed)
+        return text("gui.cover.jpeg" if found.is_jpeg else "gui.cover.good", width=found.width, height=found.height)
 
-    side = int(needed**0.5) + 1
-    cover = yield OpenPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", "."), side=side),
-                           usable_cover, suffixes=(".png",))
+    side, picture, problem, folder = int(needed**0.5) + 1, None, "", None
+    while picture is None:
+        path = yield LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", text("gui.thousands")), side=side), what_it_is, problem, folder)
+        folder = os.path.dirname(path)
+        try:  # only now it is really decoded: a large photograph takes a moment
+            picture = yield Background(lambda: png.read(cover.prepare(read_file(path))).source, text("gui.cover.preparing"))
+        except (I8stError, OSError) as error:
+            problem = str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)
     chosen = yield NewPasswordPage(text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
-    yield Background(lambda: builder.add_hiding(Hiding(cover, chosen, preferences.min_pixels)), text("gui.hiding"))
+    yield Background(lambda: builder.add_hiding(Hiding(picture, chosen, preferences.min_pixels)), text("gui.hiding"))
     if builder.lost_metadata:
         notes.append(text("cli.lost-metadata", names=", ".join(builder.lost_metadata)))
 
 
 def close_hatch(builder: Builder, bare: bool) -> Step:
-    kind, name = yield ContainerPage(suggested_name(builder.data, "contenuto"))
+    kind, name = yield ContainerPage(suggested_name(builder.data, text("gui.names.content")))
     chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-bare" if bare else "gui.container.password-intro"))
     yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
 
 
 def suggested_name(data: bytes, stem: str) -> str:
     extension = {detect.SEVEN_ZIP: ".7z", detect.ZIP: ".zip", detect.OPEN_ZIP: ".zip", detect.PNG: ".png", detect.ENVELOPE: ".i8st"}
-    stem = "immagine" if detect.layer_of(data) == detect.PNG else stem
+    stem = text("gui.names.image") if detect.layer_of(data) == detect.PNG else stem
     return stem + extension.get(detect.layer_of(data), "")
 
 
@@ -324,27 +326,26 @@ def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
 
     Without a `backup` the recipe is already on a device: there is only the sheet to make.
     """
-    page = PaperPage(value, alone=backup is None)
+    page, name = PaperPage(value, alone=backup is None), text("gui.names.recipe")
     while (what := (yield page)) is not None:
         pdf = page.paper.pdf(text("gui.paper.title"), value.created)
         if what == PDF:
-            name = f"ricetta-{text(f'gui.treasure.file-name.{page.style}')}-{page.sheet}.pdf"
-            path = yield from save(text("gui.save.pdf-title"), text("gui.save.pdf-intro"), name, lambda path: outfile.create(path, pdf), backup, can_go_back=True)
+            wanted = f"{name}-{text(f'gui.treasure.file-name.{page.style}')}-{page.sheet}.pdf"
+            path = yield from save(text("gui.save.pdf-title"), text("gui.save.pdf-intro"), wanted, lambda path: {path: pdf}, backup, can_go_back=True)
         else:
-            path = yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md",
-                                   lambda path: outfile.create_together(dict(zip(both(path), (value.to_markdown(), pdf)))), backup,
-                                   can_go_back=True, written=both)
+            path = yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), name + ".md", lambda path: both(path, value, pdf), backup,
+                                   can_go_back=True)
             if path:
                 return path
         page = PaperPage(value, backup is None, page.style, page.sheet, text("gui.treasure.saved", path=path) if path else "")
 
 
-def both(path: str) -> list[str]:
+def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
     """The recipe for the program, and beside it the sheet for people (R-RIC-7)."""
     name, extension = os.path.splitext(path)
     if extension.lower() == ".pdf":
         raise UsageError("recipe-name")
-    return [path, name + ".pdf"]
+    return {path: value.to_markdown(), name + ".pdf": pdf}
 
 
 def print_again(progress: Progress) -> Path:
@@ -357,25 +358,43 @@ def print_again(progress: Progress) -> Path:
         removable.unmount_own()
 
 
-def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "",
-         can_go_back: bool = False, written: Callable[[str], list[str]] = outfile.alone) -> Step:
-    """Ask where, warn about unsafe places, write and read back (R-PROVA-2). Returns the path, or nothing if one goes back."""
+def save(title: str, intro: str, name: str, contents: Callable[[str], dict[str, bytes]], other: str | None = None, problem: str = "",
+         can_go_back: bool = False) -> Step:
+    """Ask where, and what to do if the name is taken; warn about unsafe places, write and read back (R-PROVA-2).
+
+    `contents` gives the files that go with a path. Returns the path, or nothing if one goes back.
+    """
     folder = None
     while True:
-        path = yield SavePage(title, intro, name, problem, folder, can_go_back, written)
+        path = yield SavePage(title, intro, name, problem, folder, can_go_back)
         if path is None:
             return None
-        folder, name = os.path.split(path)
+        (folder, name), problem, overwrite = os.path.split(path), "", False
+        try:
+            files = contents(path)
+            if other in files:
+                raise UsageError("just-saved", path=other)
+        except I8stError as error:
+            problem = str(error)
+            continue
+        if taken := [file for file in files if os.path.lexists(file)]:
+            free = outfile.free_name(folder, name, contents)
+            answer = yield TakenPage(taken, free)
+            if answer is None:
+                continue
+            overwrite = answer == OVERWRITE
+            if not overwrite:
+                path = os.path.join(folder, free)
+                files = contents(path)
         warnings = []
         if outfile.is_volatile(path):
             warnings.append(text("gui.save.volatile"))
         if other and outfile.same_device(path, other):
             warnings.append(text("gui.save.same-device"))
         if warnings and not (yield ConfirmPage(text("gui.save.warning"), warnings, text("gui.save.anyway"), text("gui.save.change"))):
-            problem = ""
             continue
         try:
-            yield Background(lambda: write(path), text("gui.save.writing"))
+            yield Background(lambda: outfile.create_together(files, overwrite), text("gui.save.writing"))
             return path
         except I8stError as error:
             problem = str(error)
@@ -477,7 +496,7 @@ def take_treasure(progress: Progress, opened: opening.Opened, with_map: bool) ->
         yield from show_seed(text("gui.words.found"), opened.seed.words, note, damaged=bool(opened.problem))
         return [(text("gui.finish.fingerprint"), opened.seed.fingerprint), (text("gui.finish.created"), opened.seed.created)]
     path = yield from save(text("gui.save.file-title"), text("gui.save.file-intro", size=human_size(len(opened.content))), safe_name(opened.name),
-                           lambda path: outfile.create(path, opened.content), problem=str(opened.problem or ""))
+                           lambda path: {path: opened.content}, problem=str(opened.problem or ""))
     progress.saved = True
     return [(text("gui.finish.file"), path)]
 
@@ -487,4 +506,4 @@ def safe_name(name: str | None) -> str:
     try:
         return archive.check_name(os.path.basename((name or "").replace("\\", "/")))
     except I8stError:
-        return "recuperato"
+        return text("gui.names.recovered")

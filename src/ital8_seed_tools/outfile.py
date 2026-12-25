@@ -3,16 +3,12 @@
 import hashlib
 import itertools
 import os
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 
 from .errors import I8stError, UsageError, VerifyError
 
 
-def alone(path: str) -> list[str]:
-    return [path]
-
-
-def free_name(folder: str, name: str, written: Callable[[str], list[str]] = alone) -> str:
+def free_name(folder: str, name: str, written: Callable[[str], Iterable[str]]) -> str:
     """The name itself, or the first of `name-2`, `name-3`… that finds nothing there; `written` lists the files a name stands for."""
     stem, extension = os.path.splitext(name)
     for number in itertools.count(1):
@@ -55,8 +51,22 @@ def create(path: str, data: bytes) -> None:
         os.close(descriptor)
 
 
-def create_together(files: dict[str, bytes]) -> None:
-    """All of them or none: what was already written goes away if another one fails (R-RIC-7)."""
+def create_together(files: dict[str, bytes], overwrite: bool = False) -> None:
+    """All of them or none: what was already written goes away if another one fails (R-RIC-7).
+
+    To `overwrite`, the new files are first written and read back beside the old ones: until then nothing is lost.
+    """
+    if overwrite:
+        beside = {path: os.path.join(os.path.dirname(path), f".{os.path.basename(path)}.{os.getpid()}") for path in files}
+        create_together({beside[path]: data for path, data in files.items()})
+        try:
+            for path, new in beside.items():
+                os.replace(new, path)
+        except OSError as error:
+            for new in filter(os.path.lexists, beside.values()):
+                os.unlink(new)
+            raise I8stError("write", path=path, reason=error.strerror) from None
+        return
     written = []
     try:
         for path, data in files.items():

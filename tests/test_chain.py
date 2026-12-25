@@ -204,3 +204,38 @@ def test_two_files_together_or_none(tmp_path):
     assert (tmp_path / "ricetta.pdf").read_bytes() == b"already here"
     outfile.create_together({first: b"one", str(tmp_path / "x.pdf"): b"two"})
     assert (tmp_path / "ricetta.md").read_bytes() == b"one" and (tmp_path / "x.pdf").read_bytes() == b"two"
+
+
+def test_writing_over_old_files(tmp_path, monkeypatch):
+    """Only when asked; and until the new ones are safe the old ones are untouched (R-PROVA-2)."""
+    first, second = str(tmp_path / "ricetta.md"), str(tmp_path / "ricetta.pdf")
+    old = {first: b"old", second: b"old sheet"}
+    outfile.create_together(old)
+    with pytest.raises(UsageError):
+        outfile.create_together({first: b"new", second: b"new sheet"})
+    now = lambda: {path: open(path, "rb").read() for path in old}
+
+    def broken(descriptor, data, write=outfile._write_and_compare):
+        if data == b"new sheet":
+            raise OSError(28, "No space left")
+        write(descriptor, data)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(outfile, "_write_and_compare", broken)
+        with pytest.raises(I8stError):
+            outfile.create_together({first: b"new", second: b"new sheet"}, overwrite=True)
+    assert now() == old and len(list(tmp_path.iterdir())) == 2
+    outfile.create_together({first: b"new", second: b"new sheet"}, overwrite=True)
+    assert now() == {first: b"new", second: b"new sheet"} and len(list(tmp_path.iterdir())) == 2
+    (tmp_path / "cartella").mkdir()
+    with pytest.raises(I8stError):
+        outfile.create_together({str(tmp_path / "cartella"): b"x"}, overwrite=True)
+    assert sorted(path.name for path in tmp_path.iterdir()) == ["cartella", "ricetta.md", "ricetta.pdf"]
+
+
+def test_free_name(tmp_path):
+    (tmp_path / "a.md").touch()
+    (tmp_path / "a-2.pdf").touch()
+    both = lambda path: [path, path[:-3] + ".pdf"]
+    assert [outfile.free_name(str(tmp_path), name, both) for name in ("a.md", "b.md")] == ["a-3.md", "b.md"]
+    assert outfile.free_name(str(tmp_path), "a.md", lambda path: [path]) == "a-2.md"

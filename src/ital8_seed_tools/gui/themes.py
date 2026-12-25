@@ -135,6 +135,18 @@ checkbutton:disabled {{ opacity: 0.45; }}
 dropdown > button {{ border: none; box-shadow: none; background: {theme.hollow}; color: inherit; border-radius: 9px; padding: 6px 12px; font-weight: 500; }}
 expander-widget title {{ font-weight: 600; margin-bottom: 8px; }}
 expander-widget title > expander {{ margin-right: 8px; }}
+.folder {{ padding: 8px; }}
+gridview.gallery {{ background: transparent; color: inherit; }}
+gridview.gallery > child {{ border-radius: 10px; padding: 4px; }}
+gridview.gallery > child:hover {{ background: {veil(0.07)}; }}
+gridview.gallery > child:selected {{ background: {theme.accent[0]}; color: {theme.ink}; }}
+.tile label {{ font-size: 13.5px; }}
+button.stick {{ font-weight: 700; background: {theme.accent[0]}; color: {theme.ink}; }}
+button.step {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 7px; padding: 2px 6px; font-size: 14px; font-weight: 600; min-height: 0; }}
+button.step:hover {{ background: {veil(0.09)}; }}
+button.language {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 11px; padding: 6px 12px; font-weight: 600; }}
+button.language:hover {{ background: {veil(0.09)}; }}
+button.language.current {{ background: {veil(0.14)}; }}
 .list {{ background: transparent; color: inherit; }}
 .list.card {{ background: {theme.hollow}; padding: 8px; }}
 .list row {{ border-radius: 8px; padding: 7px 12px; color: inherit; }}

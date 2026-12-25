@@ -92,6 +92,9 @@
 - [x] **Versione 0.0.3 — Due viaggi**
   Dopo il giudizio del maintainer sulla 0.0.2. Scaletta, scelte e verifiche: [piano 0.0.3](PIANO-0.0.3.md). Modifica le fasi 1, 2, 5, 6 e 7: valgono le decisioni D62–D73 di `SPEC.md`.
 
+- [x] **Versione 0.0.4 — Lingue e immagini**
+  Dopo la prova del maintainer: [piano 0.0.4](PIANO-0.0.4.md), decisioni D74–D76.
+
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
   Requisiti: R-TEST-6, 10.

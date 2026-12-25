@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.6 (bozza) · 25/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.7 (bozza) · 25/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -18,7 +18,7 @@ Questo documento è la base dell'implementazione: chi scrive il codice non deve 
 
 Precedenza: per tutto ciò che riguarda i byte dei file prevale la Format Specification; per il resto prevale questo documento. Il manifesto prevale su entrambi: un requisito che lo contraddice è un errore da correggere. La versione principale di tutti i documenti è questo repository (D39).
 
-Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in italiano (D29).
+Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in italiano e in inglese (D74).
 
 ## 1. Ambito
 
@@ -85,7 +85,8 @@ Tre livelli, tutti sullo stesso nucleo.
 | `errors` | Errori previsti e loro codice d'uscita (R-CLI-6) |
 | `archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
 | `png` | Controllo delle immagini di copertura e copia dei metadati |
-| `outfile` | L'unico punto che scrive file: mai su uno esistente, sempre riletti (R-PROVA-2) |
+| `cover` | L'immagine scelta come copertura: un PNG com'è, di un JPEG una copia PNG (R-STEGO-7) |
+| `outfile` | L'unico punto che scrive file: su uno esistente solo se richiesto, sempre riletti (R-PROVA-2) |
 | `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
 
 I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo della tabella importa l'uno o l'altra.
@@ -138,6 +139,8 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo
 | --- | --- | --- | --- |
 | `gui.theme` | `scacchi-chiaro`, `tavolo-chiaro`, `scacchi`, `tavolo` | `scacchi-chiaro` | Tema all'apertura dell'interfaccia (R-GUI-7) |
 | `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine di copertura, in aggiunta al limite dell'1 % del formato (D24) |
+
+| `language` | `it`, `en` | `it` | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
 
 - **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
 
@@ -301,6 +304,7 @@ Formato: Format Specification §7, con le precisazioni seguenti.
 - **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra il limite dell'1 % per il carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Una busta reale pesa circa 700–750 byte, quindi servono circa 200.000 pixel.
 - **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
 - **R-STEGO-6.** L'immagine di copertura dovrebbe nascere PNG (screenshot, grafici, scansioni); lo schermo lo ricorda.
+- **R-STEGO-7.** Si può scegliere anche un JPEG, di cui si usa una copia PNG: la stessa immagine, raddrizzata, senza i dati su quando, dove e con cosa è stata scattata. L'originale non cambia. Il JPEG non può restare tale: anche alla qualità massima la sua compressione cambia i bit dove stanno i dati, che non si ritrovano più (misurato il 25/12/2026).
 
 ### 7.3 Contenitore esterno
 
@@ -321,7 +325,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 ### 7.5 Prova di recupero immediata (C13)
 
 - **R-PROVA-1.** Nell'interfaccia la prova è il ritorno (D66). Scritti il backup e la ricetta, il programma cancella parole e password: da lì in poi conosce solo dove ha messo i due file. Propone poi di tornare subito a riprendere il contenuto, rileggendo i file dal dispositivo e le password dal foglio; si può anche uscire e farlo un altro giorno, e la pagina finale avverte che la prova manca. Se una password sul foglio è sbagliata il programma non può mostrarla di nuovo: si ricomincia da capo, con una seed nuova o con l'originale. Per questo, prima di chiudere, la password generata si può controllare sul foglio (R-PWD-4). Il formato non è in dubbio: ogni strato, appena costruito, viene riaperto e confrontato (R-WRAP-4).
-- **R-PROVA-2.** Nessun file esistente viene sovrascritto: se il nome è occupato, l'interfaccia ne propone uno libero nella stessa cartella e lo dice. Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
+- **R-PROVA-2.** Se il nome è occupato l'interfaccia chiede: tenere tutti e due, con un nome libero (è la risposta del pulsante principale), sovrascrivere, o cambiare nome. Il file nuovo si scrive e si rilegge accanto al vecchio, e solo dopo prende il suo posto. Il backup appena salvato non si può sovrascrivere con la mappa. I comandi rifiutano sempre (D43). Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
 
 ## 8. Comandi da terminale
 
@@ -381,13 +385,14 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 
 - **R-GUI-4.** La pagina Fine mostra fingerprint e file scritti, ricorda di spegnere il computer (R-EST-4) e offre «Esci» o un'altra operazione.
 - **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
-- **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
+- **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Le cartelle si vedono a icone, con le miniature delle immagini, i posti abituali in alto e il percorso, di cui si può toccare ogni passo; un clic apre una cartella, due non ne aprono due. Un file si può anche trascinare sulla pagina. Per l'immagine di copertura c'è un riquadro con l'anteprima grande, che dice subito se va bene. Miniature e anteprime stanno solo in memoria, e si decodificano solo PNG e JPEG. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
 - **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). Giochi e mappe si muovono; le pagine delle parole e delle password stanno ferme.
 - **R-GUI-8.** Prima di partire due pagine, che si possono saltare (D56). La prima dice in parole semplici cosa fa il programma, la regola (ogni fonte rafforza la chiave o la lascia com'era, mai più debole), da dove nasce la chiave e come si può nascondere; in alto delle luci si accendono a caso. La seconda ripete le stesse tappe sulle due mappe. «Perché?» le riapre dai giochi e dalle mappe, con in più una terza pagina: quattro lucchetti da rompere, e il forziere resta chiuso finché ne tiene uno.
 - **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Le prime due tappe sono automatiche: computer e chip hanno già pescato quando la barca ci arriva. Se il chip non si può leggere la barca salta la sua isola.
 - **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
 - **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. La cripta è già scelta. Senza di lei la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
+- **R-GUI-13.** Nella prima pagina due bandiere cambiano la lingua di tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Una prova controlla che le lingue dicano le stesse cose.
 
 ## 10. Ricetta
 
@@ -492,7 +497,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D30 Password dello strato interno | Dallo stesso accumulatore della seed con etichetta diversa; accumulatore ridotto se la seed esiste già (R-PWD-2, R-PWD-3) | Decisa |
 | D31 Zip cifrato | `pyzipper`, solo AES-256; disponibile in nixpkgs | Decisa |
 | D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
-| D33 Testi per l'utente | In italiano, raccolti nel modulo `messages` | Decisa |
+| D33 Testi per l'utente | Raccolti in un solo punto, un file per lingua (D74) | Decisa |
 | D34 Uscita a metà percorso | Definitiva: cancella i segreti della sessione e chiude il programma (R-GUI-2) | Decisa |
 | D35 Calcolo del fingerprint | Con `cryptography` e la libreria standard, senza `embit`, che non è in nixpkgs (verificato il 23/12/2026) | Decisa |
 | D36 Password interna nei comandi | Generata, mostrata solo sul terminale di controllo e ridigitata (R-PWD-4) | Decisa |
@@ -533,6 +538,9 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D71 Stili e formati della ricetta | Mappa del tesoro, lettera a macchina, foglio semplice; A4, A5, A6 e Letter (R-RIC-6) | Decisa; i formati da rivedere |
 | D72 Stampa | Dal programma, solo della ricetta, dove c'è una stampante; altrove il PDF (R-RIC-8) | Decisa |
 | D73 Forma del contenuto non cifrato | Uno zip senza password, riconoscibile da un commento di quattro byte: lo apre qualunque programma, e il recupero sa che è l'ultimo strato (Format §8.1) | Decisa, da rivedere |
+| D74 Lingue | Italiano, da cui si parte, e inglese; la scelta con le bandiere dura finché il programma è aperto, come il tema | Decisa |
+| D75 Nome già occupato | Si chiede se sovrascrivere (R-PROVA-2) | Decisa |
+| D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; JPEG ammessi come copia PNG (R-GUI-6, R-STEGO-7) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -545,3 +553,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.4 (bozza) | 24/12/2026 | Dopo la prima prova del maintainer: interfaccia nuova (D46–D61), giochi facoltativi, dieci record, 12 o 24 parole alla fine, fiducia al posto dei livelli di garanzia, prova di recupero proposta e non imposta |
 | 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
+| 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |

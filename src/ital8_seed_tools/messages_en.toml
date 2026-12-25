@@ -1,0 +1,913 @@
+# English texts: the same keys as messages_it.toml, checked by the tests.
+
+[error]
+checksum = "the words are not a valid seed: the BIP39 checksum does not match"
+empty-input = "no input data: did the previous command stop?"
+dice-for-nothing = "dice are only useful for a password made by the program: remove --dadi, or change --password"
+entry-name = "invalid name: a plain file name is needed, without slashes"
+environment = "cancelled: the warnings about the environment were not confirmed"
+file-exists = "the file already exists and is not overwritten: {path}"
+fingerprint = "the recorded fingerprint does not match the words"
+header = "damaged header"
+image = "damaged image"
+image-animated = "animated images cannot be used"
+image-size = "unusable image: the limit is {limit} million pixels"
+image-too-small = "the image is too small: at least {pixels} pixels are needed"
+image-transparent-colour = "this image declares a transparent colour: save it as RGBA and try again"
+image-type = "a PNG with 8 bits per channel is needed, RGB or RGBA"
+json = "damaged data: the content is not valid JSON"
+kdf = "invalid password parameters, or out of bounds"
+memory = "not enough memory: {needed} MiB free are needed, there are {available}"
+name-needed = "give the file name with --nome"
+needs-unwrap = "to check a container or an image, use i8st-unwrap first"
+newer-format = "the file uses version {version} of the format: a newer program is needed"
+no-display = "a graphical environment is needed"
+no-input = "no input: give a file or connect another command"
+no-layers = "choose at least one layer of protection"
+no-recipe = "the recipe is damaged, or there is none in the file"
+no-terminal = "a terminal is needed: passwords are read only from there"
+not-completed = "generation not completed: {reason}"
+just-saved = "the file just saved is here: {path}. Choose another name"
+not-cover = "a PNG or JPEG image is needed"
+not-container = "the file is not a 7z or zip container"
+not-hideable = "only envelopes, 7z or zip archives and PNG images can be hidden"
+not-png = "the file is not a PNG image"
+nothing-hidden = "wrong password, or the image hides nothing"
+one-entry = "the archive must contain a single file"
+parameter = "invalid parameter: {parameter} (parameters: {known})"
+password-or-corrupt = "wrong password or damaged archive"
+password-text = "the password contains invalid characters"
+read-back = "reading back does not match the original data: the result cannot be trusted"
+recipe-files = "a file does not match the recipe"
+recipe-mismatch = "the recipe describes another file"
+recipe-name = "choose a name that does not end in .pdf: that one is for the sheet to print, saved beside it"
+reserved-name = "the name {name} is reserved for seeds: rename the file"
+seed-on-disk = "a seed in the clear is never written to a file: connect the output to another command, for example i8st-show"
+seed-file = "the seed file is damaged"
+terminal-output = "the output cannot be read on a terminal: give a file with -o or connect another command"
+too-large = "content too large: the limit is {limit} MiB"
+too-many-attempts = "too many attempts"
+truncated = "incomplete file"
+unverified-seed = "the seed did not pass the checks: the content was delivered all the same"
+vectors = "some tests did not pass: do not use this program with a real seed"
+write = "cannot write {path}: {reason}"
+
+[recipe]
+title = "# Backup recipe"
+created = "Created on {created} with ital8-seed-tools {version} (commit `{commit}`)."
+warning = "This recipe tells how the backup is made. It contains no passwords and no hints. **Keep it apart from the backup:** found together, it reveals that the image hides something."
+fingerprint = "Expected fingerprint of the seed: {fingerprint}"
+location = "Where the backup is: {location}"
+chain = "## Layers, from the outside in"
+file = "File: {file}"
+kdf = "Password stretched with {kdf}: {params}"
+sha256 = "SHA-256: {sha256}"
+block = "## Data for the program"
+
+[recipe.layer]
+7z-outer = "**7z container** (the hatch): opens with `7zz` and its password."
+zip-outer = "**Zip container** (the hatch): opens with `7zz` and its password."
+png-lsb-perm = "**PNG image with hidden data** (the wall): read them with the steganography password, section 7 of the format specification."
+open-zip = "**Zip without a password** (the chest, without the crypt): any program opens it."
+envelope = "**Envelope** (the crypt): a readable header, followed by the inner archive."
+7z-inner = "**Inner 7z archive**: opens with the key derived from the envelope password."
+seed-json = "**`seed.json`**: the treasure made of words."
+file = "**Protected file**: the original content."
+
+[recipe.password]
+words = "Password: the 8 words made by the program. Write them in lower case, with a single space between them."
+code = "Password: the 18-character code made by the program. Write it in lower case, without spaces or dashes."
+own = "Password: the one you chose, of at least 14 characters, written as it was then."
+
+[password]
+own-warning = "Only you know how strong it is: no program can measure how predictable an invented password is. Against a common thief a sentence of your own holds for a long time; against someone with great means it can fall quickly. When in doubt, use the 8 words."
+
+[settings]
+invalid = "setting ignored, invalid value: {key} in {path}"
+unknown = "setting ignored, unknown key: {key} in {path}"
+unreadable = "settings ignored, unreadable file: {path}"
+
+[layer]
+7z = "7z container"
+zip = "zip container"
+png = "image"
+envelope = "inner layer"
+
+[source]
+hwrng = "hardware generator (/dev/hwrng)"
+tpm = "TPM read directly (closed firmware, on the same chip as the CPU)"
+kernel = "kernel as a fallback, which adds nothing to the first reading"
+
+[source.short]
+hwrng = "/dev/hwrng"
+tpm = "TPM"
+
+[trust]
+dice = "Your dice are enough."
+dice-detail = "The key would stay strong even with a faulty generator."
+two-generators = "You are trusting two generators."
+two-generators-detail = "The system's and the chip's ({source}): both of them would have to be wrong."
+computer = "You are trusting the computer's generator."
+computer-detail = "Not to depend on it, {count} more rolls of a real die are needed."
+
+[env]
+title = "Environment checks that did not pass:"
+network = "network active: {detail}"
+swap = "swap active, secrets could end up on disk: {detail}"
+disks = "internal disks mounted: {detail}"
+hwrng = "no hardware generator registered in /dev/hwrng"
+tpm = "TPM missing or not accessible to this user"
+explanation = "On an installed system the first three are normal. For a real seed use the live system, disconnected from the network."
+question = "Continue anyway?"
+
+[cli]
+again = "Repeat the password"
+broken-pipe = "the next command closed the connection"
+dice = "Roll {done} of {count}: press the number you got (1-6) "
+different = "The two entries do not match."
+empty-password = "The password cannot be empty."
+failed-layer = "layer not opened: {layer}"
+fingerprint = "Fingerprint: {fingerprint}"
+found = "Found: {layer}"
+hide = "Press a key to hide it. It hides by itself after {seconds} seconds."
+interrupted = "interrupted"
+from-jpeg = "The JPEG photograph becomes a PNG copy: a JPEG cannot hide data. The original does not change."
+lost-metadata = "image metadata not copied: {names}"
+new-container-password = "Container password"
+new-stego-password = "Steganography password"
+no-photos = "Do not photograph the code with a connected device."
+non-ascii = "Careful: the password contains accents or symbols that another keyboard may not have."
+original-name = "original name of the file: {name}"
+new-inner-password = "Inner layer password"
+retype = "Type the password again, reading it from the paper"
+short-password = "Too short: at least {least} characters are needed."
+source = "Second generator: {source}"
+try-image = "Try to extract hidden data from the image?"
+unverified = "WARNING: {problem}. Check the words one by one."
+version = "{version} (commit {commit}), format {format}"
+yes = "y yes"
+yes-no = "[y/N]"
+
+[cli.write-down]
+words = "Inner layer password: copy these 8 words on paper, in this order."
+code = "Inner layer password: copy this code on paper. It never contains the letters i, l, o, u."
+
+[cli.password]
+7z = "Container password (Enter to stop here)"
+zip = "Container password (Enter to stop here)"
+png = "Steganography password (Enter to stop here)"
+envelope = "Inner layer password (Enter to stop here)"
+
+[check]
+old = "it is more than 10 years old"
+weak = "parameters below the recommended ones"
+renew = "To be encrypted again: {reasons}"
+recent = "No reason to encrypt it again."
+seed = "Valid seed: {count} words, fingerprint {fingerprint}"
+envelope = "Envelope intact on the outside, created on {created} with version {version} (commit {commit}); {kdf}: {params}"
+recipe = "Valid recipe, created on {created}. Layers from the outside:"
+file-ok = "{file}: correct hash"
+file-wrong = "{file}: DIFFERENT hash"
+passed = "passed"
+failed = "NOT PASSED"
+
+[check.test]
+official = "Official values (HKDF, BIP32, SeedQR)"
+generation = "Generation"
+key_derivation = "Key derivation"
+file_formats = "File formats"
+steganography = "Steganography"
+round_trip = "There and back"
+
+[help]
+epilog = "Passwords are typed only on the terminal. Exit codes: 0 success, 1 error, 2 wrong usage, 3 wrong password or damaged data, 4 warning not confirmed, 5 failed verification."
+file = "input file; if missing, standard input is read"
+output = "output file, which must not exist; if missing, standard output is used"
+recipe = "recipe of the chain of layers"
+help = "show this help"
+version = "show version, commit and format version"
+
+[help.gen]
+description = "Generates a seed with the guided interface; it only passes it to another command."
+words = "number of words; if missing, the interface asks"
+
+[help.show]
+description = "Shows the words of a seed on the terminal, for a limited time."
+qr = "show a SeedQR instead of the words"
+
+[help.wrap]
+description = "Inner layer: encrypts a seed or a file."
+name = "name of the file to protect; required if it comes from standard input and is not a seed"
+password = "8 words (parole) or an 18-character code (codice), made by the program, or a password of your own (propria) of at least 14 characters (default: parole)"
+dice = "adds 35 rolls of physical dice to the generated password"
+kdf = "function that stretches the password (default: argon2id)"
+parameter = "changes a parameter of the function, for example memory_kib=1048576; can be repeated"
+fingerprint = "writes the fingerprint of the seed in the recipe"
+location = "writes in the recipe where the backup is: very sensitive information"
+
+[help.hide]
+description = "Hides an envelope or an archive in a PNG image."
+cover = "PNG image with 8 bits, RGB or RGBA, better if born as a PNG: a screenshot, a chart, a scan; of a JPEG a PNG copy is used"
+
+[help.pack]
+description = "Encrypted outer container: it discourages the curious and protects the image, but adds no security."
+format = "container format (default: 7z)"
+name = "name of the file inside the container; required if it comes from standard input"
+
+[help.reveal]
+description = "Extracts what an image hides."
+
+[help.unwrap]
+description = "Removes the layers one at a time, down to the protected content."
+
+[help.check]
+description = "Verifies a seed, an envelope or a recipe."
+vectors = "verifies the program itself with the test vectors (about 2 GiB of memory needed)"
+age = "tells whether it should be encrypted again: more than 10 years, or weak parameters"
+
+[gui]
+carrying = "Preparing the content…"
+encrypting = "Closing the crypt, and checking that it opens again…"
+hiding = "Painting the wall…"
+next = "Next"
+opening = "Opening the door…"
+packing = "Closing the hatch…"
+played = "Keyboard: {keys} · Dice: {dice}"
+reading = "Reading the generator…"
+rolls = "Real dice: {done} of {enough}"
+rolls-enough = "Real dice: {done}, enough"
+thousands = ","
+unexpected = "Unexpected error ({kind}). The secrets of this session have been erased."
+
+[gui.leave]
+stop = "Stop"
+quit = "Quit"
+stop-question = "Stop here?"
+quit-question = "Do you want to quit?"
+unsaved = "What you have done so far is erased. No file has been written."
+saved = "What you have done so far is erased. The files already saved stay."
+stay = "Stay here"
+erase = "Quit and erase"
+
+[gui.env]
+passed = "Environment: all checks passed."
+failed = "Environment not suitable for a real seed: {details}"
+question = "This computer is not suitable for a real seed."
+explanation = "The reason is written below. To try things out it is fine; for a real seed use the live system, disconnected from the network."
+back = "Go back"
+accept = "Continue anyway"
+
+[gui.env.short]
+network = "network active"
+swap = "swap active"
+disks = "internal disks mounted"
+hwrng = "no hardware generator"
+tpm = "TPM not accessible"
+
+[gui.theme]
+title = "Theme"
+tavolo = "Table"
+tavolo-chiaro = "Light table"
+scacchi = "Chess"
+scacchi-chiaro = "Light chess"
+
+[gui.lanes]
+12 = "12 words"
+24 = "24 words"
+machine = "Computer"
+chip = "Chip"
+keys = "Keyboard"
+dice = "Dice"
+first = "draws first"
+alone = "draws by itself"
+drawn = "drawn: 256 bits"
+absent = "cannot be read here"
+optional = "if you like"
+skipped = "skipped: stays open"
+estimate = "estimate: {bits} bits"
+by-computer = "badly closed: by computer"
+virtual = "badly closed: virtual"
+rolls = "{done} rolls of {enough}"
+enough = "{done} rolls: enough"
+
+[gui.home]
+title = "What would you like to do?"
+generate = "Generate a new seed"
+generate-text = "The computer draws it, you strengthen it. Then you save the words, or hide them."
+protect = "Protect a seed or a file"
+protect-text = "What you already have goes into a hideout, with the map to find it again."
+recover = "Recover a backup"
+recover-text = "Back to the hideout, to open the doors one at a time with your passwords."
+back = "Back to the start"
+print = "Print a map"
+print-text = "From a recipe already saved: as a treasure map, a letter or a plain sheet."
+
+[gui.intro]
+ask = "Why?"
+back = "Back"
+skip = "Skip"
+start = "Let's go"
+return = "Back to the game"
+title = "This program creates your secret key"
+title-end = "and, if you like, helps you hide it."
+rule = "Every number drawn at random makes it stronger or leaves it as it was: never weaker."
+entropy = "Unpredictability is called entropy: from one stop to the next it grows or stays the same, it never shrinks."
+key = "How the key is made"
+machine = "The computer"
+machine-text = "draws a huge number first: on its own it already has the greatest possible strength, 256 bits."
+chip = "The chip,"
+chip-text = "if there is one, draws too: it is a different generator, so as not to trust only one."
+keys = "The keyboard:"
+keys-text = "hit keys at random, and you add something that nobody can predict."
+dice = "The dice:"
+dice-text = "roll real ones. They are the only source outside the computer, so the most precious."
+key-end = "In the end the key becomes 24 words, to write on paper."
+hide = "How it is hidden (optional)"
+crypt = "Encryption, recommended:"
+crypt-text = "a password makes the file unreadable. It is the only step that really protects."
+wall = "The image,"
+wall-text = "if you want it: the file vanishes inside any picture."
+hatch = "The archive,"
+hatch-text = "if you want it: a file with an ordinary name, that puts off the curious."
+map = "The map"
+map-text = "tells how to find everything again. Not the passwords: those are only on your paper."
+hide-end = "Then you go back for it: that is the proof that it works."
+maps = "Two journeys, two maps"
+crossroads = "In between there is a crossroads: stop at the chest and keep the words yourself, or go down to hide them."
+locks = "Try it: break the locks"
+locks-start = "Touch a lock to break it."
+locks-one = "{broken} broken, and the chest is still closed."
+locks-many = "{broken} broken, and the chest is still closed."
+locks-keys = "Only the keyboard is left: closed, but nobody can say how well."
+locks-open = "All broken: only now does it open."
+locks-first = "A thief must open them all: a weak one does not weaken the others."
+locks-second = "That is why one more stop can never do harm, not even if that source were faulty."
+
+[gui.intro.sea]
+title = "First by sea: the key"
+machine = "The computer"
+machine-text = "draws first, already with the greatest possible strength"
+chip = "The chip"
+chip-text = "a second generator, if there is one: never trust only one"
+keys = "The keyboard"
+keys-text = "something of yours, that nobody can predict"
+dice = "The dice"
+dice-text = "the only source outside the computer, so the most precious"
+chest = "The chest"
+chest-text = "your 24 words: safe as long as even one lock holds"
+
+[gui.intro.ground]
+title = "Then underground: the hideout"
+crypt = "The crypt, recommended"
+crypt-text = "at the bottom: a password encrypts the words, for real"
+wall = "The wall, if you like"
+wall-text = "any image, that hides the passage"
+hatch = "The hatch, if you like"
+hatch-text = "any archive, that puts off the curious"
+map = "The treasure map"
+map-text = "tells where to dig, but does not hold the passwords"
+back = "The way back"
+back-text = "you go down for the treasure: so you know that it works"
+
+[gui.sea]
+title = "The map of the keys"
+skip = "Straight to the chest"
+drawn = "has drawn"
+both-drew = "Two have drawn, the computer and the chip. Now it is your turn, if you like."
+no-chip = "The computer has drawn. The chip cannot be read here: the boat skips it, and its lock stays open."
+
+[gui.sea.done]
+user = "done by you"
+computer = "done by the computer"
+skipped = "skipped"
+
+[gui.sea.machine]
+name = "The computer"
+note = "always draws"
+hint = "The first draw is always the computer's."
+go = "Next"
+
+[gui.sea.chip]
+name = "The chip"
+note = "draws by itself, if any"
+hint = "The computer has drawn: 256 bits. Now it is its chip's turn, which is a different generator."
+go = "Next"
+
+[gui.sea.keys]
+name = "The keyboard"
+note = "if you like"
+hint = "Now it is your turn, if you like: the keyboard."
+go = "Go to the keyboard"
+
+[gui.sea.dice]
+name = "The dice"
+note = "if you like"
+hint = "Next stop: the dice, the only source outside the computer."
+go = "Go to the dice"
+
+[gui.sea.chest]
+name = "The chest"
+note = "your words"
+hint = "No more stops: the chest is waiting for you."
+go = "Go to the chest"
+
+[gui.crossroads]
+title = "The crossroads"
+ready = "The chest is full: your key is ready, in {count} words. Which way do you go?"
+seen = "You have already looked at your {count} words, so they do not change any more. Which way do you go?"
+not-final = "Neither is final: as long as there is no file you can always come back to this crossroads."
+dice = "Back to the dice"
+back = "Back to the crossroads"
+stay = "I stop here"
+stay-sign = "I STOP HERE"
+stay-note = "I keep the words myself"
+hide = "I hide it"
+hide-sign = "I HIDE IT"
+hide-note = "with a treasure map"
+
+[gui.design]
+title = "Plan the hideout"
+hint = "Choose which passages whoever digs must go through: the map is built as you choose."
+bare = "Without the crypt nothing really protects: whoever finds the file may get to read everything."
+nothing = "Like this there is no door at all: choose at least one passage."
+go = "Down we go"
+crypt = "Encrypts everything with a password."
+crypt-role = "Really protects: recommended."
+crypt-missing = "Recommended: the only one that protects."
+wall = "Puts everything inside an image."
+wall-role = "Hides: whoever looks sees a picture."
+hatch = "Closes everything in an archive."
+hatch-role = "Puts off the curious."
+
+[gui.design.passwords]
+1 = "One password to write on your paper. Without it, the treasure is lost."
+2 = "Two passwords to write on your paper: one for each door. If one is missing, the treasure is lost."
+3 = "Three passwords to write on your paper: one for each door. If one is missing, the treasure is lost."
+
+[gui.bare]
+title = "Do you really want to do without the crypt?"
+risk = "An image and an archive hide, they do not protect: whoever finds the file and guesses their passwords reads at once what is inside. For someone who tries in earnest, with a computer, it is much easier than with the crypt."
+advice = "The crypt is the only door made to resist them too. It costs one more password to write on your paper."
+back = "Put the crypt back (recommended)"
+go = "Go on without it"
+
+[gui.ground]
+title = "The hideout"
+crypt = "The crypt"
+wall = "The wall"
+hatch = "The hatch"
+file = "The file"
+map = "The map"
+chest = "The chest"
+open = "open"
+
+[gui.ground.note]
+crypt = "encryption"
+wall = "an image"
+hatch = "an archive"
+file = "the backup"
+map = "the recipe"
+chest = "without a door"
+
+[gui.ground.done]
+crypt = "locked"
+wall = "painted"
+hatch = "closed"
+file = "saved"
+map = "drawn"
+
+[gui.ground.hint]
+crypt = "The treasure must be hidden. It starts from the bottom: the crypt, the only one that really protects."
+wall = "The shaft has closed again. On the way up you paint the wall: an image that hides the passage."
+hatch = "Almost at the surface goes the hatch: an archive that looks like any other."
+file = "The hideout is finished. Outside, a single thing is left in your hand: a file."
+map = "You are right above the treasure: all that is left is to draw the map to find it again."
+
+[gui.ground.first]
+wall = "The chest stays at the bottom, without a door. On the way up you paint the wall: an image that hides it."
+hatch = "The chest stays at the bottom, without a door. Almost at the surface goes the hatch: an archive."
+
+[gui.ground.go]
+crypt = "Go down to the crypt"
+wall = "Go to the wall"
+hatch = "Go to the hatch"
+file = "Get out with the file"
+map = "Draw the map"
+
+[gui.boxes]
+said = "What whoever digs finds, from the outside in. Only the crypt really protects: the rest hides."
+said-one = "What whoever digs finds: a single door, but the one that really protects."
+said-bare = "What whoever digs finds, from the outside in. Without the crypt nothing really protects."
+said-back = "From the outside in, one door at a time. The passwords are only on your paper."
+unknown = "still to be discovered"
+crypt = "a password"
+crypt-role = "really protects"
+wall = "an image"
+wall-role = "hides"
+hatch = "an archive"
+hatch-role = "puts off the curious"
+chest = "not encrypted: read at once"
+
+[gui.boxes.kind]
+words = "8 words"
+code = "a code"
+own = "your password"
+
+[gui.game]
+alone = "You do it"
+alone-note = "better if you play"
+
+[gui.keys]
+title = "Hit keys at random"
+hint = "Words, sentences or any keys: at random is even better. The longer you go on, the better."
+empty = "Start typing on the keyboard"
+
+[gui.dice]
+title = "Roll the dice"
+real = "Real dice"
+virtual = "Virtual dice"
+real-hint = "Casino ones are best. Roll as many as five at a time, then press the faces you got, one after the other."
+virtual-hint = "Up to {limit} rolls. The value comes from the computer: what is yours is the moment you press."
+real-count = "real rolls"
+virtual-count = "virtual of {limit}"
+password-count = "rolls of {enough}"
+empty = "The rolls land here: 100 real ones are enough on their own for 24 words, 50 for 12."
+password-empty = "The rolls land here: {enough} are enough on their own for the password."
+roll = "Touch the die"
+roll-note = "whenever you like, as often as you like"
+
+[gui.played-by]
+user = "you"
+computer = "the computer"
+skipped = "no"
+
+[gui.length]
+title = "How many words?"
+intro = "The words go to the next command without appearing on the screen."
+12 = "128 bits, already out of reach of brute force."
+24 = "256 bits, the widest margin."
+
+[gui.words]
+title = "Your words"
+mine-note = "Write them on paper: when you leave, the program forgets them."
+mine-detail = "From here on keeping them is up to you. No photos and no files on the computer."
+found = "The treasure found again"
+found-note = "The way back worked: the file has opened."
+found-detail = "Map and paper work: now you can use these words. When you leave, the program forgets them."
+found-dark = "The paper works, even without the map: now you can use these words. When you leave, the program forgets them."
+damaged-note = "Careful: {problem}."
+damaged-detail = "The words can be seen all the same: they could be the only copy. Check them one by one."
+covered = "Covered. Before uncovering, make sure that nobody can see the screen."
+by-itself = "It covers itself when the count ends."
+more = "More time"
+more-note = "{seconds} seconds"
+no-photos = "Do not photograph the code with a connected device."
+uncover = "Uncover"
+cover = "Cover"
+qr = "Show QR code"
+back = "Back"
+plain = "Show words"
+check = "Check"
+check-some = "Three random words"
+check-all = "All the words"
+done = "I have finished"
+
+[gui.secret]
+title = "The password of the crypt"
+close = "Close the crypt"
+words = "Write these 8 words on your paper: on the way back they will open the crypt."
+words-detail = "Then the program forgets them. When in doubt, press « Check » before closing."
+code = "Write this code on your paper: on the way back it will open the crypt."
+code-detail = "Then the program forgets it. Upper and lower case do not matter. When in doubt, press « Check »."
+letters = "It never contains the letters i, l, o, u: if you see one, it is 1 or 0."
+
+[gui.retype]
+title = "Check the paper"
+intro = "Type the password again reading it from the paper, not from memory. A mistake can be corrected now; later it cannot."
+back = "Go back"
+right = "It is right: the paper will open the crypt."
+right-detail = "Now you can close it."
+wrong = "It does not match."
+wrong-detail = "Uncover the password again and check the paper, letter by letter."
+
+[gui.own]
+intro = "At least {least} characters. A sentence that only you would use is better than a complicated word."
+short = "{count} characters, at least {least} are needed"
+enough = "{count} characters: long enough"
+
+[gui.check]
+title = "Checking your copy"
+intro = "Read from the paper and type the words you are asked for."
+word = "Word {number}"
+back = "Back to the words"
+verify = "Verify"
+right = "Your copy is right."
+right-detail = "The words on the paper are the ones."
+wrong = "Word {numbers} does not match."
+many-wrong = "Words {numbers} do not match."
+wrong-detail = "Uncover them again and correct the paper."
+
+[gui.enter]
+title = "Type the words of the seed"
+intro = "One at a time: the first letters are enough, then Enter."
+placeholder = "Next word"
+undo = "Remove the last one"
+unknown = "No word of the list starts like this."
+partial = "{count} words. 12 or 24 are needed."
+valid = "{count} words, check passed."
+invalid = "{count} words, but the check does not match: go over your copy again."
+
+[gui.content]
+title = "What do you want to protect?"
+words = "A seed"
+words-text = "Type the 12 or 24 words you already have."
+file = "A file"
+file-text = "Any file, with the same layers."
+choose = "Choose the file to protect"
+
+[gui.kind]
+title = "What closes the crypt?"
+intro = "You need it to open it again, even after years. Without it, the treasure is lost."
+words = "8 words (recommended)"
+words-text = "Made by the program. Nobody can try them all, not even with great means."
+code = "A code of 18 characters"
+code-text = "Made by the program. As strong as the 8 words, shorter to write."
+own = "A password of my own"
+own-text = "At least 14 characters. Easier to remember, but nobody can tell you how strong it is."
+dice = "Add real dice to the password made by the program"
+advanced = "Advanced options"
+strength = "Password stretching"
+argon2id = "Argon2id, {memory:g} GiB of memory"
+scrypt = "scrypt, {memory:g} GiB of memory"
+
+[gui.password]
+first = "Password"
+second = "Repeat the password"
+
+[gui.cover]
+title = "Choose the image"
+intro = "It will be the wall: whoever looks sees only that. At least {pixels} pixels, for example {side} × {side}. A screenshot, a chart or a scan is best: a photograph saved as PNG is a little unusual."
+good = "{width} × {height} · fine"
+jpeg = "{width} × {height} · fine, a PNG copy is used"
+preparing = "Preparing the image…"
+password-title = "Password of the wall"
+password-intro = "You need it to find the data hidden in the image. Choose it and write it on your paper."
+password-bare = "Without the crypt this password matters much more: whoever guesses it gets to the content. Make it long, at least 14 characters, and write it on your paper."
+
+[gui.container]
+title = "What kind of hatch?"
+intro = "Whoever opens it must find something plausible: choose a name that does not draw attention."
+7z = "7z archive: hides the name of the file too (recommended)"
+zip = "Zip archive: the name of the file stays visible"
+name = "Name of the file inside"
+password-title = "Password of the hatch"
+password-intro = "It can be simple: it is only there to put off the curious. Do not reuse the one of the wall. Write it on your paper."
+password-bare = "Without the crypt this password matters much more: whoever guesses it gets to the content. Make it long, at least 14 characters, different from the one of the wall, and write it on your paper."
+
+[gui.recipe]
+title = "What may the map say?"
+intro = "The map is the recipe of the backup: it tells which doors there are and in what order they open, without passwords. It is for whoever has to come back after years."
+fingerprint = "Write the fingerprint of the seed too, to recognize it on the way back"
+location = "Where you will keep the file (optional, very sensitive information)"
+location-hint = "Leave it empty if not needed"
+
+[gui.treasure]
+choose = "Choose the recipe"
+choose-intro = "It is the file that ends in .md, saved together with the backup or later. There are no passwords inside: it becomes a sheet to print, or to save as PDF."
+title = "Your treasure map"
+intro = "It is the recipe of the backup: it tells how to open it again, but holds no password."
+map = "Treasure map"
+map-text = "drawn with a pen on parchment"
+letter = "Typed letter"
+letter-text = "to whoever has to come back, perhaps you"
+plain = "Plain sheet"
+plain-text = "the essentials, with little ink"
+page = "{number} of {count}"
+two-files = "the recipe and the PDF"
+no-printer = "There is no printer here: save the PDF, and print it from another computer."
+printer = "If you print from here, the computer and the printer may keep a copy."
+closer = "Touch it to see it from close"
+farther = "Touch it to make it smaller"
+printed = "Sent to the printer."
+not-printed = "Printing did not work: save the PDF and print it with another program."
+saved = "Saved: {path}"
+job = "Sheet"
+print = "Print"
+save = "Save the map"
+only-pdf = "Save only the PDF"
+save-pdf = "Save the PDF"
+
+[gui.treasure.sheet]
+a4 = "A4"
+a5 = "A5"
+a6 = "A6"
+letter = "Letter"
+
+[gui.treasure.size]
+a4 = "21 × 29.7 cm"
+a5 = "14.8 × 21 cm"
+a6 = "10.5 × 14.8 cm"
+letter = "8.5 × 11 in"
+
+[gui.treasure.file-name]
+map = "map"
+letter = "letter"
+plain = "sheet"
+
+[gui.paper]
+title = "Map of a backup"
+map-title = "The treasure map"
+plain-title = "How to open this backup again"
+intro = "It tells which doors there are and in what order they open. The passwords are not here: they are on another paper. With the program Ital8SeedTools, « Recover a backup » is enough."
+start = "Start here"
+file = "Look for the file « {file} »."
+location = "You will find it here: {location}."
+hatch = "Open the hatch"
+wall = "Look behind the wall"
+crypt = "Enter the crypt"
+treasure = "The treasure"
+fingerprint = "Fingerprint {fingerprint}."
+encryption = "{kdf} encryption, {memory} GiB."
+bare = "It is not encrypted: once the doors are open, it can be read at once."
+warning = "Never keep this sheet next to the file."
+by-hand = "For those who open it without the program"
+by-hand-text = "Common tools and the manual recovery procedure of the Ital8SeedTools project are enough. These are the layers, from the outside in, with the values you need."
+made = "Created on {created} with ital8-seed-tools {version}, commit {commit}."
+date = "{day} {month} {year}"
+months = "January February March April May June July August September October November December"
+numbers = "one two three four five six"
+
+[gui.paper.content]
+seed-json = "It is made of words."
+file = "The file you protected."
+unknown = "What you protected."
+
+[gui.paper.need]
+7z-outer = "It is a 7z archive. You need the password of the hatch."
+zip-outer = "It is a zip archive. You need the password of the hatch."
+png-lsb-perm = "There is a painting, with data inside. You need the password of the wall."
+
+[gui.paper.kind]
+words = "You need the 8 words."
+code = "You need the 18-character code."
+own = "You need the password you chose, of at least 14 characters."
+unknown = "You need the password of the crypt."
+
+[gui.paper.letter]
+greeting = "Dear me of tomorrow, or whoever stands in for me,"
+named = "in a file called « {file} » (unless it has been renamed in the meantime) I have hidden something I care about very much."
+unnamed = "in a file I have hidden something I care about very much."
+location = "You will find it here: {location}."
+passwords = "To open it again you need that file and the paper with the passwords. There is no password in this letter, and that is no oversight."
+one-door = "There is only one door:"
+doors = "There are {count} doors, and they open in this order:"
+treasure = "At the bottom is the treasure: {treasure}"
+words = "a treasure made of words."
+program = "If you still have the program Ital8SeedTools, choose « Recover a backup »: it opens one door at a time and only asks you for the passwords. If you do not have it, do not worry: further down it says how to do it by hand."
+warning = "One last thing: never leave this letter next to the file."
+farewell = "Good luck,"
+signature = "the me of today"
+postscript = "P.S. For those who open it without the program."
+
+[gui.save]
+backup-title = "Where do I save the file?"
+backup-intro = "Everything you have built is in a single file. Choose a USB stick: it is written and then read back."
+recipe-title = "Where do I save the map?"
+recipe-intro = "On another stick: found together with the file, it reveals where to dig. The sheet to print is saved beside it, as a PDF."
+pdf-title = "Where do I save the PDF?"
+pdf-intro = "The sheet just as you see it, to print whenever you like. Found together with the file, it reveals where to dig."
+file-title = "Where do I save the recovered file?"
+file-intro = "It is not a seed but a file of {size}. It will be written in the clear."
+volatile = "This folder is in memory: the file will vanish when the computer is turned off."
+same-device = "File and map are on the same device: whoever finds one finds the other too."
+warning = "Are you sure?"
+anyway = "Save here anyway"
+change = "Choose another place"
+writing = "Writing, then reading back to compare…"
+
+[gui.names]
+recipe = "recipe"
+backup = "backup"
+content = "content"
+image = "image"
+recovered = "recovered"
+
+[gui.taken]
+title = "It already exists. Overwrite it?"
+one = "« {names} » is already in {folder}."
+many = "« {names} » are already in {folder}."
+lost = "If you overwrite it, what was there is lost forever. If it was a backup, make sure you have another one."
+back = "Change name"
+overwrite = "Overwrite"
+keep = "Keep both"
+keep-note = "saved as {name}"
+
+[gui.files]
+no-sticks = "No USB stick"
+home = "Home folder"
+desktop = "Desktop"
+documents = "Documents"
+downloads = "Downloads"
+pictures = "Pictures"
+root = "Whole computer"
+empty = "This folder is empty."
+empty-pictures = "There are no PNG or JPEG images here."
+drop = "Drag an image here"
+drop-or = "or choose it on the right"
+not-dropped = "Only one file can be dragged here, and it must be on this computer."
+none = "No file chosen"
+chosen = "Chosen: {name}"
+name = "File name"
+save = "Save"
+eject = "Eject"
+ejected = "{name}: you can now remove the stick."
+mount-failed = "USB stick not available: {reason}"
+unreadable = "Not readable: {reason}"
+
+[gui.recover]
+title = "Choose the backup"
+intro = "The hidden file: an archive, an image or an envelope."
+recipe-title = "Do you have the treasure map?"
+recipe-intro = "It is the recipe file: it tells which doors there are and in what order they open. Without it you grope in the dark: the program finds one door at a time."
+no-recipe = "No, I grope in the dark"
+
+[gui.return]
+title = "The way back"
+treasure = "The treasure"
+first = "The same road, the other way round. The map tells where to go, the paper opens the doors."
+right = "The door has opened: the password on the paper is right. On you go."
+dark = "Without the map you grope in the dark: the program looks at the file and finds the next door."
+dark-more = "One door is open. There is more behind it, but you do not know what yet."
+last = "The last door is open: the chest is in front of you."
+last-bare = "The doors are all open. There is no crypt: the chest is at the bottom, and opens by itself."
+
+[gui.return.go]
+crypt = "Go to the crypt"
+wall = "Go to the wall"
+hatch = "Go to the hatch"
+dark = "On, in the dark"
+treasure = "Open the chest"
+
+[gui.open]
+image-title = "It is an image"
+image-text = "An image does not say whether it hides something. Try to look behind it?"
+image-yes = "Yes, try"
+image-no = "No, it is the file I wanted"
+
+[gui.door]
+7z = "It is a 7z archive, closed. Type the password of the hatch, reading it from the paper."
+zip = "It is a zip archive, closed. Type the password of the hatch, reading it from the paper."
+png = "Behind this image there is a passage. Type the password of the wall, reading it from the paper."
+envelope = "The last door, the real one. Type the password of the crypt, reading it from the paper."
+wrong = "the door does not open: {problem}. Read the paper again letter by letter, and try again."
+stop = "Stop here"
+again = "Start from scratch"
+
+[gui.door.kind]
+words = "It is 8 words, separated by spaces."
+code = "It is a code of 18 characters."
+own = "It is a password you chose."
+
+[gui.door.lost]
+new = "If it is the paper that is wrong, nobody knows this password any more: the program has already forgotten it. But you have lost nothing: there is not a cent on this key yet. Start from scratch and make a new one; the files just saved can be thrown away."
+copy = "If it is the paper that is wrong, nobody knows this password any more: the program has already forgotten it. But you have lost nothing: the original is still yours. Start from scratch; the files just saved can be thrown away."
+old = "If it is the paper that is wrong, nobody knows this password any more, not even the program. Try the letters that are easily confused, or look for another copy of the paper."
+
+[gui.door.open]
+crypt = "Open the crypt"
+wall = "Move the picture"
+hatch = "Open the hatch"
+
+[gui.buried]
+title = "The treasure is hidden"
+intro = "The file and the map are saved. The program has forgotten what they contain, and the passwords: it can no longer show them to anyone, not even to you."
+now = "I go back for it now (recommended)"
+now-text = "The same road the other way round, with the paper in your hand. It is how you see the treasure again, and how you know that the hideout works."
+later = "I go back another day"
+later-text = "The file, the map and the paper are enough. But until you have tried the way back, do not trust this hideout."
+
+[gui.finish]
+title = "Done"
+intro = "The secrets of this session have been overwritten in the memory of the program."
+fingerprint = "Fingerprint of the seed, to note down"
+created = "Created on"
+backup = "File"
+recipe = "Map"
+file = "Recovered file"
+on-paper = "The words are now only on your paper."
+not-tried = "The way back has not been tried yet: before trusting this hideout, do it from « Recover a backup »."
+bare = "This backup is not encrypted, only hidden: keep it as you would keep the original."
+memory = "To erase every trace from memory, turn the computer off."
+again = "Another operation"
+
+[argparse]
+"usage: " = "usage: "
+"positional arguments" = "positional arguments"
+"options" = "options"
+"%(prog)s: error: %(message)s\n" = "%(prog)s: error: %(message)s\n"
+"argument %(argument_name)s: %(message)s" = "argument %(argument_name)s: %(message)s"
+"expected one argument" = "expected one argument"
+"the following arguments are required: %s" = "the following arguments are required: %s"
+"unrecognized arguments: %s" = "unrecognized arguments: %s"
+"invalid choice: %(value)r (choose from %(choices)s)" = "invalid choice: %(value)r (choose from %(choices)s)"
+"ignored explicit argument %r" = "ignored explicit argument %r"

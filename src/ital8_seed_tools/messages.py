@@ -4,10 +4,23 @@ import tomllib
 from functools import cache
 from importlib.resources import files
 
+LANGUAGES = "it", "en"  # one file each, with the same keys; the first is the one to start from
+_language = LANGUAGES[0]
+
+
+def speak(language: str) -> None:
+    """From now on every text is in this language."""
+    global _language
+    _language = language
+
+
+def spoken() -> str:
+    return _language
+
 
 @cache
-def _texts() -> dict:
-    return tomllib.loads(files(__package__).joinpath("messages_it.toml").read_text("utf-8"))
+def _load(language: str) -> dict:
+    return tomllib.loads(files(__package__).joinpath(f"messages_{language}.toml").read_text("utf-8"))
 
 
 def printable(value: str) -> str:
@@ -21,7 +34,7 @@ def _plain(value: object) -> object:
 
 def text(key: str, /, **values: object) -> str:
     """Return the text for a dotted key, for example `error.truncated`."""
-    node = _texts()
+    node = _load(_language)
     for part in key.split("."):
         node = node[part]
     return node.format(**{name: _plain(value) for name, value in values.items()}) if values else node
@@ -29,4 +42,4 @@ def text(key: str, /, **values: object) -> str:
 
 def table(name: str) -> dict[str, str]:
     """A whole section, for texts whose keys are not known in advance."""
-    return dict(_texts()[name])
+    return dict(_load(_language)[name])

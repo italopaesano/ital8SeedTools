@@ -4,6 +4,7 @@
 """
 
 import gc
+import io
 import json
 import os
 import re
@@ -12,7 +13,7 @@ import time
 from pathlib import Path
 
 from pdf import read_pdf
-from robot import Robot, descendants, edges, on_screen, perform
+from robot import Robot, descendants, edges, on_screen, perform, tool
 from samples import FAST, WORDS_12, noise, picture
 
 from ital8_seed_tools import archive, chain, envcheck, envelope, kdf, opening, recipe, seedfile, sources, wrap
@@ -20,10 +21,13 @@ from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.errors import I8stError
 from ital8_seed_tools.generation import Generation
+from ital8_seed_tools import messages
+from ital8_seed_tools.messages import text
 from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing, protection, sea, themes,
                                   treasure, window, words)
 
-from gi.repository import Graphene, Gtk
+from gi.repository import Gdk, Gio, Graphene, Gtk
+from PIL import Image
 
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
@@ -823,25 +827,189 @@ def without_encryption(r: Robot) -> None:
 
 
 def names_already_taken(r: Robot) -> None:
-    """A recipe of another day is where one saves: it stays, and the new one takes a free name, with its sheet (R-PROVA-2)."""
-    taken = {"ricetta.md": b"vecchia", "ricetta-2.pdf": b"vecchio foglio"}
-    for name, content in taken.items():
+    """A recipe of another day is where one saves: the program asks, and only writes over it if told to (R-PROVA-2)."""
+    old = {"ricetta.md": b"vecchia", "ricetta-2.pdf": b"vecchio foglio", "backup.7z": b"il backup"}
+    for name, content in old.items():
         (HOME / name).write_bytes(content)
+    now = lambda: {name: (HOME / name).read_bytes() for name in old}
     value = recipe.Recipe([recipe.layer("7z-outer", b"a", "backup.7z"), recipe.layer("seed-json")])
-    on_screen(lambda: r.main.set_default_size(820, 600))
-    on_screen(lambda: r.main._start(lambda _: flows.put_on_paper(value, str(HOME / "backup.7z"))))
-    r.wait("La tua mappa del tesoro")
-    r.click("Salva la mappa")
+
+    def as_far_as_the_question():
+        on_screen(lambda: r.main._start(lambda _: flows.put_on_paper(value, str(HOME / "backup.7z"))))
+        r.wait("La tua mappa del tesoro")
+        r.click("Salva la mappa")
+        r.wait("Dove salvo la mappa?")
+        r.click("Salva")
+        r.wait("Esiste già. Lo sovrascrivo?")
+
+    as_far_as_the_question()
+    assert "« ricetta.md »" in r.texts() and "salvo come ricetta-3.md" in r.texts() and now() == old
+    r.shot("domanda")
+    r.click("Cambia nome")
     r.wait("Dove salvo la mappa?")
-    assert r.fields() == ["ricetta-3.md"] and "Qui c'è già « ricetta.md »" in r.texts()
-    r.shot("nome-libero")
-    r.click("chiavetta1")
-    assert r.fields() == ["ricetta.md"] and "Qui c'è già" not in r.texts()  # there it is free
-    r.click("Cartella superiore")
+    assert r.fields() == ["ricetta.md"]
+    on_screen(lambda: r._page()._name.set_text("backup.7z"))  # never over what has just been saved
     r.click("Salva")
+    r.wait_text("Qui c'è il file appena salvato")
+    assert on_screen(lambda: r._centre(r._page()._problem)[1] < r._centre(r._page()._browser)[1])  # said where it can be seen
+    on_screen(lambda: r._page()._name.set_text("ricetta.md"))
+    r.click("Salva")
+    r.wait("Esiste già. Lo sovrascrivo?")
+    r.press("Return")  # who does not read loses nothing
     confirm_if_asked(r, "Cosa vuoi fare?")
-    assert recipe.parse((HOME / "ricetta-3.md").read_bytes()).layers == value.layers and (HOME / "ricetta-3.pdf").read_bytes().startswith(b"%PDF")
-    assert all((HOME / name).read_bytes() == content for name, content in taken.items())
+    assert recipe.parse((HOME / "ricetta-3.md").read_bytes()).layers == value.layers and (HOME / "ricetta-3.pdf").exists() and now() == old
+    as_far_as_the_question()
+    r.click("Sovrascrivi")
+    confirm_if_asked(r, "Cosa vuoi fare?")
+    assert recipe.parse((HOME / "ricetta.md").read_bytes()).layers == value.layers and (HOME / "ricetta.pdf").read_bytes().startswith(b"%PDF")
+    assert now() == {**old, "ricetta.md": (HOME / "ricetta.md").read_bytes()}
+    assert not [path for path in HOME.iterdir() if path.name.startswith(".ricetta")]  # nothing is left behind
+
+
+def choosing_an_image(r: Robot) -> None:
+    """Folders with icons, a large preview, a photograph, a file dragged from outside (R-GUI-6, R-STEGO-7)."""
+    photo = Image.open(HOME / "copertura.png").convert("RGB")
+    holidays = HOME / "Album" / "Mare"
+    holidays.mkdir(parents=True)
+    exif = Image.Exif()
+    exif[274], exif[271] = 6, "Fotocamera"  # held on its side, and who made it
+    photo.save(holidays / "foto.jpg", quality=90, exif=exif)
+    (holidays / "rotta.png").write_bytes((HOME / "copertura.png").read_bytes()[:3000])
+    (holidays / "appunti.txt").write_bytes(b"niente")
+    found = []
+
+    def path_of(_):
+        builder = chain.Builder(Entry("seed.json", seedfile.build(WORDS_12)))
+        builder.add_inner(chain.Inner("zoo zone", params=FAST, kind="own"))
+        yield from flows.paint_wall(builder, [], False)
+        found.append(builder)
+
+    shown = lambda: on_screen(lambda: r._page()._surface and (r._page()._surface.get_width(), r._page()._surface.get_height()))
+    on_screen(lambda: r.main._start(path_of))
+    r.wait("Scegli l'immagine")
+    r.shot("cartella")
+    x, y = on_screen(lambda: r._centre(r._find("Album")[0]))
+    time.sleep(0.5)
+    r.point_at(x, y)
+    tool("click", "--repeat", 2, "--delay", 120, 1)  # who is used to two clicks opens one folder, not two
+    time.sleep(0.6)
+    assert "▸\nAlbum" in r.texts() and "Mare" in r.texts() and "▸\nMare" not in r.texts()
+    r.click("Mare")
+    assert "appunti.txt" not in r.texts() and "Cartella personale\n▸\nAlbum\n▸\nMare" in r.texts() and not r.is_active("Avanti")
+    r.click("rotta.png")  # its header is fine: only using it tells
+    r.click("Avanti")
+    r.wait_text("Immagine danneggiata")
+    assert r.title() == "Scegli l'immagine" and "foto.jpg" in r.texts()  # still in the same folder
+    r.click("foto.jpg")
+    time.sleep(0.8)
+    assert "700 × 760 · va bene, ne uso una copia PNG" in r.texts() and shown() == (589, 640)
+    r.shot("foto")
+    r.click("Album")  # on the way
+    time.sleep(0.5)
+    assert "Mare" in r.texts() and shown() is None and not r.is_active("Avanti")
+
+    source = on_screen(lambda: _something_to_drag(HOME / "copertura.png"))
+    tool("search", "--sync", "--name", "sorgente", "windowmove", 1030, 740)
+    time.sleep(0.5)
+    x, y = on_screen(lambda: r._centre(r._page()._frame))
+    tool("mousemove", 1060, 760)
+    tool("mousedown", 1)
+    for step in range(1, 13):
+        tool("mousemove", round(1060 + (x - 1060) * step / 12), round(760 + (y - 760) * step / 12))
+        time.sleep(0.05)
+    r.shot("trascino")
+    tool("mouseup", 1)
+    r.wait_text("760 × 700 · va bene")
+    time.sleep(0.8)
+    assert shown() == (640, 589) and r.is_active("Avanti")
+    r.shot("lasciata")
+    on_screen(source.destroy)
+    r.click("Album")
+    r.click("Mare")
+    r.click("foto.jpg")
+    r.click("Avanti")
+    new_password(r, "Password della parete", "nascosta")
+    r.wait("Cosa vuoi fare?")
+    data = found[0].data
+    assert opening.whole(data, lambda kind, _: {"png": "nascosta", "envelope": "zoo zone"}[kind]).seed.words == WORDS_12
+    assert b"Fotocamera" not in data and Image.open(io.BytesIO(data)).size == (700, 760)
+    assert (holidays / "foto.jpg").exists() and not list(HOME.rglob("*.cache")) and len(list(holidays.iterdir())) == 3
+
+
+def _something_to_drag(path: Path) -> Gtk.Window:
+    """Another window, like the one of a file manager, in the corner of the screen."""
+    label = Gtk.Label(label="file")
+    drag = Gtk.DragSource(actions=Gdk.DragAction.COPY)
+    drag.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(Gdk.FileList.new_from_list([Gio.File.new_for_path(str(path))])))
+    label.add_controller(drag)
+    result = Gtk.Window(child=label, title="sorgente", decorated=False, default_width=60, default_height=40)
+    result.present()
+    return result
+
+
+def in_english(r: Robot) -> None:
+    """The flag on the first page changes every text, there and back; the choice goes on to paper (R-GUI-13)."""
+    assert "Cosa vuoi fare?" in r.texts() and "Tema" in r.texts()
+    r.shot("bandiere")
+    r.click("English")
+    r.wait("What would you like to do?")
+    assert "Theme" in r.texts() and not re.search("Cosa|Tema|Ambiente|Esci", r.texts())
+    r.shot("inglese")
+    r.click("Generate a new seed")
+    time.sleep(0.2)
+    if r.exists("Continue anyway"):
+        r.click("Continue anyway")
+    r.wait_text("never weaker")
+    r.shot("scopo")
+    r.click("Skip")
+    r.wait("The map of the keys")
+    r.wait_text("Go to the keyboard")
+    r.click("Straight to the chest")
+    r.wait("The crossroads")
+    r.shot("bivio")
+    r.click("I hide it")
+    r.wait("Plan the hideout")
+    r.click("Down we go")
+    r.wait("The hideout")
+    r.click("Go down to the crypt")
+    r.wait("What closes the crypt?")
+    r.click("8 words")
+    r.wait("The password of the crypt")
+    r.click("Uncover")
+    password = " ".join(r.words())
+    r.click("Close the crypt")
+    r.wait("The hideout")
+    r.click("Get out with the file")
+    r.wait("Where do I save the file?")
+    r.click("Save")
+    while r.title() != "The hideout":
+        if r.title() == "Are you sure?":
+            r.click("Save here anyway")
+        time.sleep(0.1)
+    r.click("Draw the map")
+    r.wait("What may the map say?")
+    r.click("Next")
+    r.wait("Your treasure map")
+    r.shot("mappa")
+    r.click("Save the map")
+    r.wait("Where do I save the map?")
+    assert r.fields() == ["recipe.md"]
+    r.click("Save")
+    while r.title() != "The treasure is hidden":
+        if r.title() == "Are you sure?":
+            r.click("Save here anyway")
+        time.sleep(0.1)
+    assert "The treasure map" in " ".join(page.text for page in read_pdf((HOME / "recipe.pdf").read_bytes()))
+    known = recipe.parse((HOME / "recipe.md").read_bytes())
+    assert b"# Backup recipe" in (HOME / "recipe.md").read_bytes()
+    assert opening.whole((HOME / "backup.i8st").read_bytes(), lambda *_: password, known).seed
+    r.click("I go back another day")
+    r.wait("Done")
+    r.click("Another operation")
+    r.wait("What would you like to do?")
+    r.click("Italiano")
+    r.wait("Cosa vuoi fare?")
+    assert "Tema" in r.texts()
 
 
 def second_thoughts(r: Robot) -> None:
@@ -992,12 +1160,12 @@ def protect_and_recover_file(r: Robot) -> None:
     r.wait("Il ritorno")
     r.click("Apri il forziere")
     r.wait("Dove salvo il file recuperato?")
-    assert r.fields() == ["appunti-2.zip"] and "Qui c'è già « appunti.zip »" in r.texts()  # the original is in this folder
+    assert r.fields() == ["appunti.zip"]
     r.shot("salva-file")
-    on_screen(lambda: r._page()._name.set_text("appunti.zip"))
-    r.click("Salva")  # nothing is overwritten, not even if one insists; and it is said at once, where it can be seen
-    assert "esiste già" in r.texts() and r.title() == "Dove salvo il file recuperato?"
-    assert on_screen(lambda: r._centre(r._page()._problem)[1] < r._centre(r._page()._browser)[1])
+    r.click("Salva")  # the original is in this folder
+    r.wait("Esiste già. Lo sovrascrivo?")
+    r.click("Cambia nome")
+    r.wait("Dove salvo il file recuperato?")
     r.click("chiavetta2")
     r.click("Salva")
     confirm_if_asked(r, "Fatto")
@@ -1412,11 +1580,15 @@ def every_page_in_every_theme(r: Robot) -> None:
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
         "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
         "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
+        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="200.000", side=448), str),
+        "esiste": lambda: files.TakenPage(["/run/media/persona/CHIAVETTA/ricetta.md", "/run/media/persona/CHIAVETTA/ricetta.pdf"], "ricetta-2.md"),
         "salva": lambda: files.SavePage("Dove salvo il file?", "Scegli una chiavetta.", "backup.7z"),
         "conferma": lambda: page.ConfirmPage("Sei sicuro?", ["Questa cartella è in memoria."], "Salva qui lo stesso", "Scegli un altro posto"),
         "attesa": lambda: page.BusyPage("Chiudo la cripta…"),
         "fine": lambda: protection.FinishPage([("File", "/run/media/persona/CHIAVETTA/" + "a" * 40)], ["Un avviso."]),
     }
+
+    turned: set[str] = set()  # texts whose coordinates lean with the signs
 
     def outside() -> list[str]:
         """Buttons that do not fit, and drawn texts that leave the board."""
@@ -1429,13 +1601,14 @@ def every_page_in_every_theme(r: Robot) -> None:
                     name = next((w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)), "without text")
                     found.append(f"button « {name} » at {left, top, right, bottom} in {width, height}")
         if hasattr(r._page(), "area"):
-            turned = {"FINISCO QUI", "le parole le salvo io", "LA NASCONDO", "con una mappa del tesoro"}  # their coordinates lean with the signs
             found += [f"text « {value} » {left:.0f}-{right:.0f}" for value, left, right in edges if len(value) > 2 and value not in turned and not 36 <= left <= right <= 924]
         return found
 
-    for size in ((1010, 700), (820, 600)):
+    for language, size in (("it", (1010, 700)), ("it", (820, 600)), ("en", (820, 600))):
+        on_screen(lambda: (messages.speak(language), r.main._build()))
+        turned |= {text(f"gui.crossroads.{key}") for key in ("stay-sign", "stay-note", "hide-sign", "hide-note")}
         on_screen(lambda: r.main.set_default_size(*size))
-        for theme in themes.THEMES:
+        for theme in themes.THEMES if language == "it" else ["scacchi-chiaro"]:
             on_screen(lambda: r.main._dress(theme))
             for name, make in pages.items():
                 on_screen(lambda: r.main._show(make()))
@@ -1443,9 +1616,9 @@ def every_page_in_every_theme(r: Robot) -> None:
                 real = on_screen(lambda: (r.main.get_width(), r.main.get_height()))
                 assert real[0] <= size[0] and real[1] <= size[1], f"{theme}, {name}: the window grew from {size} to {real}"
                 found = on_screen(outside)
-                assert not found, f"{size}, {theme}, {name}: {found}"
+                assert not found, f"{language}, {size}, {theme}, {name}: {found}"
                 if theme == "scacchi-chiaro" or name in ("scopo", "mare", "bivio", "progetto", "ritorno", "al-buio", "parole", "mappa"):
-                    r.shot(f"{size[0]}-{theme}-{name}")
+                    r.shot(f"{language}-{size[0]}-{theme}-{name}")
     on_screen(session.wipe)
 
 
@@ -1499,7 +1672,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
