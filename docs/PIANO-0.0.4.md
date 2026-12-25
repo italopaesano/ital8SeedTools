@@ -23,4 +23,13 @@
 - [x] **1.3** Cartelle a icone, miniature, anteprima, trascinamento, JPEG
 - [x] **1.4** Testo della lettera
 - [x] **1.5** Prove e documenti
-- [ ] **1.6** Verifica completa
+- [x] **1.6** Verifica completa
+
+## Cosa è stato verificato (25/12/2026)
+
+- `nix flake check` per intero sul commit `d547599`: nucleo, comandi, 29 percorsi dell'interfaccia, due implementazioni, hardware simulato, stampa, immagine live.
+- Un file trascinato davvero nel riquadro, da un'altra finestra; un doppio clic con la mano che si muove.
+- Ogni pagina in inglese nella finestra più piccola, e un percorso intero in inglese fino ai file.
+- I backup della 0.0.1 e della 0.0.2 si aprono.
+
+**Da rifare quando la versione è approvata:** l'immagine live da consegnare, con il suo hash.
