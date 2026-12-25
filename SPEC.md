@@ -259,7 +259,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ### 6.7 Presentazione e controllo
 
-- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Si ricoprono da sole dopo 120 secondi, o subito con un pulsante, e si possono rivedere finché non si finisce (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
+- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Parole e QR hanno ciascuno il suo pulsante, presenti da subito. Si ricoprono da soli alla fine di un conto alla rovescia, scritto in un angolo e senza suoni: 60 secondi per le parole e per le password, 10 per il QR. Un pulsante porta il conto a 120 secondi; un altro ricopre subito. Si possono rivedere finché non si finisce (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
 - **R-EST-2.** Il controllo della trascrizione è facoltativo (D50): tre parole in posizioni scelte con byte del kernel, oppure tutte. L'esito dice quali parole non coincidono.
 - **R-EST-3.** Dal controllo si torna sempre alle parole, che si possono rivedere e ricontrollare quante volte si vuole.
 - **R-EST-4.** Quando si esce o si finisce si sovrascrivono i `bytearray` dei segreti. La pagina finale ricorda che solo lo spegnimento cancella tutta la memoria; il programma non spegne il computer (D51).
@@ -466,7 +466,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D4 Griglia di F2 | Tolta con D62 | Superata |
 | D5 Accesso ai generatori hardware | Gruppi `i8st-rng` e `tss`, mai root | Decisa |
 | D6 Controlli d'ambiente falliti | Avviso con una sola conferma, alla prima azione (R-AMB-2) | Decisa |
-| D7 Scomparsa della visualizzazione | 120 secondi, o subito con un pulsante | Decisa |
+| D7 Scomparsa della visualizzazione | Conto alla rovescia silenzioso, in numeri: 60 secondi per le parole, 10 per il QR; 120 solo se si chiede più tempo (R-EST-1) | Decisa |
 | D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
 | D9 Lingua della specifica del formato | Inglese | Decisa |
 | D10 KDF della steganografia | Argon2id a 64 MiB | Decisa |

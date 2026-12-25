@@ -277,8 +277,10 @@ def take_the_treasure(r: Robot) -> list[str]:
     r.click("Apri il forziere")
     r.wait("Il tesoro ritrovato")
     assert not r.is_active("Ho finito") and "Il ritorno è riuscito" in r.texts()
-    r.click("Scopri")
+    assert r.exists("Mostra parole") and r.exists("Mostra QR code") and not r.exists("Più tempo")  # both ways, from the start
+    r.click("Mostra parole")
     found = r.words()
+    assert 57 <= on_screen(lambda: r._page()._left) <= 60
     r.shot("ritrovato")
     r.click("Ho finito")
     r.wait("Fatto")
@@ -336,12 +338,12 @@ def by_hand(r: Robot) -> None:
     r.wait("Le tue parole")
     assert r.words() == [] and not r.exists("Controlla") and not r.is_active("Ho finito")
     r.shot("coperte")
-    r.click("Scopri")
+    r.click("Mostra parole")
     shown = r.words()
     r.shot("scoperte")
-    assert len(shown) == 24
-    r.click("SeedQR")
-    assert r.words() == [] and "Non fotografare" in r.texts()
+    assert len(shown) == 24 and not r.exists("Al bivio")
+    r.click("Mostra QR code")
+    assert r.words() == [] and "Non fotografare" in r.texts() and r.exists("Mostra parole")
     r.shot("seedqr")
     r.click("Copri")
     check_words(r, shown, "Tre parole a caso", wrong=(1,))
@@ -351,7 +353,7 @@ def by_hand(r: Robot) -> None:
     check_words(r, shown, "Tutte le parole")
     r.wait_text("La trascrizione è giusta.")
     r.shot("trascrizione")
-    r.click("Torna al bivio")
+    r.click("Al bivio")
     r.wait("Il bivio")
     assert "hai già guardate" in r.texts() and not r.exists("Torna ai dadi") and not r.exists("12 parole")  # R-F3-3
     r.shot("bivio-dopo")
@@ -864,7 +866,7 @@ def second_thoughts(r: Robot) -> None:
     assert not r.exists("Torna ai dadi") and r.exists("12 parole")  # the password came from the same draw
     r.click("Finisco qui")
     r.wait("Le tue parole")
-    r.click("Scopri")
+    r.click("Mostra parole")
     assert len(r.words()) == 12
     r.click("Ho finito")
     r.wait("Fatto")
@@ -1084,7 +1086,7 @@ def unusual_chain(r: Robot) -> None:
             r.type("zoo zone")
             r.press("Return")
             r.wait("Il tesoro ritrovato")
-            r.click("Scopri")
+            r.click("Mostra parole")
             assert r.words() == WORDS_12
             r.click("Ho finito")
             r.wait("Fatto")
@@ -1108,7 +1110,7 @@ def damaged_seed(r: Robot) -> None:
     assert "il controllo BIP39 non torna" in r.texts()
     r.click("Scopri")
     r.shot("avviso")
-    assert r.words() == ["abandon"] * 12 and not r.exists("SeedQR") and not r.exists("Controlla")
+    assert r.words() == ["abandon"] * 12 and not r.exists("Mostra QR") and not r.exists("Controlla")
 
 
 def too_little_memory(r: Robot) -> None:
@@ -1237,14 +1239,30 @@ def secrets_cannot_be_copied(r: Robot) -> None:
 
 
 def words_cover_by_themselves(r: Robot) -> None:
-    words.SHOW_SECONDS = 2
+    """Each way of looking has its own countdown, shown in numbers; more time only if one asks (R-EST-1)."""
+    assert (words.SHOW_SECONDS, words.QR_SECONDS, words.MORE_SECONDS) == (60, 10, 120)
+    words.SHOW_SECONDS, words.QR_SECONDS, words.MORE_SECONDS = 3, 4, 9
     straight_to_the_chest(r)
     r.click("Finisco qui")
     r.wait("Le tue parole")
-    r.click("Scopri")
-    assert len(r.words()) == 24 and "Si copre da solo tra" in r.texts()
-    time.sleep(2.6)
-    assert r.words() == [] and "Coperto." in r.texts() and r.exists("Scopri")
+    left = lambda: on_screen(lambda: r._page()._left)
+    r.click("Mostra parole")
+    first = left()
+    assert len(r.words()) == 24 and "Si copre da solo" in r.texts() and first in (2, 3)
+    r.wait_text(f"\n{first - 1}")  # the numbers go by
+    time.sleep(3)
+    assert r.words() == [] and "Coperto." in r.texts() and r.exists("Mostra parole") and not r.exists("Più tempo")
+    r.click("Mostra QR code")
+    assert "Non fotografare" in r.texts() and left() in (3, 4)
+    r.click("Più tempo")
+    assert left() in (8, 9)
+    r.shot("piu-tempo")
+    time.sleep(5)
+    assert "Non fotografare" in r.texts()  # without asking it would be covered by now
+    r.click("Copri")
+    assert "Non fotografare" not in r.texts() and "Coperto." in r.texts()
+    r.click("Mostra parole")
+    assert left() in (2, 3)  # what was asked for the code is over
 
 
 def environment_changes(r: Robot) -> None:
@@ -1325,10 +1343,8 @@ def every_page_in_every_theme(r: Robot) -> None:
         result._turn(0)
         return result
 
-    def uncovered(result, *acts):
-        result.uncover()
-        for act in acts:
-            getattr(result, act)()
+    def uncovered(result, as_qr=False):
+        result.uncover(as_qr)
         return result
 
     def with_journey(make, build):
@@ -1366,8 +1382,9 @@ def every_page_in_every_theme(r: Robot) -> None:
         "dadi-virtuali": with_journey(rolls, virtual_dice),
         "dadi-password": lambda: dice.DicePage(games.Match(), enough=35),
         "bivio": with_journey(lambda: at_sea(5, current=5), lambda trip: crossroads.Crossroads(session, trip, 24)),
+        "parole-coperte": lambda: words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True),
         "parole": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True)),
-        "seedqr": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True), "_turn_qr"),
+        "seedqr": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True), as_qr=True),
         "password": lambda: uncovered(words.SecretPage("words", " ".join(seed[:8]))),
         "codice": lambda: uncovered(words.SecretPage("code", "mwmwmwmwmwmwmwmwmw")),
         "controllo-3": lambda: words.CheckPage(["zoo"] * 24, 3),

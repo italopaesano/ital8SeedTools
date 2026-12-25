@@ -19,7 +19,7 @@ from .table import BoardPage
 from .themes import Theme
 from .widgets import HORIZONTAL, bar_button, box, button, caption, clear, label, menu, password_entry, rename, text_entry
 
-SHOW_SECONDS = 120
+SHOW_SECONDS, QR_SECONDS, MORE_SECONDS = 60, 10, 120  # the last one only for those who ask for it
 CHECKED_WORDS = 3
 MAX_SUGGESTIONS = 6
 
@@ -70,7 +70,9 @@ def draw_seedqr(c, theme: Theme, words: list[str]) -> None:
 
 
 class WordsPage(BoardPage):
-    """Covered until asked, then covered again after two minutes or on request (R-EST-1).
+    """Covered until asked, then covered again at the end of a silent countdown, or on request (R-EST-1).
+
+    With a code there are two ways of looking, both offered from the start, each with its own time.
 
     If the copy on paper is checked, the outcome takes the place of the note: it matters more.
     """
@@ -84,22 +86,32 @@ class WordsPage(BoardPage):
         self._shown = self._as_qr = False
         self._timer = self._left = 0
         self._check: Gtk.Widget | None = None
-        self._qr = self.action(text("gui.words.qr"), self._turn_qr)
-        self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown else self.uncover())
+        self._more = self.action(text("gui.words.more"), self._stay, note=text("gui.words.more-note", seconds=MORE_SECONDS))
+        self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown and not self._as_qr else self.uncover())
+        self._qr = self.action(text("gui.words.qr"), lambda: self.cover() if self._as_qr else self.uncover(as_qr=True))
         self.next(self.finish, next_label)
         self._arrange()
 
     def offer_check(self, control: Gtk.Widget) -> None:
         self._check = control
-        self.actions.insert_child_after(control, self._cover)
+        self.actions.insert_child_after(control, self._qr)
         self._arrange()
 
-    def uncover(self) -> None:
+    def uncover(self, as_qr: bool = False) -> None:
         self.seen = self._shown = True
-        self._outcome = None
-        self._left = SHOW_SECONDS
-        self._timer = self._timer or GLib.timeout_add_seconds(1, self._second)
+        self._as_qr, self._outcome = as_qr, None
+        self._count_from(QR_SECONDS if as_qr else SHOW_SECONDS)
         self._arrange()
+
+    def _stay(self) -> None:
+        self._count_from(MORE_SECONDS)
+        self.area.queue_draw()
+
+    def _count_from(self, seconds: int) -> None:
+        """Starts again, so that the first second is a whole one."""
+        if self._timer:
+            GLib.source_remove(self._timer)
+        self._left, self._timer = seconds, GLib.timeout_add(1000, self._second)
 
     def cover(self) -> None:
         self._shown = self._as_qr = False
@@ -114,16 +126,14 @@ class WordsPage(BoardPage):
 
     def _arrange(self) -> None:
         self.default.set_sensitive(self.seen)
-        rename(self._cover, text("gui.words.cover" if self._shown else "gui.words.uncover"))
-        rename(self._qr, text("gui.words.plain" if self._as_qr else "gui.words.qr"))
-        self._qr.set_visible(self._with_qr and self._shown)
+        words, code = self._shown and not self._as_qr, self._as_qr
+        rename(self._cover, text("gui.words.cover" if words else "gui.words.plain" if self._with_qr else "gui.words.uncover"))
+        rename(self._qr, text("gui.words.cover" if code else "gui.words.qr"))
+        self._qr.set_visible(self._with_qr)
+        self._more.set_visible(self._shown)
         if self._check:
             self._check.set_visible(self.seen)
         self.area.queue_draw()
-
-    def _turn_qr(self) -> None:
-        self._as_qr = not self._as_qr
-        self._arrange()
 
     def _second(self) -> bool:
         self._left -= 1
@@ -144,7 +154,10 @@ class WordsPage(BoardPage):
             draw_seedqr(c, theme, self._words)
         else:
             self.draw_words(c, theme)
-        board.write(c, text("gui.words.time-left", seconds=self._left) if self._shown else text("gui.words.covered"), 48, 509, 13.5, theme.muted, align=0)
+        board.write(c, text("gui.words.by-itself" if self._shown else "gui.words.covered"), 48, 509, 13.5, theme.muted, align=0)
+        if self._shown:  # the time left, in the corner: only numbers, no sound
+            board.panel(c, 836, 22, 76, 44, theme.hollow, 12)
+            board.write(c, str(self._left), 874, 44, 25, theme.text, bold=True)
 
     def draw_words(self, c, theme: Theme) -> None:
         draw_words(c, theme, self._count, self._words if self._shown else None)
@@ -157,14 +170,21 @@ class SeedPage(WordsPage):
 
     def __init__(self, title: str, seed: list[str], note: Note, can_go_back: bool = False, damaged: bool = False,
                  seen: bool = False, outcome: Note | None = None) -> None:
+        self._back: Gtk.Widget | None = None
         super().__init__(title, seed, note, text("gui.words.done"), with_qr=not damaged, seen=seen, outcome=outcome)
         self._fingerprint = "" if damaged else fingerprint.of_words(seed)
         if can_go_back:
-            self.actions.prepend(bar_button(text("gui.crossroads.back"), lambda: self.finish("back")))
+            self._back = bar_button(text("gui.words.back"), lambda: self.finish("back"))
+            self.actions.prepend(self._back)
         if not damaged:
             self.offer_check(menu(text("gui.words.check"), [
                 (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),
                 (text("gui.words.check-all"), lambda: self.finish(len(seed)))], "piece"))
+
+    def _arrange(self) -> None:
+        super()._arrange()
+        if self._back:  # first the words are covered; and there would be no room for so many buttons
+            self._back.set_visible(not self._shown)
 
     def draw(self, c, theme: Theme) -> None:
         super().draw(c, theme)

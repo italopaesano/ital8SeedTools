@@ -145,12 +145,12 @@ pkgs.testers.runNixOSTest {
         event("btn", button="left", down=False)
         time.sleep(0.5)
 
-    def click(word, timeout=30):
-        """Click a word of the page or of the bar, never of the header or of the line at the bottom."""
+    def click(word, timeout=30, top=70):
+        """Click a word of the page or of the bar, never of the header or of the line at the bottom; `top` leaves out what is above."""
         end = time.monotonic() + timeout
         while True:
             for text, x, y in tokens():
-                if re.sub(r"[^\w.]", "", text) == word and 70 < y < HEIGHT - 35:
+                if re.sub(r"[^\w.]", "", text) == word and top < y < HEIGHT - 35:
                     return click_at(x, y)
             if time.monotonic() > end:
                 machine.screenshot("not-clickable")
@@ -276,16 +276,16 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("06-bivio")
         click_at(*on_board(300, 166))  # the sign on the left
         see("Le tue parole")
-        click("Scopri")
+        click("parole", top=BAR)
         see("Si copre da solo")
         machine.screenshot("07-parole")
         shown = read_words(24)
-        click("SeedQR")
+        click("code", top=BAR)
         digits = scan_seedqr()
         assert re.fullmatch(r"\d{96}", digits), digits
         seed = json.loads(run("${python}/bin/python3", "${verify}", "-", "-", digits))
         assert shown == seed["words"], (shown, seed["words"])
-        click("Copri")
+        see("Coperto")  # by itself, after a few seconds
         click("Controlla")
         click("Tutte")
         see("Controllo della trascrizione")
@@ -372,8 +372,7 @@ pkgs.testers.runNixOSTest {
         see("il forziere è davanti a te", timeout=180)
         go_on()
         see("Il ritorno è riuscito")
-        click("Scopri")
-        click("SeedQR")
+        click("code", top=BAR)
         assert scan_seedqr() == digits
         go_on()
         see("Fingerprint della seed, da annotare")
