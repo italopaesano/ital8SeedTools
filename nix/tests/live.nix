@@ -145,16 +145,16 @@ pkgs.testers.runNixOSTest {
         event("btn", button="left", down=False)
         time.sleep(0.5)
 
-    def click(word, timeout=30, top=70):
-        """Click a word of the page or of the bar, never of the header or of the line at the bottom; `top` leaves out what is above."""
+    def click(*words, timeout=30, top=70):
+        """Click any of these words, of the page or of the bar, never of the header or of the line at the bottom; `top` leaves out what is above."""
         end = time.monotonic() + timeout
         while True:
             for text, x, y in tokens():
-                if re.sub(r"[^\w.]", "", text) == word and top < y < HEIGHT - 35:
+                if re.sub(r"[^\w.]", "", text) in words and top < y < HEIGHT - 35:
                     return click_at(x, y)
             if time.monotonic() > end:
                 machine.screenshot("not-clickable")
-                raise TimeoutError(f"nothing to click called {word!r}: {[t[0] for t in tokens()]}")
+                raise TimeoutError(f"nothing to click called {words}: {[t[0] for t in tokens()]}")
 
     BAR = 700  # the buttons are below this line
     MAIN, STOP = "#b88f3c", "#8a4640"  # colours of the theme « Scacchi chiaro »
@@ -394,11 +394,11 @@ pkgs.testers.runNixOSTest {
         click("Recupera")
         see("Scegli il backup")
         click("BACKUP")
-        click("7z")
+        click("backup.7z", "7z")
         go_on()
         see("Hai la mappa del tesoro")
         click("RICETTA")
-        click("md")  # on the icon: easier to read than the name below
+        click("ricetta.md", "md")  # the name, or what is written on the icon
         go_on()
         dig_up("15-un-altro-giorno")
 
@@ -408,7 +408,7 @@ pkgs.testers.runNixOSTest {
         click("Stampa")
         see("Scegli la ricetta")
         click("RICETTA")
-        click("md")  # on the icon: easier to read than the name below
+        click("ricetta.md", "md")  # the name, or what is written on the icon
         go_on()
         see("La tua mappa del tesoro")
         click("Lettera")
