@@ -174,12 +174,20 @@ def close_the_hatch(r: Robot, bare: bool = False) -> None:
     r.wait("Il nascondiglio")
 
 
+def save_anyway(r: Robot) -> None:
+    """The next page can take a moment, on a busy machine: until then the question is still there, already answered."""
+    r.click("Salva qui lo stesso")
+    end = time.monotonic() + 30
+    while r.title() == "Sei sicuro?" and time.monotonic() < end:
+        time.sleep(0.05)
+
+
 def confirm_if_asked(r: Robot, *expected: str) -> None:
     """Warnings about the destination, when the test machine deserves them."""
     while r.title() not in expected:
         if r.title() == "Sei sicuro?":
             r.shot("avviso")
-            r.click("Salva qui lo stesso")
+            save_anyway(r)
         time.sleep(0.05)
 
 
@@ -962,7 +970,7 @@ def protect_and_recover_file(r: Robot) -> None:
     r.click("Salva")  # the original is in this folder: it must not be overwritten
     while "esiste già" not in r.texts():
         if r.title() == "Sei sicuro?":
-            r.click("Salva qui lo stesso")
+            save_anyway(r)
     r.click("chiavetta2")
     r.click("Salva")
     confirm_if_asked(r, "Fatto")

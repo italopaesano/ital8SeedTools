@@ -400,7 +400,7 @@ pkgs.testers.runNixOSTest {
         go_on()
         dig_up("15-un-altro-giorno")
 
-    with subtest("the same recipe becomes a letter, on a smaller sheet"):
+    with subtest("the same recipe becomes a letter, on another sheet"):
         go_on()
         see("Cosa vuoi fare")
         click("Stampa")
@@ -410,8 +410,8 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("La tua mappa del tesoro")
         click("Lettera")
-        click("A5")
-        see("14,8 × 21 cm")
+        click("Letter")  # the other sizes are too short to be read
+        see("21,6 × 27,9 cm")
         go_on()
         see("Dove salvo il PDF")
         click("RICETTA")
@@ -446,7 +446,7 @@ pkgs.testers.runNixOSTest {
         run("mcopy", "-i", here / "backup.img", "::/backup.7z", here / "backup.7z")
         run("mcopy", "-i", here / "recipe.img", "::/ricetta.md", here / "ricetta.md")
         run("mcopy", "-i", here / "recipe.img", "::/ricetta.pdf", here / "ricetta.pdf")
-        run("mcopy", "-i", here / "recipe.img", "::/ricetta-lettera-a5.pdf", here / "lettera.pdf")
+        run("mcopy", "-i", here / "recipe.img", "::/ricetta-lettera-letter.pdf", here / "lettera.pdf")
         for name in ("ricetta.pdf", "lettera.pdf"):
             assert (here / name).read_bytes().startswith(b"%PDF")
         print(run("${python}/bin/python3", "${verify}", here / "backup.7z", here / "ricetta.md", digits,
