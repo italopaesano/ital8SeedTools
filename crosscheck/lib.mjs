@@ -47,10 +47,14 @@ const LEADING_BYTES = {
   envelope: Buffer.from('I8ST', 'ascii'),
 };
 
+/** An open ZIP ends with its comment, preceded by the length of the comment, little-endian (Format 8.1). */
+const OPEN_ZIP_END = Buffer.from('040049385354', 'hex');
+
 /** Name of the layer that starts with these bytes, or null. */
 export function detectLayer(bytes) {
   for (const [name, leading] of Object.entries(LEADING_BYTES)) {
-    if (bytes.subarray(0, leading.length).equals(leading)) return name;
+    if (!bytes.subarray(0, leading.length).equals(leading)) continue;
+    return name === 'zip' && bytes.subarray(-OPEN_ZIP_END.length).equals(OPEN_ZIP_END) ? 'open-zip' : name;
   }
   return null;
 }
@@ -280,7 +284,11 @@ export function openEnvelope(bytes, password) {
   const { header, archive } = parseEnvelope(bytes);
   if (detectLayer(archive) !== '7z') throw new Error('the inner archive is not a 7z file');
   const key = deriveKey(header.kdf, header.params, password, Buffer.from(header.salt, 'hex'));
-  const { name, content } = openArchive(archive, key.toString('hex'));
+  return examine(openArchive(archive, key.toString('hex')));
+}
+
+/** The content, and what is wrong with it if it is a seed that fails its checks. */
+function examine({ name, content }) {
   let problem = null;
   if (name === SEED_ENTRY_NAME) {
     try {
@@ -658,6 +666,7 @@ export function openBackup(bytes, passwords) {
   }
   for (;;) {
     const layer = detectLayer(bytes);
+    if (layer === 'open-zip') return examine(openArchive(bytes, '')); // it asks for no password
     if (layer === '7z' || layer === 'zip') bytes = openArchive(bytes, passwordOf('container')).content;
     else if (layer === 'png') bytes = revealPayload(decodePng(bytes), passwordOf('stego'));
     else if (layer === 'envelope') return openEnvelope(bytes, passwordOf('inner'));

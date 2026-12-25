@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   LABELS, STEGO_KDF, WrongPasswordError,
-  accumulatorStates, buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey,
+  accumulatorStates, buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey, detectLayer,
   encodePng, extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, hidePayload, keystreamGroups, openArchive,
   parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, wordsFromEntropy,
 } from './lib.mjs';
@@ -169,6 +169,13 @@ function packVector(file) {
   return { entry: name, sha256: sha256Hex(content), nfkd_rejected: refused };
 }
 
+/** An open ZIP: nothing to type, and it must not be taken for an outer container (Format 8.1). */
+function openVector(file) {
+  const bytes = readFileSync(join(folder, file));
+  const { name, content } = openArchive(bytes, '');
+  return { entry: name, sha256: sha256Hex(content), open: detectLayer(bytes) === 'open-zip' };
+}
+
 function recipeVector() {
   // The hash of each layer is the hash of its type name; the last layer has neither name nor hash.
   const layer = (type, keys) => ({ type, sha256: sha256Hex(type), ...keys });
@@ -253,6 +260,7 @@ console.log(JSON.stringify({
   'WRAP-1': wrapVector(),
   'PACK-1': packVector('pack-1.7z'),
   'PACK-2': packVector('pack-2.zip'),
+  'PACK-3': openVector('open-1.zip'),
   'RECIPE-1': recipeVector(),
   'STEGO-1': { ...stego1.values, wrong_password_rejected: isRejected(stego1.stego, 'wrong password') },
   'STEGO-3': { ...stego3.values, alpha_unchanged: alphaOf(stego3.stego).equals(alphaOf(coverWithAlpha)) },

@@ -4,7 +4,8 @@ import os
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 
-from .. import archive, assurance, chain, detect, extract, fingerprint, outfile, password, png, recipe, seedfile, settings, stego
+from .. import (archive, assurance, chain, detect, extract, fingerprint, opening, outfile, password, png, recipe, seedfile, settings,
+                stego)
 from ..archive import Entry
 from ..chain import Builder, Container, Hiding, Inner
 from ..errors import I8stError, UsageError
@@ -282,7 +283,7 @@ def close_hatch(builder: Builder) -> Step:
 
 
 def suggested_name(data: bytes, stem: str) -> str:
-    extension = {detect.SEVEN_ZIP: ".7z", detect.ZIP: ".zip", detect.PNG: ".png", detect.ENVELOPE: ".i8st"}
+    extension = {detect.SEVEN_ZIP: ".7z", detect.ZIP: ".zip", detect.OPEN_ZIP: ".zip", detect.PNG: ".png", detect.ENVELOPE: ".i8st"}
     stem = "immagine" if detect.layer_of(data) == detect.PNG else stem
     return stem + extension.get(detect.layer_of(data), "")
 
@@ -376,16 +377,16 @@ def come_back(progress: Progress, data: bytes, known: recipe.Recipe | None, losi
 
 def open_doors(progress: Progress, data: bytes, known: recipe.Recipe | None, back: Back | None, losing: str, secret: str) -> Step:
     """One layer at a time, from the outside in (R-REC-1). Returns what was found, or nothing to start again."""
-    layers = chain.opening(data, known)
+    layers = opening.steps(data, known)
 
-    def advance(answer: str | None) -> chain.Question | chain.Opened:
+    def advance(answer: str | None) -> opening.Question | opening.Opened:
         try:
             return layers.send(answer)
         except StopIteration as end:
             return end.value
 
     number, outcome = 0, (yield Background(lambda: advance(None), text("gui.opening")))
-    while isinstance(outcome, chain.Question):
+    while isinstance(outcome, opening.Question):
         room, answer, wanted = ROOMS[outcome.kind], None, True
         if outcome.error is None:  # another door
             if outcome.kind == detect.PNG and not known:  # nothing in an image tells that it hides something
@@ -405,12 +406,12 @@ def open_doors(progress: Progress, data: bytes, known: recipe.Recipe | None, bac
             if answer is None and losing != OLD:
                 return None
         outcome = yield Background(lambda: advance(answer), text("gui.opening"))
-        if back and answer and not (isinstance(outcome, chain.Question) and outcome.error):
+        if back and answer and not (isinstance(outcome, opening.Question) and outcome.error):
             back.finish(number)
     return outcome
 
 
-def take_treasure(progress: Progress, opened: chain.Opened, with_map: bool) -> Step:
+def take_treasure(progress: Progress, opened: opening.Opened, with_map: bool) -> Step:
     """The words of a seed, or a file to save. Returns the rows for the last page."""
     if opened.seed:
         note = Note(text("gui.words.found-note"), text("gui.words.found-detail" if with_map else "gui.words.found-dark"), "good")

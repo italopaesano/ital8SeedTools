@@ -1,12 +1,14 @@
-"""Encrypted archives with exactly one entry, written and read in memory: 7z and zip."""
+"""Archives with exactly one entry, written and read in memory: encrypted 7z and zip, and open zip."""
 
 import io
+import zipfile
 from dataclasses import dataclass
 
 import py7zr
 import pyzipper
 from py7zr.io import Py7zIO, WriterFactory
 
+from .detect import OPEN_MARK
 from .errors import CorruptError, I8stError, UsageError
 
 MAX_CONTENT = 2**30
@@ -105,6 +107,17 @@ def write_zip(entry: Entry, password: str) -> bytes:
     ) as archive:
         archive.setpassword(password.encode("utf-8"))
         archive.writestr(entry.name, entry.content)
+    return buffer.getvalue()
+
+
+def write_open_zip(entry: Entry) -> bytes:
+    """No password: it only keeps the name next to the content. No date either (Format §8.1)."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        info = zipfile.ZipInfo(entry.name)
+        info.external_attr = 0o600 << 16  # otherwise some programs extract a file nobody can read
+        archive.writestr(info, entry.content, zipfile.ZIP_DEFLATED)
+        archive.comment = OPEN_MARK
     return buffer.getvalue()
 
 

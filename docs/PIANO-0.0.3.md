@@ -26,12 +26,13 @@
 | 7 | Al forziere c'è un bivio: finire lì e salvare le parole da sé, oppure nasconderle | Maintainer |
 | 8 | I passaggi si scelgono prima, e la mappa si costruisce su misura | Maintainer |
 | 9 | La cripta si chiude con 8 parole (proposte), un codice di 18 caratteri o una password propria di almeno 14 | Maintainer (3A) |
-| 10 | La cripta c'è sempre: nell'interfaccia non si nasconde niente senza cifratura | Proposta A, detta e non contestata |
+| 10 | La cripta è la scelta consigliata e già fatta; si può togliere, con un avviso | Maintainer (B, 25/12/2026) |
 | 11 | Scritti i file il programma dimentica tutto; se una password sul foglio è sbagliata si ricomincia con una chiave nuova | Maintainer (1B) |
 | 12 | Il ritorno si propone subito, ma si può uscire e farlo un altro giorno | Maintainer (2A) |
 | 13 | « Recupera un backup » è lo stesso ritorno; senza la mappa il sottosuolo è buio | Maintainer (2A) |
 | 14 | La ricetta è la mappa del tesoro: disegnata, e anche in una pagina da stampare accanto al file che il programma legge; nomi dei file discreti | Maintainer (1A) |
 | 15 | A `main` si unisce solo dopo la 0.0.3, col suo ok; non ci sono backup vecchi da salvaguardare | Maintainer (4A) |
+| 16 | La ricetta si può stampare dal programma e salvare in PDF, in più formati di foglio e in più stili: mappa del tesoro, lettera scritta a macchina | Maintainer (25/12/2026) |
 
 ## Decisioni prese strada facendo
 
@@ -124,6 +125,16 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - [x] **9.1** Rilettura di sicurezza del codice nuovo
 - [x] **9.2** Errori messi apposta nel codice nuovo: le prove li vedono?
 - [x] **9.3** Bozzetto tolto, dati personali cercati nel ramo, riepilogo « Cosa guardare »
+
+### Passo 10 — Cifratura facoltativa e ricetta su carta (25/12/2026)
+
+- [x] **10.1** Contenuto senza cripta: uno zip senza password come ultimo strato; catena, ricetta, formato, procedura manuale, seconda implementazione
+- [ ] **10.2** Interfaccia: la cripta si può togliere, con un avviso; progetto, mappe, scatole, ritorno
+- [ ] **10.3** Ricetta su carta: più stili, più fogli, con l'anteprima
+- [ ] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
+- [ ] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta
+- [ ] **10.6** Documenti
+- [ ] **10.7** Verifica completa e immagine live
 
 ## Cosa guardare
 

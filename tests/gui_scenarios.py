@@ -14,7 +14,7 @@ from pathlib import Path
 from robot import Robot, descendants, edges, on_screen, perform
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import archive, chain, envcheck, envelope, kdf, recipe, seedfile, sources, wrap
+from ital8_seed_tools import archive, chain, envcheck, envelope, kdf, opening, recipe, seedfile, sources, wrap
 from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.errors import I8stError
@@ -368,7 +368,7 @@ def by_hand(r: Robot) -> None:
     assert [item["type"] for item in known.layers] == ["7z-outer", "png-lsb-perm", "envelope", "7z-inner", "seed-json"]
     assert known.layers[0]["file"] == "backup.7z" and known.layers[2]["password"] == "words"
     passwords = {"7z": "debole", "png": "nascosta", "envelope": inner}
-    opened = chain.open_chain((HOME / "chiavetta1/backup.7z").read_bytes(), lambda kind, _: passwords[kind], known)
+    opened = opening.whole((HOME / "chiavetta1/backup.7z").read_bytes(), lambda kind, _: passwords[kind], known)
     assert opened.seed.words == shown and opened.seed.fingerprint == known.fingerprint
 
     r.click("Torno a prenderlo adesso")

@@ -1,6 +1,6 @@
 # ital8 seed tools — Format Specification v1
 
-Dec 19, 2026, revised Dec 24, 2026 · @Italo
+Dec 19, 2026, revised Dec 25, 2026 · @Italo
 
 This document specifies, byte by byte, the files produced by the ital8 seed tools, so that anyone can read them without the tools’ code.
 
@@ -34,12 +34,13 @@ A backup is a chain of optional layers. The full chain, from outside to inside, 
 4. inner archive: 7z, strong password (section 5);
 5. `seed.json` (section 6).
 
-Any sub-chain is valid; the recipe file (section 9) records which layers a given backup uses. Standard formats and the envelope are recognized by their leading bytes:
+Any sub-chain is valid; the recipe file (section 9) records which layers a given backup uses. When the user chooses no encryption, an open ZIP (section 8.1) takes the place of layers 3 and 4: the content is then only hidden, not protected. Standard formats and the envelope are recognized by their leading bytes:
 
 | Layer | Leading bytes (hex) |
 | --- | --- |
 | 7z archive | `37 7A BC AF 27 1C` |
 | ZIP archive | `50 4B 03 04` |
+| Open ZIP (section 8.1) | those of a ZIP archive; besides, the file ends with `04 00 49 38 53 54` |
 | PNG image | `89 50 4E 47 0D 0A 1A 0A` |
 | Envelope | `49 38 53 54`, ASCII `I8ST` |
 
@@ -155,6 +156,16 @@ A standard archive with a weak password, for deterrence and to protect the cover
 - The password is given to the archive exactly as typed, without normalization, because `7zz` and the other extractors do not normalize; in a ZIP its bytes are UTF-8. Writers SHOULD warn about characters outside ASCII, which are typed differently on other keyboards and systems.
 - Either format contains exactly one entry, normally the cover image under a plausible name. Compression in both is lossless, so the image bytes are preserved exactly.
 
+### 8.1 Open ZIP
+
+When there is no inner layer, the content is carried by a ZIP archive without password: it keeps the name of the content, and gives a payload that a reader can recognize (section 7).
+
+- The archive contains exactly one entry, not encrypted, named as in section 5: `seed.json` for a seed, or the original file name.
+- Its archive comment is the four ASCII bytes `I8ST`, so that the file ends with their length, `04 00`, and the bytes themselves. The comment tells this archive from a ZIP file that is itself the content, or that has a password.
+- Writers SHOULD NOT store dates or other metadata.
+- Like an envelope, it ends recovery: its entry is the content, whatever its leading bytes, and no password is asked for it. Any ZIP program opens it.
+- It carries no confidentiality at all: whoever removes the outer layers reads the content.
+
 ## 9. Recipe file
 
 Each backup gets a recipe: a Markdown file for people, with a machine-readable block that `i8st-unwrap` can follow. It records what the files cannot say about themselves, above all that an image carries a payload.
@@ -178,6 +189,7 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 | --- | --- |
 | `7z-outer`, `zip-outer` | `file`, `sha256` |
 | `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (1), `kdf`, `params` |
+| `open-zip` | `file`, `sha256` |
 | `envelope` | `file`, `sha256`, `kdf`, `params`, `password` |
 | `7z-inner` | `sha256` |
 | `seed-json` | none |
@@ -185,7 +197,7 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 
 `kdf` and `params` use the names of section 5. `password` is optional, and its values are `words` (eight words produced by the tools), `code` (the code of 18 characters) and `own` (chosen by the user); readers MUST NOT depend on it.
 
-The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
+The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope or an open ZIP. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
 
 The JSON is written as a single line in canonical form (section 2). The human-readable part repeats the chain step by step, in the user’s language, and is not specified byte by byte.
 

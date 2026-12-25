@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image
 from replay_records import replay
 
-from ital8_seed_tools import archive, envelope, extract, kdf, pack, png, recipe, seedfile, stego
+from ital8_seed_tools import archive, detect, envelope, extract, kdf, pack, png, recipe, seedfile, stego
 from ital8_seed_tools.errors import CorruptError
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
@@ -87,7 +87,14 @@ def files() -> dict:
         "WRAP-1": {"entry": wrapped.name, "sha256": sha256(wrapped.content)},
         "RECIPE-1": {"json": block.decode(), "sha256": sha256(block)},
         **{name: packed(file) for name, file in (("PACK-1", "pack-1.7z"), ("PACK-2", "pack-2.zip"))},
+        "PACK-3": carried("open-1.zip"),
     }
+
+
+def carried(file: str) -> dict:
+    data = (VECTORS / file).read_bytes()
+    entry = pack.unpack(data)
+    return {"entry": entry.name, "sha256": sha256(entry.content), "open": detect.layer_of(data) == detect.OPEN_ZIP}
 
 
 def packed(file: str) -> dict:
@@ -167,7 +174,7 @@ def everything_keys() -> dict:
         "GEN-ACC-1": " ".join(SEED_FIELDS), "GEN-ACC-2": " ".join(SEED_FIELDS), "GEN-PWD-1": "okm words",
         "GEN-PWD-2": "states okm words", "GEN-PWD-3": "okm code", "GEN-PWD-4": "okm code", "KDF": " ".join([*KDF, "KDF-A-NFKD"]), "ENV-1": "header_length envelope sha256",
         "SEEDJSON-1": "json sha256 fingerprint", "WRAP-1": "entry sha256", "PACK-1": "entry sha256 nfkd_rejected",
-        "PACK-2": "entry sha256 nfkd_rejected", "RECIPE-1": "json sha256",
+        "PACK-2": "entry sha256 nfkd_rejected", "PACK-3": "entry sha256 open", "RECIPE-1": "json sha256",
         "STEGO-1": "salt key keystream4 first_word order stego_sha256 payload wrong_password_rejected",
         "STEGO-3": "salt key keystream4 first_word order stego_sha256 payload alpha_unchanged",
         "STEGO-4": "key", "ORDER-1": "", "ORDER-2": "",
@@ -180,7 +187,7 @@ def write_fixed_files() -> None:
     key = kdf.derive(*KDF["KDF-A-FAST"], PW_INNER, SALT).hex()
     text = archive.Entry("prova.txt", b"ital8-seed-tools")
     for file, data in (("wrap-1.7z", archive.write_7z(archive.Entry("seed.json", seed_json()), key)),
-                       ("pack-1.7z", pack.pack(text, PW_ACCENTS, "7z")), ("pack-2.zip", pack.pack(text, PW_ACCENTS, "zip"))):
+                       ("pack-1.7z", pack.pack(text, PW_ACCENTS, "7z")), ("pack-2.zip", pack.pack(text, PW_ACCENTS, "zip")), ("open-1.zip", pack.carry(text))):
         if not (VECTORS / file).exists():
             (VECTORS / file).write_bytes(data)
 

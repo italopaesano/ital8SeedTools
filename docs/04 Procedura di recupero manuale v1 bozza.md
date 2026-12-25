@@ -57,7 +57,13 @@ sha256sum busta.bin          # deve coincidere con l'hash della busta scritto ne
 
 Se la ricetta indica un archivio al posto della busta, i primi byte sono `7z` oppure `PK`: si torna al passo 1 con quel file.
 
-Se non compare `I8ST`, la password è sbagliata, l’immagine è un’altra, oppure il decodificatore ha un errore: vedi «Se qualcosa non va».
+Se la ricetta dice « zip senza password », chi ha fatto il backup ha scelto di non cifrare: i primi byte sono `PK`, `7zz` apre il file senza chiedere niente e il risultato è già il contenuto. Si passa direttamente al passo 6.
+
+```sh
+7zz x busta.bin      # solo se la ricetta dice « zip senza password »
+```
+
+In ogni altro caso, se non compare `I8ST`, la password è sbagliata, l’immagine è un’altra, oppure il decodificatore ha un errore: vedi «Se qualcosa non va».
 
 ## Passo 3 — Busta
 

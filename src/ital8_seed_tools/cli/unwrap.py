@@ -1,6 +1,6 @@
 """i8st-unwrap: removes the layers one at a time, down to the content (R-REC)."""
 
-from .. import chain, detect, recipe, seedfile
+from .. import detect, opening, recipe, seedfile
 from ..errors import CorruptError, VerifyError
 from ..messages import text
 from .common import check_output, confirm_environment, parser, read_file, read_input, run, write_output
@@ -36,7 +36,7 @@ def command(args) -> None:
     data = read_input(args.file)
     terminal = Terminal()
     confirm_environment(terminal)
-    opened = chain.open_chain(data, Questions(terminal, known), known)
+    opened = opening.whole(data, Questions(terminal, known), known)
     is_seed = opened.seed is not None or opened.name == seedfile.NAME
     if opened.name and not is_seed:
         inform(text("cli.original-name", name=opened.name))

@@ -22,13 +22,13 @@ let
   # Opens the files left on the sticks, without the interface.
   verify = pkgs.writeText "verify.py" ''
     import json, sys
-    from ital8_seed_tools import chain, extract, fingerprint, recipe
+    from ital8_seed_tools import extract, fingerprint, opening, recipe
     backup, text, digits, *passwords = sys.argv[1:]
     words = [extract.wordlist()[int(digits[i:i + 4])] for i in range(0, len(digits), 4)]
     if backup != "-":
         known = recipe.parse(open(text, "rb").read())
         answers = dict(zip(("7z", "png", "envelope"), passwords))
-        opened = chain.open_chain(open(backup, "rb").read(), lambda kind, error: None if error else answers[kind], known)
+        opened = opening.whole(open(backup, "rb").read(), lambda kind, error: None if error else answers[kind], known)
         assert opened.seed.words == words, "the backup holds other words"
     print(json.dumps({"words": words, "fingerprint": fingerprint.of_words(words)}))
   '';

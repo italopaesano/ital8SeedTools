@@ -39,6 +39,14 @@ for entry, inner, mode, kind in ((seed, chain.Inner(WORDS, "argon2id", FAST), "R
     assert result.stdout == entry.content and result.stderr.decode().split()[-1] == entry.name
     print(f"Python -> Node: {kind}, {mode}, {entry.name}")
 
+    # The same without encryption: the open ZIP must end the recovery, even when the content is a ZIP.
+    built = chain.protect(entry, "backup", None, chain.Hiding(picture(760, 700, mode), PASSWORDS["stego"]),
+                          chain.Container(kind, "foto.png", PASSWORDS["container"]))
+    (WORK / "backup").write_bytes(built.data)
+    result = node("recover.mjs", WORK / "backup", WORK / "passwords.json")
+    assert result.stdout == entry.content and result.stderr.decode().split()[-1] == entry.name
+    print(f"Python -> Node: {kind}, {mode}, {entry.name}, without encryption")
+
     (WORK / "content").write_bytes(entry.content)
     (WORK / "cover.png").write_bytes(picture(780, 720, mode))
     (WORK / "hidden.png").unlink(missing_ok=True)

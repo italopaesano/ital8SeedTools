@@ -69,7 +69,7 @@ Tre livelli, tutti sullo stesso nucleo.
 | `wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
 | `seedfile` | `seed.json` (Format §6) |
 | `stego` | Metodo lsb-perm v1 su PNG (Format §7) |
-| `pack` | Contenitore esterno 7z o zip (Format §8) |
+| `pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
 | `recipe` | Ricetta: blocco JSON e parte leggibile (sezione 10) |
 | `detect` | Riconoscimento degli strati dalla firma iniziale |
 | `settings` | Lettura di `settings.toml` (sezione 5) |
@@ -78,11 +78,12 @@ Tre livelli, tutti sullo stesso nucleo.
 | `fingerprint` | Fingerprint BIP32 (D35) |
 | `assurance` | Di chi ci si fida, e quanti lanci di dado mancano (sezione 6.6) |
 | `estimate` | Stima che incoraggia a continuare i giochi, senza altri effetti (R-STIMA-1) |
-| `chain` | Costruzione, prova e apertura della catena di strati (sezioni 7.4 e 7.5) |
+| `chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
+| `opening` | Apertura della catena, dall'esterno verso l'interno (sezione 7.4) |
 | `canonical_json` | JSON canonico (Format §2) |
 | `buildinfo` | Versione, commit e hash di `flake.lock` fissati alla costruzione |
 | `errors` | Errori previsti e loro codice d'uscita (R-CLI-6) |
-| `archive` | Archivi cifrati 7z e zip con una sola voce, in memoria |
+| `archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
 | `png` | Controllo delle immagini di copertura e copia dei metadati |
 | `outfile` | L'unico punto che scrive file: mai su uno esistente, sempre riletti (R-PROVA-2) |
 | `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |

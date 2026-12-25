@@ -6,7 +6,7 @@ from importlib.resources import files
 from itertools import islice
 from pathlib import Path
 
-from .. import (accumulator, archive, canonical_json, envelope, extract, fingerprint, kdf, pack, password,
+from .. import (accumulator, archive, canonical_json, detect, envelope, extract, fingerprint, kdf, pack, password,
                 png, recipe, seedfile, stego, wrap)
 from ..archive import Entry
 
@@ -64,8 +64,10 @@ def _sha256(data: bytes | bytearray) -> str:
 
 
 def _packed(case: dict) -> bool:
-    entry = pack.unpack(folder().joinpath(case["file"]).read_bytes(), case["password"])
-    return entry.name == case["entry"] and _sha256(entry.content) == case["sha256"]
+    data = folder().joinpath(case["file"]).read_bytes()
+    entry = pack.unpack(data, case.get("password", ""))
+    return (entry.name == case["entry"] and _sha256(entry.content) == case["sha256"]
+            and (detect.layer_of(data) == detect.OPEN_ZIP) == case.get("open", False))
 
 
 def file_formats() -> bool:
@@ -84,7 +86,7 @@ def file_formats() -> bool:
         and inner == Entry(seedfile.NAME, seed)
         and parsed.to_json().decode() == block
         and _sha256(block.encode()) == data["RECIPE-1"]["sha256"]
-        and _packed(data["PACK-1"]) and _packed(data["PACK-2"])
+        and all(_packed(data[name]) for name in ("PACK-1", "PACK-2", "PACK-3"))
     )
 
 

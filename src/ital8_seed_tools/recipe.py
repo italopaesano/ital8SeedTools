@@ -14,9 +14,9 @@ from .password import KINDS
 
 INFO_STRING = "ital8-seed-tools-recipe"
 VERSION = 1
-SEVEN_ZIP, ZIP, PNG = "7z-outer", "zip-outer", "png-lsb-perm"
+SEVEN_ZIP, ZIP, PNG, OPEN_ZIP = "7z-outer", "zip-outer", "png-lsb-perm", "open-zip"
 ENVELOPE, INNER, SEED, FILE = "envelope", "7z-inner", "seed-json", "file"
-TYPES = (SEVEN_ZIP, ZIP, PNG, ENVELOPE, INNER, SEED, FILE)
+TYPES = (SEVEN_ZIP, ZIP, PNG, OPEN_ZIP, ENVELOPE, INNER, SEED, FILE)
 CONTENTS = (SEED, FILE)
 _BLOCK = re.compile(rf"^```{INFO_STRING}[ \t]*\r?\n(.*?)\r?\n```", re.MULTILINE | re.DOTALL)
 

@@ -1,10 +1,12 @@
+import io
 import json
 import os
+import zipfile
 
 import pytest
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import chain, outfile, recipe, seedfile
+from ital8_seed_tools import chain, detect, opening, outfile, pack, recipe, seedfile, stego
 from ital8_seed_tools.archive import Entry
 from ital8_seed_tools.chain import Container, Hiding, Inner
 from ital8_seed_tools.errors import CorruptError, I8stError, UsageError
@@ -31,17 +33,39 @@ def layers_for(names):
 
 
 @pytest.mark.parametrize("entry", [SEED, ZIP, IMAGE], ids=lambda e: e.name)
-@pytest.mark.parametrize("names", [("inner",), ("inner", "hiding"), ("inner", "7z"), ("inner", "hiding", "7z"),
-                                   ("inner", "hiding", "zip")], ids="+".join)
+@pytest.mark.parametrize("names", [("inner",), ("inner", "hiding"), ("inner", "7z"), ("inner", "hiding", "7z"), ("inner", "hiding", "zip"),
+                                   ("hiding",), ("7z",), ("zip",), ("hiding", "7z"), ("hiding", "zip")], ids="+".join)
 def test_full_circle(entry, names):
     built = chain.protect(entry, "backup", **layers_for(names))
     text = recipe.Recipe(built.layers).to_markdown()
     for known in (None, recipe.parse(text)):
-        opened = chain.open_chain(built.data, answer, known)
+        opened = opening.whole(built.data, answer, known)
         assert (opened.name, opened.content) == (entry.name, entry.content)
         assert (opened.seed is not None) == (entry is SEED)
     assert built.layers[0]["file"] == "backup"
     assert built.layers[-1] == {"type": "seed-json" if entry is SEED else "file"}
+    # Without encryption something else carries the content (Format §8.1).
+    assert [item["type"] for item in built.layers[-2:-1]] == ["7z-inner" if "inner" in names else "open-zip"]
+
+
+def test_the_open_archive_is_an_ordinary_one(tmp_path):
+    """Any program opens it, and it says neither when nor with what it was made."""
+    data = pack.carry(SEED)
+    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+        (found,) = archive.infolist()
+        assert archive.read(found) == SEED.content and found.filename == "seed.json" and found.date_time == (1980, 1, 1, 0, 0, 0)
+    assert pack.carry(SEED) == data and detect.layer_of(data) == "open-zip" and pack.unpack(data) == SEED
+    # Only its comment tells it from a ZIP of the user, or from one with a password.
+    assert detect.layer_of(data[:-4] + b"I8SX") == detect.layer_of(pack.pack(SEED, "debole", "zip")) == detect.layer_of(ZIP.content) == "zip"
+    with pytest.raises(UsageError):
+        pack.carry(Entry("a/b", b""))
+
+
+def test_an_open_archive_that_is_damaged():
+    data = pack.carry(SEED)
+    for damaged in (data[:60] + b"\x00" + data[61:], data[:30] + data[90:]):
+        with pytest.raises(CorruptError):
+            opening.whole(damaged, lambda *_: pytest.fail("asked for a password"))
 
 
 def test_recipe_reveals_nothing_secret():
@@ -51,18 +75,18 @@ def test_recipe_reveals_nothing_secret():
         assert secret not in text
 
 
-def test_containers_without_inner_layer_can_stop():
-    built = chain.protect(ZIP, "x.7z", container=Container("7z", "mio.zip", "debole"))
+def test_a_zip_packed_with_the_commands_can_be_kept_as_it_is():
+    data = pack.pack(ZIP, "debole")
     asked = []
 
     def stop_at_zip(kind, _):
         asked.append(kind)
         return "debole" if kind == "7z" else None
 
-    opened = chain.open_chain(built.data, stop_at_zip)
+    opened = opening.whole(data, stop_at_zip)
     assert opened.content == ZIP.content and opened.name == "mio.zip" and asked == ["7z", "zip"]
     # With the recipe the end of the chain is known: no question about the zip.
-    opened = chain.open_chain(built.data, answer, recipe.Recipe(built.layers))
+    opened = opening.whole(data, answer, recipe.Recipe([chain.container_layer(data, "x.7z")]))
     assert opened.content == ZIP.content
 
 
@@ -74,40 +98,40 @@ def test_wrong_password_can_be_retried():
         errors.append(error and error.key)
         return "sbagliata" if error is None else PASSWORDS[kind]
 
-    assert chain.open_chain(built.data, second_try).seed.words == WORDS_12
+    assert opening.whole(built.data, second_try).seed.words == WORDS_12
     assert errors == [None, "password-or-corrupt"]
 
 
 def test_damaged_header_is_reported_without_asking():
     built = chain.protect(SEED, "x", **layers_for(("inner",)))
     with pytest.raises(CorruptError):
-        chain.open_chain(built.data[:-1], lambda *_: pytest.fail("asked for a password"))
+        opening.whole(built.data[:-1], lambda *_: pytest.fail("asked for a password"))
 
 
 def test_wrong_recipe():
     one = chain.protect(SEED, "x", **layers_for(("inner", "7z")))
     two = chain.protect(SEED, "x", **layers_for(("inner", "7z")))
     with pytest.raises(UsageError):
-        chain.open_chain(one.data, answer, recipe.Recipe(two.layers))
+        opening.whole(one.data, answer, recipe.Recipe(two.layers))
 
 
 def test_recipe_with_another_layer_type():
     built = chain.protect(SEED, "x", **layers_for(("inner",)))
     known = recipe.Recipe([{**built.layers[0], "type": "7z-outer"}, *built.layers[1:]])
     with pytest.raises(UsageError):
-        chain.open_chain(built.data, answer, known)
+        opening.whole(built.data, answer, known)
 
 
 def test_plain_seed_and_unknown_files():
-    assert chain.open_chain(SEED.content, answer).seed.words == WORDS_12
+    assert opening.whole(SEED.content, answer).seed.words == WORDS_12
     with pytest.raises(I8stError):
-        chain.open_chain(b"something else", answer)
+        opening.whole(b"something else", answer)
 
 
 def test_a_seed_that_fails_its_checks_is_declared_and_delivered():
     damaged = json.dumps(json.loads(SEED.content) | {"words": ["abandon"] * 12}).encode()
     packed = chain.protect(Entry("seed.json", damaged), "x", container=Container("7z", "seed.json", "debole"))
-    opened = chain.open_chain(packed.data, answer)
+    opened = opening.whole(packed.data, answer)
     assert opened.problem.key == "checksum" and opened.content == damaged and opened.seed.words == ["abandon"] * 12
 
 

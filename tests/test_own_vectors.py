@@ -36,7 +36,7 @@ def test_the_document_shows_the_same_values():
     for name in ("SEEDJSON-1", "RECIPE-1"):
         del accepted[name]["json"]  # the document gives their inputs and their hash
     del accepted["STEGO-3"]  # by definition the same values as STEGO-1
-    for name in ("WRAP-1", "PACK-1", "PACK-2"):
+    for name in ("WRAP-1", "PACK-1", "PACK-2", "PACK-3"):
         del accepted[name]["sha256"]  # the document describes the content
     for value in values(accepted):
         assert re.sub(r"\s+", "", value) in text, value
