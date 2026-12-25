@@ -321,7 +321,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 ### 7.5 Prova di recupero immediata (C13)
 
 - **R-PROVA-1.** Nell'interfaccia la prova è il ritorno (D66). Scritti il backup e la ricetta, il programma cancella parole e password: da lì in poi conosce solo dove ha messo i due file. Propone poi di tornare subito a riprendere il contenuto, rileggendo i file dal dispositivo e le password dal foglio; si può anche uscire e farlo un altro giorno, e la pagina finale avverte che la prova manca. Se una password sul foglio è sbagliata il programma non può mostrarla di nuovo: si ricomincia da capo, con una seed nuova o con l'originale. Per questo, prima di chiudere, la password generata si può controllare sul foglio (R-PWD-4). Il formato non è in dubbio: ogni strato, appena costruito, viene riaperto e confrontato (R-WRAP-4).
-- **R-PROVA-2.** Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
+- **R-PROVA-2.** Nessun file esistente viene sovrascritto: se il nome è occupato, l'interfaccia ne propone uno libero nella stessa cartella e lo dice. Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
 
 ## 8. Comandi da terminale
 

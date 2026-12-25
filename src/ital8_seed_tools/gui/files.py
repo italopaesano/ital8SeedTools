@@ -5,8 +5,8 @@ from collections.abc import Callable
 
 from gi.repository import GLib, Gtk, Pango
 
-from .. import archive
-from ..errors import I8stError
+from .. import archive, outfile
+from ..errors import I8stError, UsageError
 from ..messages import printable, text
 from . import removable
 from .page import FormPage
@@ -178,28 +178,53 @@ class OpenPage(FormPage):
 
 
 class SavePage(FormPage):
-    """Chooses a folder and a name for a new file."""
+    """Chooses a folder and a name for a new file. No file is ever overwritten: if the name is taken, a free one is proposed.
 
-    def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None, can_go_back: bool = False) -> None:
+    `written` lists all the files that go with a name, or refuses it.
+    """
+
+    def __init__(self, title: str, intro: str, name: str, problem: str = "", folder: str | None = None, can_go_back: bool = False,
+                 written: Callable[[str], list[str]] = outfile.alone) -> None:
         super().__init__(title, intro, problem)
-        self._browser = Browser(lambda path: self._name.set_text(printable(os.path.basename(path))), lambda _: None)
+        self.problem_first()
+        self._wanted = self._proposed = name
+        self._written = written
+        self._browser = Browser(lambda path: self._name.set_text(printable(os.path.basename(path))), self._propose)
         if folder:
             self._browser.folder = folder
         self._name = text_entry(private=False)
         self._name.set_text(name)
         self._name.connect("activate", lambda _: self._done())
-        self.add(self._browser, box(HORIZONTAL, caption(text("gui.files.name")), self._name))
+        self._taken = label("", "note")
+        self._taken.set_visible(False)
+        self.add(self._browser, box(HORIZONTAL, caption(text("gui.files.name")), self._name), self._taken)
         if can_go_back:
             self.action(text("gui.intro.back"), self.finish)
         self.next(self._done, text("gui.files.save"))
 
+    def _propose(self, folder: str) -> None:
+        """In every folder a name that is free there, unless the user has written another one."""
+        if self._name.get_text() != self._proposed:
+            return
+        try:
+            self._proposed = outfile.free_name(folder, self._wanted, self._written)
+        except I8stError:  # not a name for this file: `_done` says why
+            return
+        self._name.set_text(self._proposed)
+        self._taken.set_label(text("gui.files.taken", name=self._wanted, free=self._proposed))
+        self._taken.set_visible(self._proposed != self._wanted)
+
     def _done(self) -> None:
         try:
             name = archive.check_name(self._name.get_text().strip())
+            path = os.path.join(self._browser.folder, name)
+            for other in self._written(path):
+                if os.path.lexists(other):
+                    raise UsageError("file-exists", path=other)
         except I8stError as error:
             self.problem(str(error))
             return
-        self.finish(os.path.join(self._browser.folder, name))
+        self.finish(path)
 
     def shown(self) -> None:
         self._browser.start()

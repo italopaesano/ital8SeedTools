@@ -1,9 +1,24 @@
 """The only place that writes files: never over an existing one, always read back (R-PROVA-2)."""
 
 import hashlib
+import itertools
 import os
+from collections.abc import Callable
 
 from .errors import I8stError, UsageError, VerifyError
+
+
+def alone(path: str) -> list[str]:
+    return [path]
+
+
+def free_name(folder: str, name: str, written: Callable[[str], list[str]] = alone) -> str:
+    """The name itself, or the first of `name-2`, `name-3`… that finds nothing there; `written` lists the files a name stands for."""
+    stem, extension = os.path.splitext(name)
+    for number in itertools.count(1):
+        candidate = name if number == 1 else f"{stem}-{number}{extension}"
+        if not any(os.path.lexists(path) for path in written(os.path.join(folder, candidate))):
+            return candidate
 
 
 def _write_and_compare(descriptor: int, data: bytes) -> None:

@@ -10,7 +10,7 @@ from traces import CALLS, written
 
 TRACED = ["by_hand"]
 CONFIGURED = ["theme_menu"]
-NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "printed_page", "without_encryption", "on_paper", "second_thoughts", "wrong_paper", "protect_words", "protect_and_recover_file",
+NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "printed_page", "without_encryption", "on_paper", "names_already_taken", "second_thoughts", "wrong_paper", "protect_words", "protect_and_recover_file",
          "recover_seed", "unusual_chain", "damaged_seed", "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied",
          "words_cover_by_themselves", "environment_changes", "readable_colours", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
 

@@ -92,6 +92,11 @@ class FormPage(Page):
         self._problem.set_label(sentence(value))
         self._problem.set_visible(bool(value))
 
+    def problem_first(self) -> None:
+        """Right below the title: a page that is taller than the window must not hide what went wrong."""
+        column = self._problem.get_parent()
+        column.reorder_child_after(self._problem, column.get_first_child())
+
 
 class BusyPage(FormPage):
     """The computer is working: its tiles go down one after the other."""

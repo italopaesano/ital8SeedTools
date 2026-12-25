@@ -332,18 +332,19 @@ def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
             path = yield from save(text("gui.save.pdf-title"), text("gui.save.pdf-intro"), name, lambda path: outfile.create(path, pdf), backup, can_go_back=True)
         else:
             path = yield from save(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "ricetta.md",
-                                   lambda path: outfile.create_together(both(path, value, pdf)), backup, can_go_back=True)
+                                   lambda path: outfile.create_together(dict(zip(both(path), (value.to_markdown(), pdf)))), backup,
+                                   can_go_back=True, written=both)
             if path:
                 return path
         page = PaperPage(value, backup is None, page.style, page.sheet, text("gui.treasure.saved", path=path) if path else "")
 
 
-def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
+def both(path: str) -> list[str]:
     """The recipe for the program, and beside it the sheet for people (R-RIC-7)."""
     name, extension = os.path.splitext(path)
     if extension.lower() == ".pdf":
         raise UsageError("recipe-name")
-    return {path: value.to_markdown(), name + ".pdf": pdf}
+    return [path, name + ".pdf"]
 
 
 def print_again(progress: Progress) -> Path:
@@ -356,11 +357,12 @@ def print_again(progress: Progress) -> Path:
         removable.unmount_own()
 
 
-def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "", can_go_back: bool = False) -> Step:
+def save(title: str, intro: str, name: str, write: Callable[[str], None], other: str | None = None, problem: str = "",
+         can_go_back: bool = False, written: Callable[[str], list[str]] = outfile.alone) -> Step:
     """Ask where, warn about unsafe places, write and read back (R-PROVA-2). Returns the path, or nothing if one goes back."""
     folder = None
     while True:
-        path = yield SavePage(title, intro, name, problem, folder, can_go_back)
+        path = yield SavePage(title, intro, name, problem, folder, can_go_back, written)
         if path is None:
             return None
         folder, name = os.path.split(path)

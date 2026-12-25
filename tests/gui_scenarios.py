@@ -820,6 +820,28 @@ def without_encryption(r: Robot) -> None:
     assert take_the_treasure(r) == seed
 
 
+def names_already_taken(r: Robot) -> None:
+    """A recipe of another day is where one saves: it stays, and the new one takes a free name, with its sheet (R-PROVA-2)."""
+    taken = {"ricetta.md": b"vecchia", "ricetta-2.pdf": b"vecchio foglio"}
+    for name, content in taken.items():
+        (HOME / name).write_bytes(content)
+    value = recipe.Recipe([recipe.layer("7z-outer", b"a", "backup.7z"), recipe.layer("seed-json")])
+    on_screen(lambda: r.main.set_default_size(820, 600))
+    on_screen(lambda: r.main._start(lambda _: flows.put_on_paper(value, str(HOME / "backup.7z"))))
+    r.wait("La tua mappa del tesoro")
+    r.click("Salva la mappa")
+    r.wait("Dove salvo la mappa?")
+    assert r.fields() == ["ricetta-3.md"] and "Qui c'è già « ricetta.md »" in r.texts()
+    r.shot("nome-libero")
+    r.click("chiavetta1")
+    assert r.fields() == ["ricetta.md"] and "Qui c'è già" not in r.texts()  # there it is free
+    r.click("Cartella superiore")
+    r.click("Salva")
+    confirm_if_asked(r, "Cosa vuoi fare?")
+    assert recipe.parse((HOME / "ricetta-3.md").read_bytes()).layers == value.layers and (HOME / "ricetta-3.pdf").read_bytes().startswith(b"%PDF")
+    assert all((HOME / name).read_bytes() == content for name, content in taken.items())
+
+
 def second_thoughts(r: Robot) -> None:
     """From the plan, and from half way, one can go back to the crossroads: nothing has been written (R-GUI-11)."""
     straight_to_the_chest(r)
@@ -968,12 +990,12 @@ def protect_and_recover_file(r: Robot) -> None:
     r.wait("Il ritorno")
     r.click("Apri il forziere")
     r.wait("Dove salvo il file recuperato?")
-    assert r.fields() == ["appunti.zip"]
+    assert r.fields() == ["appunti-2.zip"] and "Qui c'è già « appunti.zip »" in r.texts()  # the original is in this folder
     r.shot("salva-file")
-    r.click("Salva")  # the original is in this folder: it must not be overwritten
-    while "esiste già" not in r.texts():
-        if r.title() == "Sei sicuro?":
-            save_anyway(r)
+    on_screen(lambda: r._page()._name.set_text("appunti.zip"))
+    r.click("Salva")  # nothing is overwritten, not even if one insists; and it is said at once, where it can be seen
+    assert "esiste già" in r.texts() and r.title() == "Dove salvo il file recuperato?"
+    assert on_screen(lambda: r._centre(r._page()._problem)[1] < r._centre(r._page()._browser)[1])
     r.click("chiavetta2")
     r.click("Salva")
     confirm_if_asked(r, "Fatto")
@@ -1460,7 +1482,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 

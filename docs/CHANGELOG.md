@@ -14,6 +14,7 @@ Due viaggi al posto dei giochi in fila. **Non ancora per una seed vera.** I back
 - **Tre modi di chiudere la cripta:** 8 parole, un codice di 18 caratteri, una password propria di almeno 14. Prima di chiudere si può controllare il foglio.
 - **La cifratura si può togliere,** ma resta scelta e consigliata: chi la toglie vede prima cosa perde, e il pulsante principale la rimette.
 - **La ricetta è la mappa del tesoro,** e su carta ha tre stili: mappa disegnata, lettera scritta a macchina, foglio semplice. Quattro formati: A4, A5, A6 e Letter.
+- **Salvataggi:** se nella cartella c'è già un file con quel nome il programma ne propone uno libero, invece di rifiutarsi in fondo alla pagina.
 - **Stampa e PDF:** il foglio si salva quante volte si vuole, si stampa dove c'è una stampante, e una ricetta già salvata si può rimettere su carta dalla prima pagina.
 - **Il ritorno** prende il posto della prova di recupero: il programma dimentica tutto, e le parole si rivedono solo rifacendo la strada, subito o un altro giorno. Senza la mappa si va a tentoni, una porta alla volta.
 - **Spiegazione** in due pagine: a parole, poi con le due mappe.
