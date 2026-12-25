@@ -26,7 +26,7 @@ from gi.repository import Gtk
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
 protection.STRENGTHS.insert(0, ("argon2id", QUICK))  # the real cost is measured elsewhere
-CARDS = {"parete": (480, 430), "botola": (780, 430)}  # on the page where the hideout is planned
+CARDS = {"cripta": (182, 430), "parete": (480, 430), "botola": (780, 430)}  # on the page where the hideout is planned
 
 
 # --- pieces of a path -----------------------------------------------------------
@@ -103,12 +103,17 @@ def check_words(r: Robot, shown: list[str], choice: str, wrong: tuple[int, ...] 
     r.wait("Le tue parole")
 
 
-def plan(r: Robot, *rooms: str) -> None:
-    r.wait("Progetta il nascondiglio")
+def touch(r: Robot, *rooms: str) -> list[int]:
+    """The cards of the plan; returns the rooms that are there afterwards."""
     for room in rooms:
         r.click_at(*r.on_board(*CARDS[room]))
     time.sleep(0.5)
-    assert on_screen(lambda: len(r.main._progress.journey.site.rooms)) == 1 + len(rooms)
+    return on_screen(lambda: journey_rooms(r))
+
+
+def plan(r: Robot, *rooms: str) -> None:
+    r.wait("Progetta il nascondiglio")
+    assert len(touch(r, *rooms)) == 1 + len(rooms)
     r.shot("progetto")
     r.click("Si scende")
     r.wait("Il nascondiglio")
@@ -142,7 +147,7 @@ def read_secret(r: Robot) -> str:
     return value
 
 
-def paint_the_wall(r: Robot) -> None:
+def paint_the_wall(r: Robot, bare: bool = False) -> None:
     r.click("Vai alla parete")
     r.wait("Scegli l'immagine")
     r.click("piccola.png")
@@ -150,15 +155,19 @@ def paint_the_wall(r: Robot) -> None:
     r.shot("immagine")
     r.click("copertura.png")
     r.click("Avanti")
+    r.wait("Password della parete")
+    assert ("Senza la cripta" in r.texts()) == bare
     new_password(r, "Password della parete", "nascosta")
     r.wait("Il nascondiglio")
 
 
-def close_the_hatch(r: Robot) -> None:
+def close_the_hatch(r: Robot, bare: bool = False) -> None:
     r.click("Vai alla botola")
     r.wait("Che botola?")
     r.shot("botola")
     r.click("Avanti")
+    r.wait("Password della botola")
+    assert ("Senza la cripta" in r.texts(), "Può essere semplice" in r.texts()) == (bare, not bare)
     new_password(r, "Password della botola", "debole")
     r.wait("Il nascondiglio")
 
@@ -399,9 +408,7 @@ def skipped(r: Robot) -> None:
     assert "Bastano i tuoi dadi." in r.texts()
     r.click("La nascondo")  # without ever showing the words
     r.wait("Progetta il nascondiglio")
-    r.press("1")  # the crypt is always there
-    assert "non si può togliere" in r.texts()
-    r.press("2", "3", "2", "3")  # the numbers of the cards do the same as the mouse
+    r.press("2", "3", "1", "2", "3", "1")  # the numbers of the cards do the same as the mouse
     plan(r)
     code = note_secret(r, "Un codice")
     r.wait("Il nascondiglio")
@@ -567,6 +574,67 @@ def printed_page(r: Robot) -> None:
             assert ("Apri la botola" in text, "Guarda dietro la parete" in text) == ("7z-outer" in chosen, "png" in chosen)
             outside = [line for line, left, right, y in written if not (40 <= left <= right <= 555 or line.isdigit()) or y > 825]
             assert not outside, outside
+
+
+def without_encryption(r: Robot) -> None:
+    """The crypt can be taken away, never by distraction; the way there and the way back work all the same (D64)."""
+    straight_to_the_chest(r)
+    r.click("La nascondo")
+    r.wait("Progetta il nascondiglio")
+    assert touch(r, "cripta") == [] and "scegli almeno un passaggio" in r.texts() and not r.is_active("Si scende")
+    r.shot("niente")
+    assert touch(r, "parete") == [ground.WALL] and "niente protegge davvero" in r.texts() and "è l'unica che protegge" in r.texts()
+    r.shot("senza-cripta")
+    r.click("Si scende")
+    r.wait("Vuoi davvero fare a meno della cripta?")
+    r.shot("sicuro")
+    r.press("Return")  # who does not read gets the crypt back
+    r.wait("Progetta il nascondiglio")
+    assert on_screen(lambda: journey_rooms(r)) == [ground.CRYPT, ground.WALL] and "niente protegge" not in r.texts()
+    assert touch(r, "cripta", "botola") == [ground.WALL, ground.HATCH]
+    r.click("Si scende")
+    r.wait("Vuoi davvero fare a meno della cripta?")
+    r.click("Vado avanti senza")
+    r.wait("Il nascondiglio")
+    assert "Il forziere resta in fondo, senza porta" in r.texts() and "non cifrato: si legge subito" in r.texts()
+    assert journey(r).visible == 4 and not r.exists("Scendi alla cripta")
+    r.shot("si-scende")
+    paint_the_wall(r, bare=True)
+    r.shot("parete")
+    close_the_hatch(r, bare=True)
+    save_files(r, "backup.7z")
+
+    known = recipe.parse((HOME / "chiavetta2/ricetta.md").read_bytes())
+    assert [item["type"] for item in known.layers] == ["7z-outer", "png-lsb-perm", "open-zip", "seed-json"]
+    opened = opening.whole((HOME / "chiavetta1/backup.7z").read_bytes(), lambda kind, _: {"7z": "debole", "png": "nascosta"}[kind], known)
+    seed = opened.seed.words
+    r.click("Torno a prenderlo adesso")
+    r.wait("Il ritorno")
+    assert "Il forziere" in r.texts() and "La cripta" not in r.texts()
+    open_door(r, "Vai alla botola", "La botola", "debole")
+    open_door(r, "Vai alla parete", "La parete", "nascosta")
+    assert take_the_treasure(r) == seed
+    assert "non è cifrato" in r.texts() and known.fingerprint in r.texts()
+    r.shot("fine")
+    r.click("Un'altra operazione")
+
+    begin(r, "Recupera")  # the same in the dark: nothing tells that there is no crypt, until one gets there
+    r.wait("Scegli il backup")
+    r.click("chiavetta1")
+    r.click("backup.7z")
+    r.click("Avanti")
+    r.wait("Hai la mappa del tesoro?")
+    r.click("No, vado a tentoni")
+    open_door(r, "Avanti, a tentoni", "La botola", "debole")
+    r.wait("È un'immagine")
+    r.click("Sì, prova")
+    r.wait("Il ritorno")
+    assert "ancora da scoprire" in r.texts() and "Il forziere" not in r.texts()
+    open_door(r, "Avanti, a tentoni", "La parete", "nascosta")
+    r.wait("Il ritorno")
+    r.shot("al-buio")
+    assert "La cripta non c'è" in r.texts() and "Il forziere" in r.texts()
+    assert take_the_treasure(r) == seed
 
 
 def second_thoughts(r: Robot) -> None:
@@ -1018,7 +1086,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         return trip
 
     def digging(done, *rooms):
-        dig = hideout.Dig(ground.Site(*rooms))
+        dig = hideout.Dig(ground.Site(rooms))
         dig.place = done
         for stop in range(1, done + 1):
             dig.finish(stop)
@@ -1087,9 +1155,13 @@ def every_page_in_every_theme(r: Robot) -> None:
         "ridigita": words.RetypePage,
         "scrivi": words.EnterWordsPage,
         "lunghezza": lambda: flows.length_page(session),
-        "progetto": with_journey(lambda: digging(0, False, True), lambda dig: hideout.Design(dig, True)),
-        "scavo": with_journey(lambda: digging(2, True, True), lambda dig: hideout.GroundMap(dig, ground.HATCH, True)),
-        "solo-cripta": with_journey(lambda: digging(1, False, False), lambda dig: hideout.GroundMap(dig, ground.FILE, True)),
+        "progetto": with_journey(lambda: digging(0, ground.CRYPT, ground.HATCH), lambda dig: hideout.Design(dig, True)),
+        "progetto-senza-cripta": with_journey(lambda: digging(0, ground.WALL, ground.HATCH), lambda dig: hideout.Design(dig, True)),
+        "progetto-vuoto": with_journey(lambda: digging(0), lambda dig: hideout.Design(dig, True)),
+        "senza-cripta": flows.without_crypt,
+        "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, True)),
+        "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, True)),
+        "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, True)),
         "con-cosa": lambda: protection.KindPage(True, "memoria insufficiente: servono 2048 MiB liberi, ce ne sono 1000"),
         "password-mia": protection.OwnPasswordPage,
         "contenitore": lambda: protection.ContainerPage("contenuto.i8st"),
@@ -1097,6 +1169,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "mappa": lambda: treasure.TreasurePage(drawn),
         "nascosto": protection.BuriedPage,
         "ritorno": with_journey(lambda: coming_back(2, True, whole), lambda back: hideout.ReturnMap(back, 3)),
+        "ritorno-senza-cripta": with_journey(lambda: coming_back(2, True, whole[:2]), lambda back: hideout.ReturnMap(back, 3)),
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
         "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
         "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
@@ -1186,7 +1259,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, readable_colours, every_page_in_every_theme, theme_menu, *COMMANDS]
 

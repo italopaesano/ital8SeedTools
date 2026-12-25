@@ -223,6 +223,7 @@ vectors = "verifica il programma stesso con i vettori di prova (servono circa 2 
 age = "segnala se conviene ricifrare: più di 10 anni o parametri deboli"
 
 [gui]
+carrying = "Preparo il contenuto…"
 encrypting = "Chiudo la cripta e verifico che si riapra…"
 hiding = "Dipingo la parete…"
 next = "Avanti"
@@ -290,7 +291,7 @@ title = "Cosa vuoi fare?"
 generate = "Genera una nuova seed"
 generate-text = "Il computer la pesca, tu la rafforzi. Poi salvi le parole, oppure le nascondi."
 protect = "Proteggi una seed o un file"
-protect-text = "Quello che hai già finisce in un nascondiglio cifrato, con la mappa per ritrovarlo."
+protect-text = "Quello che hai già finisce in un nascondiglio, con la mappa per ritrovarlo."
 recover = "Recupera un backup"
 recover-text = "Si torna al nascondiglio e si aprono le porte una alla volta, con le tue password."
 
@@ -315,8 +316,8 @@ dice = "I dadi:"
 dice-text = "lanciane di veri. Sono l'unica fonte fuori dal computer, quindi la più preziosa."
 key-end = "Alla fine la chiave diventa 24 parole, da scrivere su carta."
 hide = "Come si nasconde (facoltativo)"
-crypt = "La cifratura:"
-crypt-text = "una password chiude le parole in un file illeggibile. È il solo passaggio che protegge davvero."
+crypt = "La cifratura, consigliata:"
+crypt-text = "una password rende il file illeggibile. È il solo passaggio che protegge davvero."
 wall = "L'immagine,"
 wall-text = "se la vuoi: il file sparisce dentro una foto qualunque."
 hatch = "L'archivio,"
@@ -350,7 +351,7 @@ chest-text = "le tue 24 parole: valgono finché tiene anche un solo lucchetto"
 
 [gui.intro.ground]
 title = "Poi sotto terra: il nascondiglio"
-crypt = "La cripta"
+crypt = "La cripta, consigliata"
 crypt-text = "in fondo: una password cifra le parole, e protegge davvero"
 wall = "La parete, se vuoi"
 wall-text = "un'immagine qualunque, che nasconde il passaggio"
@@ -420,10 +421,12 @@ hide-note = "con una mappa del tesoro"
 [gui.design]
 title = "Progetta il nascondiglio"
 hint = "Scegli da quali passaggi deve passare chi scava: la mappa si costruisce mentre scegli."
-always = "La cripta non si può togliere: senza, chi trova il file legge subito quello che contiene."
+bare = "Senza la cripta niente protegge davvero: chi trova il file può arrivare a leggere tutto."
+nothing = "Così non c'è nessuna porta: scegli almeno un passaggio."
 go = "Si scende"
 crypt = "Cifra tutto con una password."
-crypt-role = "Protegge davvero: c'è sempre."
+crypt-role = "Protegge davvero: consigliata."
+crypt-missing = "Consigliata: è l'unica che protegge."
 wall = "Mette tutto dentro un'immagine."
 wall-role = "Nasconde: chi la guarda vede quella."
 hatch = "Chiude tutto in un archivio."
@@ -434,6 +437,13 @@ hatch-role = "Scoraggia i curiosi."
 2 = "Due password da scrivere sul foglio: una per porta. Se ne manca una, il tesoro è perso."
 3 = "Tre password da scrivere sul foglio: una per porta. Se ne manca una, il tesoro è perso."
 
+[gui.bare]
+title = "Vuoi davvero fare a meno della cripta?"
+risk = "Un'immagine e un archivio nascondono, non proteggono: chi trova il file e indovina le loro password legge subito quello che c'è dentro. Per chi ci prova sul serio, con un computer, è molto più facile che con la cripta."
+advice = "La cripta è l'unica porta fatta per resistere anche a loro. Costa una password in più da scrivere sul foglio."
+back = "Rimetti la cripta (consigliato)"
+go = "Vado avanti senza"
+
 [gui.ground]
 title = "Il nascondiglio"
 crypt = "La cripta"
@@ -441,6 +451,7 @@ wall = "La parete"
 hatch = "La botola"
 file = "Il file"
 map = "La mappa"
+chest = "Il forziere"
 open = "aperta"
 
 [gui.ground.note]
@@ -449,6 +460,7 @@ wall = "un'immagine"
 hatch = "un archivio"
 file = "il backup"
 map = "la ricetta"
+chest = "senza porta"
 
 [gui.ground.done]
 crypt = "chiusa a chiave"
@@ -464,6 +476,10 @@ hatch = "Quasi in superficie si mette la botola: un archivio dall'aria qualunque
 file = "Il nascondiglio è finito. Fuori ti resta in mano una cosa sola: un file."
 map = "Sei proprio sopra il tesoro: resta da disegnare la mappa per ritrovarlo."
 
+[gui.ground.first]
+wall = "Il forziere resta in fondo, senza porta. Risalendo si dipinge la parete: un'immagine che lo nasconde."
+hatch = "Il forziere resta in fondo, senza porta. Quasi in superficie si mette la botola: un archivio."
+
 [gui.ground.go]
 crypt = "Scendi alla cripta"
 wall = "Vai alla parete"
@@ -474,6 +490,7 @@ map = "Disegna la mappa"
 [gui.boxes]
 said = "Cosa incontra chi scava, da fuori verso dentro. Solo la cripta protegge davvero: il resto nasconde."
 said-one = "Cosa incontra chi scava: una porta sola, ma è quella che protegge davvero."
+said-bare = "Cosa incontra chi scava, da fuori verso dentro. Senza la cripta niente protegge davvero."
 said-back = "Da fuori verso dentro, una porta alla volta. Le password sono solo sul tuo foglio."
 unknown = "ancora da scoprire"
 crypt = "una password"
@@ -482,6 +499,7 @@ wall = "un'immagine"
 wall-role = "nasconde"
 hatch = "un archivio"
 hatch-role = "scoraggia i curiosi"
+chest = "non cifrato: si legge subito"
 
 [gui.boxes.kind]
 words = "8 parole"
@@ -621,6 +639,7 @@ title = "Scegli l'immagine"
 intro = "Sarà la parete: chi la guarda vede solo lei. Un PNG di almeno {pixels} pixel, per esempio {side} × {side}. Meglio se nata PNG: una schermata, un grafico, una scansione. Una fotografia in PNG è insolita."
 password-title = "Password della parete"
 password-intro = "Serve per ritrovare i dati nascosti nell'immagine. Sceglila tu e scrivila sul foglio."
+password-bare = "Senza la cripta questa password conta molto di più: chi la indovina arriva al contenuto. Falla lunga, almeno 14 caratteri, e scrivila sul foglio."
 
 [gui.container]
 title = "Che botola?"
@@ -630,6 +649,7 @@ zip = "Archivio zip: il nome del file resta visibile"
 name = "Nome del file all'interno"
 password-title = "Password della botola"
 password-intro = "Può essere semplice: serve solo a scoraggiare i curiosi. Non riusare quella della parete. Scrivila sul foglio."
+password-bare = "Senza la cripta questa password conta molto di più: chi la indovina arriva al contenuto. Falla lunga, almeno 14 caratteri, diversa da quella della parete, e scrivila sul foglio."
 
 [gui.recipe]
 title = "Cosa può dire la mappa?"
@@ -711,6 +731,7 @@ right = "La porta si è aperta: la password sul foglio è giusta. Avanti."
 dark = "Senza la mappa si va a tentoni: il programma guarda il file e trova la prossima porta."
 dark-more = "Una porta è aperta. Dietro c'è altro, ma non sai ancora cosa."
 last = "L'ultima porta è aperta: il forziere è davanti a te."
+last-bare = "Le porte sono tutte aperte. La cripta non c'è: il forziere è in fondo, e si apre da solo."
 
 [gui.return.go]
 crypt = "Vai alla cripta"
@@ -767,6 +788,7 @@ recipe = "Mappa"
 file = "File recuperato"
 on-paper = "Le parole adesso sono solo sul tuo foglio."
 not-tried = "Il ritorno non è ancora stato provato: prima di fidarti di questo nascondiglio, fallo da « Recupera un backup »."
+bare = "Questo backup non è cifrato, è solo nascosto: custodiscilo come custodiresti l'originale."
 memory = "Per cancellare ogni traccia dalla memoria spegni il computer."
 again = "Un'altra operazione"
 

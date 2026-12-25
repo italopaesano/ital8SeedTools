@@ -189,10 +189,17 @@ def existing_entry(path: str) -> Entry:
 def hide(progress: Progress, content: Callable[[], Entry], session: Generation | None) -> Step:
     """The second journey, from the bottom up. Returns nothing to go back to the crossroads, if there was one."""
     can_go_back = session is not None
-    dig = progress.journey = Dig(Site(False, False))
-    if not (yield Design(dig, can_go_back)):
-        return None
+    dig = progress.journey = Dig(Site({CRYPT}))
+    while True:
+        if not (yield Design(dig, can_go_back)):
+            return None
+        if not dig.site.bare or not (yield without_crypt()):
+            break
+        dig.plan(Site({CRYPT, *dig.site.rooms}))
     builder, notes, backup, drawn = Builder(content()), [], "", ""
+    if dig.site.bare:
+        yield Background(builder.carry, text("gui.carrying"))
+        notes.append(text("gui.finish.bare"))
     for stage in dig.site.order:
         if (yield GroundMap(dig, stage, can_go_back)) == "back":
             return None
@@ -200,9 +207,9 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
         if stage == CRYPT:
             dig.kind = yield from close_crypt(builder, session)
         elif stage == WALL:
-            yield from paint_wall(builder, notes)
+            yield from paint_wall(builder, notes, dig.site.bare)
         elif stage == HATCH:
-            yield from close_hatch(builder)
+            yield from close_hatch(builder, dig.site.bare)
         elif stage == FILE:
             backup = yield from save(text("gui.save.backup-title"), text("gui.save.backup-intro"), suggested_name(builder.data, "backup"),
                                      lambda path: outfile.create(path, builder.data))
@@ -212,6 +219,11 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
             drawn = yield from draw_map(builder, backup)
         dig.finish(dig.current)
     return Hidden(backup, drawn, notes)
+
+
+def without_crypt() -> ConfirmPage:
+    """Allowed, but never by distraction: the main button puts it back (D64)."""
+    return ConfirmPage(text("gui.bare.title"), [text("gui.bare.risk"), text("gui.bare.advice")], text("gui.bare.back"), text("gui.bare.go"))
 
 
 def close_crypt(builder: Builder, session: Generation | None) -> Step:
@@ -254,7 +266,8 @@ def new_secret(kind: str, session: Generation | None, with_dice: bool) -> Step:
     return secret
 
 
-def paint_wall(builder: Builder, notes: list[str]) -> Step:
+def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
+    """Without the crypt the passwords of the other doors are all there is: the program says so when it asks for them."""
     preferences, warnings = settings.load()
     notes += warnings
     needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
@@ -270,15 +283,15 @@ def paint_wall(builder: Builder, notes: list[str]) -> Step:
     side = int(needed**0.5) + 1
     cover = yield OpenPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", "."), side=side),
                            usable_cover, suffixes=(".png",))
-    chosen = yield NewPasswordPage(text("gui.cover.password-title"), text("gui.cover.password-intro"))
+    chosen = yield NewPasswordPage(text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
     yield Background(lambda: builder.add_hiding(Hiding(cover, chosen, preferences.min_pixels)), text("gui.hiding"))
     if builder.lost_metadata:
         notes.append(text("cli.lost-metadata", names=", ".join(builder.lost_metadata)))
 
 
-def close_hatch(builder: Builder) -> Step:
+def close_hatch(builder: Builder, bare: bool) -> Step:
     kind, name = yield ContainerPage(suggested_name(builder.data, "contenuto"))
-    chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-intro"))
+    chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-bare" if bare else "gui.container.password-intro"))
     yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
 
 
@@ -358,18 +371,18 @@ def recover(progress: Progress) -> Path:
 
 def come_back(progress: Progress, data: bytes, known: recipe.Recipe | None, losing: str) -> Step:
     """Every door, then the treasure. Returns the rows for the last page, or nothing to start again."""
-    kinds = {name: kind for kind, name in chain.RECIPE_TYPE.items()}
-    rooms = [ROOMS[kinds[item["type"]]] for item in known.layers if item["type"] in kinds] if known else None
+    doors = {chain.RECIPE_TYPE[kind]: room for kind, room in ROOMS.items()}
+    rooms = [doors[item["type"]] for item in known.layers if item["type"] in doors] if known else None
     secret = next((item.get("password", "") for item in known.layers if item["type"] == recipe.ENVELOPE), "") if known else ""
     secret = secret if secret in password.KINDS else ""
     # An unusual chain, made with the commands, has no map: its doors are opened all the same.
-    drawable = rooms is None or Back.can_draw(rooms) and rooms[-1:] == [CRYPT]
-    back = progress.journey = Back(rooms, secret) if drawable else None
+    back = progress.journey = Back(rooms, secret) if rooms is None or Back.can_draw(rooms) else None
     opened = yield from open_doors(progress, data, known, back, losing, secret)
     if opened is None:
         return None
     back = progress.journey
-    if back and CRYPT in back.opened:
+    if back and back.rooms and back.opened == {*back.rooms}:  # nobody stopped in front of a closed door
+        back.complete = True
         yield ReturnMap(back, len(back.rooms) + 1)
         back.current = len(back.rooms) + 1
     return (yield from take_treasure(progress, opened, bool(known)))

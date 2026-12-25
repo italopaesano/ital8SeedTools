@@ -2,6 +2,7 @@
 
 import math
 import time
+from collections.abc import Collection
 
 import cairo
 
@@ -27,11 +28,15 @@ STONES = ((78, 232, 5), (128, 284, 4), (96, 350, 6), (258, 246, 4), (300, 296, 5
           (690, 302, 5), (744, 356, 6), (838, 252, 4), (872, 316, 6), (806, 346, 4), (520, 206, 3), (642, 196, 3), (250, 372, 3), (900, 206, 4))
 
 
+def _length(way: Leg) -> float:
+    return sum(math.dist(start, end) for start, end in zip(way, way[1:]))
+
+
 def along(legs: list[Leg], place: float) -> tuple[float, float, str]:
     """Where one is, 1.5 being half way along the second leg, and how one moves there: ladder, left or right."""
     leg = min(int(place), len(legs) - 1)
     pieces = list(zip(legs[leg], legs[leg][1:]))
-    left = (place - leg) * sum(math.dist(start, end) for start, end in pieces)
+    left = (place - leg) * _length(legs[leg])
     for number, (start, end) in enumerate(pieces, 1):
         length = math.dist(start, end)
         if left <= length or number == len(pieces):
@@ -42,49 +47,55 @@ def along(legs: list[Leg], place: float) -> tuple[float, float, str]:
 
 
 class Site:
-    """Only the rooms that were chosen, with the tunnels they need; the crypt is always there.
+    """Only the rooms that were chosen, with the tunnels they need.
 
-    `legs` is the way to hide the treasure, `back` the one to take it again.
+    The chest always has its cave: the crypt is what closes it. `legs` is the way to hide the treasure, `back` the one
+    to take it again: they stop only where there is something to do.
     """
 
-    def __init__(self, wall: bool = True, hatch: bool = True) -> None:
-        self.rooms = [CRYPT] + [WALL] * wall + [HATCH] * hatch
+    def __init__(self, rooms: Collection[int] = (CRYPT, WALL, HATCH)) -> None:
+        self.rooms = sorted(rooms)
+        self.bare = CRYPT not in self.rooms
         self.order = [*self.rooms, FILE, MAP]
-        # The shaft that goes up from each room; the last one comes out in the open.
-        self.shafts = {CRYPT: 420 if len(self.rooms) > 1 else 614, WALL: 614, HATCH: 762}
-        self.exit = self.shafts[self.rooms[-1]]
-        x, y = ROOMS[CRYPT]
-        x += BESIDE[CRYPT]
-        self.legs: list[Leg] = [[(104, SURFACE), (190, SURFACE), (190, y), (x, y)]]
-        for before, room in zip(self.rooms, self.rooms[1:]):
-            shaft, (px, py) = self.shafts[before], ROOMS[room]
-            self.legs.append([(x, y), (shaft, y), (shaft, py), (px + BESIDE[room], py)])
-            x, y = self.legs[-1][-1]
+        caves = [CRYPT, *(room for room in self.rooms if room != CRYPT)]
+        # The shaft that goes up from each cave; the last one comes out in the open.
+        self.shafts = {CRYPT: 420 if len(caves) > 1 else 614, WALL: 614, HATCH: 762}
+        self.exit = self.shafts[caves[-1]]
         self.file = 584 if HATCH in self.rooms else 470, SURFACE  # where the file is saved
-        self.legs.append([(x, y), (self.exit, y), (self.exit, SURFACE), self.file])
-        self.legs.append([self.file, MARKED])
-        self.back = self._way_back()
+        x, y = ROOMS[CRYPT]
+        self.entry: Leg = [(190, SURFACE), (190, y), (x + BESIDE[CRYPT], y)]
+        self.tunnels: list[Leg] = []  # from each cave to the next one, and then out
+        x += BESIDE[CRYPT]
+        for before, room in zip(caves, caves[1:]):
+            shaft, (px, py) = self.shafts[before], ROOMS[room]
+            self.tunnels.append([(x, y), (shaft, y), (shaft, py), (px + BESIDE[room], py)])
+            x, y = self.tunnels[-1][-1]
+        self.tunnels.append([(x, y), (self.exit, y), (self.exit, SURFACE)])
+        self.legs = [[(104, SURFACE), *self.entry], *self.tunnels[:-1], [*self.tunnels[-1], self.file], [self.file, MARKED]]
+        self.laid = 1.0  # how much of the first leg is done when the chest is put down
+        if self.bare:  # on the way, without stopping
+            before = _length([*self.legs[0][:-1], ROOMS[CRYPT]])
+            self.legs[:2] = [self.legs[0] + self.legs[1][1:]]
+            self.laid = before / _length(self.legs[0])
+        self.back = self._way_back(caves)
 
-    def _way_back(self) -> list[Leg]:
+    def _way_back(self, caves: list[int]) -> list[Leg]:
         """One stops in front of every door, on the side one comes from; the last leg reaches the chest."""
         legs, way, y, shaft = [], [MARKED], SURFACE, self.exit
-        for number, room in enumerate(reversed(self.rooms), 1):
+        for number, room in enumerate(reversed(caves), 1):
             x, level = ROOMS[room]
             if room == HATCH:  # it closes the shaft: the stop is in the open
                 way.append((shaft - 40, SURFACE))
                 legs.append(way)
                 way = [way[-1]]
-            way += [(shaft, y), (shaft, level)]
-            if room == HATCH:
-                way.append((x, level))
-            else:
-                way.append((x + BESIDE[room], level))
+            way += [(shaft, y), (shaft, level), (x if room == HATCH else x + BESIDE[room], level)]
+            if room in self.rooms and room != HATCH:
                 legs.append(way)
                 way = [way[-1]]
-            if number < len(self.rooms):
-                y, shaft = level, self.shafts[self.rooms[-number - 1]]
+            if number < len(caves):
+                y, shaft = level, self.shafts[caves[-number - 1]]
         x, level = ROOMS[CRYPT]
-        return [*legs, [(x + BESIDE[CRYPT], level), (x + 27, level)]]
+        return [*legs, [*way, (x + 27, level)]]
 
     def index(self, stage: int) -> int:
         """The number of a stage in the journey: only the chosen ones count."""
@@ -127,16 +138,14 @@ def _section(c, theme: Theme) -> None:
 
 
 def _tunnels(c, theme: Theme, site: Site, shaft_open: bool) -> None:
-    """The shaft used to go down is filled up once the crypt is closed."""
+    """The shaft used to go down is filled up once the chest is there for good."""
     c.save()
     c.rectangle(*INSIDE)
     c.clip()
     c.set_line_join(1)
     c.set_line_cap(1)
-    routes = [leg[1:] if number == 0 else leg[:-1] if number == len(site.legs) - 2 else leg for number, leg in enumerate(site.legs[:-1])]
-    if not shaft_open:
-        x, y = ROOMS[CRYPT]
-        routes[0] = [(x - 44, y), (x + BESIDE[CRYPT], y)]
+    x, y = ROOMS[CRYPT]
+    routes = [site.entry if shaft_open else [(x - 44, y), site.entry[-1]], *site.tunnels]
     for width, colour in ((41, mix(cavity(theme), soils(theme)[3], 0.55)), (36, cavity(theme))):
         for route in routes:
             line(c, *((px, py - 17 if py > SURFACE else 158) for px, py in route))
@@ -144,7 +153,7 @@ def _tunnels(c, theme: Theme, site: Site, shaft_open: bool) -> None:
     c.set_line_cap(0)
     c.set_line_join(0)
     ladders = [(190, SURFACE, ROOMS[CRYPT][1])] if shaft_open else []
-    for leg in site.legs[1:-1]:
+    for leg in site.tunnels:
         ladders += [(a[0], b[1], a[1]) for a, b in zip(leg, leg[1:]) if a[0] == b[0]]
     for px, high, low in ladders:
         high = max(high, SURFACE + 2)
@@ -173,34 +182,36 @@ def room_at(x: float, y: float) -> int | None:
 
 
 def _missing_rooms(c, theme: Theme, site: Site) -> None:
-    """While planning: where the rooms not chosen yet would be."""
+    """While planning: where the rooms not chosen would be. The cave of the crypt is there anyway, and it is dark."""
     for room in ROOMS:
         if room not in site.rooms:
+            colour, alpha = (theme.ivory[0], 0.9) if room == CRYPT else (theme.text, 0.55)
             _oval(c, room)
-            stroke(c, theme.text, 1.6, 0.55, (5, 5))
+            stroke(c, colour, 1.6, alpha, (5, 5))
             x, y = ROOMS[room][0], ROOMS[room][1] - SIZES[room][1] * 0.62
             line(c, (x - 8, y), (x + 8, y))
             line(c, (x, y - 8), (x, y + 8))
-            stroke(c, theme.text, 2.4, 0.55)
+            stroke(c, colour, 2.4, alpha)
 
 
-def _rooms(c, theme: Theme, site: Site, closed: set[int], opened: set[int] = frozenset(), lid: float = 0) -> None:
-    """`closed` and `opened` say what has been done to each door; `lid` is how open the chest is."""
+def _rooms(c, theme: Theme, site: Site, laid: bool, closed: set[int], opened: set[int] = frozenset(), lid: float = 0) -> None:
+    """`laid` tells whether the chest is in its cave, `closed` and `opened` what has been done to each door."""
     c.save()
     c.rectangle(*INSIDE)
     c.clip()
-    for room in site.rooms:
+    for room in {CRYPT, *site.rooms}:
         _oval(c, room)
         board.fill(c, cavity(theme))
     c.restore()
 
-    x, y = ROOMS[CRYPT]  # an arch of stone, with a gate and a lock
-    c.new_path()
-    c.move_to(x - 21, y + 1)
-    c.arc(x, y - 21, 21, math.pi, 0)
-    c.line_to(x + 21, y + 1)
-    stroke(c, mix(STEEL[0], WOOD[0], 0.35), 5)
-    if CRYPT in closed | opened:
+    x, y = ROOMS[CRYPT]
+    if not site.bare:  # an arch of stone, with a gate and a lock
+        c.new_path()
+        c.move_to(x - 21, y + 1)
+        c.arc(x, y - 21, 21, math.pi, 0)
+        c.line_to(x + 21, y + 1)
+        stroke(c, mix(STEEL[0], WOOD[0], 0.35), 5)
+    if laid:
         chest(c, x, y, 30, theme, opened=lid)
     if CRYPT in closed:
         for bar in (-14.8, -7.4, 0, 7.4, 14.8):
@@ -278,18 +289,25 @@ def write_place(c, theme: Theme, name: str, note: str, x: float, y: float, dark:
     board.write(c, note, x, y + 17, 12.5, colour, align=0, alpha=0.8)
 
 
+def write_bare(c, theme: Theme, site: Site, dark: bool = False) -> None:
+    """Without the crypt, the chest itself has a name on the map."""
+    write_place(c, theme, text("gui.ground.chest"), text("gui.ground.note.chest"), *name_place(site, CRYPT), dark=dark)
+
+
 def draw_ground(c, theme: Theme, dig, here: float, target: int = 0, names: bool = True, walking: bool = False, planning: bool = False) -> None:
     """The way to hide the treasure; while `planning`, the rooms that can still be added too."""
     site, closed = dig.site, dig.closed
-    buried = CRYPT in closed
+    laid = here >= site.laid if site.bare else CRYPT in closed
     sheet(c, theme, SHEET[:2])
     _section(c, theme)
-    _tunnels(c, theme, site, shaft_open=not buried)
-    _rooms(c, theme, site, closed)
+    _tunnels(c, theme, site, shaft_open=here < 1 if site.bare else not laid)
+    _rooms(c, theme, site, laid, closed)
     if planning:
         _missing_rooms(c, theme, site)
     x, y, way = along(site.legs, here)
-    explorer(c, x, y, theme, time.monotonic() if walking else 0, ladder=way == "ladder" and here % 1 > 0.02, loaded=not buried, left=way == "left")
+    explorer(c, x, y, theme, time.monotonic() if walking else 0, ladder=way == "ladder" and here % 1 > 0.02, loaded=not laid, left=way == "left")
+    if names and laid and site.bare:
+        write_bare(c, theme, site)
     for stop, stage in enumerate(site.order, 1) if names else ():
         in_the_open = stage in (FILE, MAP)
         px, py = {FILE: site.file, MAP: MARKED}.get(stage, (0, 0))
@@ -306,7 +324,7 @@ def draw_return(c, theme: Theme, back, here: float, target: int, walking: bool, 
     sheet(c, theme, SHEET[:2])
     _section(c, theme)
     _tunnels(c, theme, site, shaft_open=False)
-    _rooms(c, theme, site, set(site.rooms) - opened, opened, lid)
+    _rooms(c, theme, site, True, set(site.rooms) - opened, opened, lid)
     if back.known:
         _small_map(c, theme)
     x, y, way = along(site.back, here)
@@ -318,4 +336,6 @@ def draw_return(c, theme: Theme, back, here: float, target: int, walking: bool, 
         note = text("gui.ground.open") if room in opened else back.stops[number].note
         write_place(c, theme, back.stops[number].name, note, *((site.exit + 58, 169) if hatch else name_place(site, room)), dark=not back.known)
         stamp(c, theme, back, number, *((site.exit + 38, 176) if hatch else above(room)), target)
+    if back.bare:
+        write_bare(c, theme, site, dark=not back.known)
     explorer(c, x, y, theme, time.monotonic() if walking else 0, ladder=way == "ladder" and here % 1 > 0.02, left=way == "left" and here > 0)

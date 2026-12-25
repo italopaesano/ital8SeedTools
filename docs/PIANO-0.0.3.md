@@ -129,7 +129,7 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 ### Passo 10 — Cifratura facoltativa e ricetta su carta (25/12/2026)
 
 - [x] **10.1** Contenuto senza cripta: uno zip senza password come ultimo strato; catena, ricetta, formato, procedura manuale, seconda implementazione
-- [ ] **10.2** Interfaccia: la cripta si può togliere, con un avviso; progetto, mappe, scatole, ritorno
+- [x] **10.2** Interfaccia: la cripta si può togliere, con un avviso; progetto, mappe, scatole, ritorno
 - [ ] **10.3** Ricetta su carta: più stili, più fogli, con l'anteprima
 - [ ] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
 - [ ] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta

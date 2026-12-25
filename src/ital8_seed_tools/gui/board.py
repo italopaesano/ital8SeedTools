@@ -98,6 +98,12 @@ def mark(c, kind: str, x: float, y: float, size: float, colour: Colour | str) ->
     c.set_line_join(0)
 
 
+def width(c, value: str, size: float, font: str = "Rubik", bold: bool = False) -> float:
+    c.select_font_face(font, 0, 1 if bold else 0)
+    c.set_font_size(size)
+    return c.text_extents(value).x_advance
+
+
 def write(c, value: str, x: float, y: float, size: float, colour: Colour | str, font: str = "Rubik", bold: bool = False,
           align: float = 0.5, alpha: float = 1) -> float:
     """Centred vertically on y; `align` 0 is left, 1 is right. Returns the width."""
