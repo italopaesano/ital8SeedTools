@@ -141,29 +141,31 @@ Da rivedere: nessuna di queste è scritta nella pietra.
 - [x] **10.4** Stampa dal programma dove c'è una stampante; PDF da solo; una mappa già salvata si può ristampare
 - [x] **10.5** Prove: scenari, stampa vera in macchina virtuale, errori messi apposta
 - [x] **10.6** Documenti
-- [ ] **10.7** Verifica completa e immagine live
+- [x] **10.7** Verifica completa e immagine live
 
 ## Cosa guardare
 
-**Cosa è stato verificato** (24/12/2026)
+**Cosa è stato verificato** (25/12/2026)
 
-- `nix flake check` per intero sul commit `8ecb43e`: 435 prove di nucleo e comandi, 24 percorsi dell'interfaccia con tasti e clic veri, vettori uguali tra le due implementazioni, hardware simulato, immagine live dall'accensione allo spegnimento.
-- L'immagine live, in macchina virtuale: andata, ritorno subito e ritorno un altro giorno dalle due chiavette, con un chip simulato; i dischi interni non si toccano.
-- I backup fatti con la 0.0.1 e la 0.0.2 si aprono, con e senza ricetta.
-- 63 errori messi apposta nel codice nuovo: le prove li vedono tutti, dopo averne chiusi quattro buchi.
-- Disegnare le mappe costa meno di 12 millisecondi a fotogramma, anche a tutto schermo.
-- Immagine live `ital8-seed-tools-0.0.3-live.iso`, dal commit `844baf6`. SHA-256: `b2f234c6eb2439aedf629672b5595089ebc31ee2f31c555eb8e97db77c49d9fc`.
+- `nix flake check` per intero sul commit `b1a093e`: 459 prove di nucleo e comandi, 26 percorsi dell'interfaccia con tasti e clic veri, vettori uguali tra le due implementazioni, hardware simulato, stampa, immagine live dall'accensione allo spegnimento.
+- **Senza cripta:** andata, ritorno con la mappa e ritorno al buio. Il file si riapre anche a mano, con i soli comandi della procedura, e con la seconda implementazione.
+- **I fogli:** ogni catena in tre stili e quattro formati, riletti dal PDF. Ogni parola è dentro i margini e nessuna è coperta. A4 e Letter stanno in una pagina, A5 e A6 al massimo in due.
+- **La stampa:** in macchina virtuale, con un sistema di stampa vero e una stampante che produce PDF. Il foglio esce identico all'anteprima. Il sistema di stampa ne tiene una copia: la pagina lo dice.
+- L'immagine live, in macchina virtuale: andata, ritorno subito, ritorno un altro giorno, e la stessa ricetta rifatta come lettera. I dischi interni non si toccano.
+- I backup fatti con la 0.0.1 e la 0.0.2 si aprono, con e senza ricetta, e le loro ricette si possono mettere su carta.
+- Errori messi apposta nel codice nuovo: 63 per i due viaggi, visti tutti. 60 per la cripta facoltativa e i fogli: visti tutti tranne uno, che non cambia niente di visibile. Per arrivarci sono stati chiusi tredici buchi nelle prove.
+- Immagine live `ital8-seed-tools-0.0.3-live.iso`, dal commit `b1a093e`. SHA-256: `01c4cafd53d499337a3f9792ef1e73b089802c029b2231860a46644090798f6c`.
 
 **Domande rimaste al maintainer**
 
-1. **Nascondere senza cifratura.** Alla domanda A o B non c'è stata risposta: vale A, la cripta c'è sempre (decisione 10, D64).
+1. **« In vari formati »:** è stato inteso come formati di foglio (E17). Se servono altri tipi di file, come un'immagine PNG, si aggiungono.
 2. **Il corollario C3 del manifesto** chiede una fonte fisica esterna al computer; il programma la consiglia e dice quando manca, ma non la impone. Il testo di C3 è ancora quello di prima.
 3. **I lettori di schermo restano spenti** (D61): chi ne usa uno ha solo i comandi, che non generano una seed nuova.
 4. **Il ramo remoto `implementazione-v1`** è un doppione e si può cancellare.
 
-**Da rivedere quando capita:** le scelte E1–E14 qui sopra e, in `SPEC.md`, quelle segnate « Decisa, da rivedere ».
+**Da rivedere quando capita:** le scelte E1–E21 qui sopra e, in `SPEC.md`, quelle segnate « Decisa, da rivedere ».
 
-**Cosa resta da provare:** tutto quello che un computer non può fare da solo, cioè la Fase 9: un PC vero con il suo chip, chiavette vere, un altro wallet, un'altra persona. La seconda implementazione stavolta l'ha aggiornata lo stesso autore della prima (E9): il confronto vale meno di quello della 0.0.1.
+**Cosa resta da provare:** tutto quello che un computer non può fare da solo. Una stampante vera, di carta. E la Fase 9: un PC vero con il suo chip, chiavette vere, un altro wallet, un'altra persona. La seconda implementazione l'ha aggiornata lo stesso autore della prima (E9): il confronto vale meno di quello della 0.0.1.
 
 ## Appendice — Testo della prima pagina
 
