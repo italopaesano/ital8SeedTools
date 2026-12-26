@@ -11,7 +11,7 @@ def run(m):
     f,a,b=m[:3]; tests=m[3:] or ("tests",)
     with tempfile.TemporaryDirectory() as d:
         d=pathlib.Path(d)
-        for n in ("src","tests","vectors","docs","pyproject.toml","SPEC.md","CONTROLLARE.md"):
+        for n in ("src","tests","vectors","docs","pyproject.toml","SPEC.md","HOW-TO-VERIFY.md"):
             (shutil.copytree if (ROOT/n).is_dir() else shutil.copy)(ROOT/n,d/n)
         p=d/"src/ital8_seed_tools"/f; t=p.read_text()
         if a not in t: return "NOT FOUND",f,a

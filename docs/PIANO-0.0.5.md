@@ -14,8 +14,9 @@
 | 6 | Avviso sull'immagine senza archivio, in tre posti | Maintainer |
 | 7 | Il chip non si può saltare: costa un clic, ed è un secondo generatore | Da rivedere |
 | 8 | « Indietro » dalla scelta dell'immagine; dove non c'è un bivio, « Torna al progetto » | Da rivedere |
-| 9 | Nomi: `pool` (la fila), `records`, `CONTROLLARE.md`; etichette `v4` | Da rivedere |
+| 9 | Nomi: `pool` (la fila), `records`; etichette `v4` | Da rivedere |
 | 10 | Manifesto, parte I: l'accumulatore è descritto come una fila | Da rivedere |
+| 11 | La guida per chi controlla è in inglese e si chiama `HOW-TO-VERIFY.md` | Maintainer |
 
 ## Fatto
 
@@ -25,7 +26,7 @@
 - [x] **1.4** « Torna al bivio » uguale ovunque, con il cartello delle due vie
 - [x] **2.1** Somma delle fonti in una fila che può solo allungarsi, con una sola riduzione alla fine, rifatta con `openssl`
 - [x] **2.2** Cartelle: `seed/`, `layers/`, `system/`, `base/`, `cli/`, `gui/`
-- [x] **2.3** `CONTROLLARE.md`, eseguito alla lettera da una prova; 29 guasti messi di proposito, tutti visti
+- [x] **2.3** `HOW-TO-VERIFY.md`, eseguito alla lettera da una prova; 29 guasti messi di proposito, tutti visti
 - [x] **2.4** Password uguali in strati diversi: solo un avviso, senza conservare password né firme
 - [x] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
 - [x] **2.6** Verifica completa: `nix flake check` per intero il 26/12/2026 sul commit `4b0a7a8`, con 34 percorsi dell'interfaccia, due implementazioni, hardware simulato, stampa e immagine live

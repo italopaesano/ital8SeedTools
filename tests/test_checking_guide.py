@@ -1,4 +1,4 @@
-"""CONTROLLARE.md, executed to the letter: whoever follows it must find what it says."""
+"""HOW-TO-VERIFY.md, executed to the letter: whoever follows it must find what it says."""
 
 import re
 import subprocess
@@ -8,7 +8,7 @@ import own_vectors
 
 from ital8_seed_tools.seed import pool
 
-GUIDE = (Path(__file__).resolve().parent.parent / "CONTROLLARE.md").read_text("utf-8")
+GUIDE = (Path(__file__).resolve().parent.parent / "HOW-TO-VERIFY.md").read_text("utf-8")
 SEED = Path(pool.__file__).parent
 
 

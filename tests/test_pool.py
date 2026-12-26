@@ -1,4 +1,4 @@
-"""The rule of the whole program: what enters can only add, never take away (§6.4). See also CONTROLLARE.md."""
+"""The rule of the whole program: what enters can only add, never take away (§6.4). See also HOW-TO-VERIFY.md."""
 
 import ast
 import itertools

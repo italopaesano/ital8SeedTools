@@ -56,7 +56,7 @@ Tre livelli, tutti sullo stesso nucleo.
 
 ### 3.1 Moduli della libreria
 
-Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge solo `seed/`, con la guida `CONTROLLARE.md`. Ogni cartella importa solo quelle indicate, e una prova lo verifica; `gui` e `cli` possono importarle tutte, nessuna importa loro.
+Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge solo `seed/`, con la guida `HOW-TO-VERIFY.md`. Ogni cartella importa solo quelle indicate, e una prova lo verifica; `gui` e `cli` possono importarle tutte, nessuna importa loro.
 
 | Cartella | Contenuto | Importa |
 | --- | --- | --- |
@@ -222,7 +222,7 @@ Le fonti si mettono in fila, intere, e la fila può solo allungarsi (D80). La `c
 
 **Perché l'imprevedibilità non può diminuire.** Chi non conosce uno dei record non conosce la fila. Indovinare la fila è quindi difficile almeno quanto indovinare il suo record più difficile, qualunque cosa siano gli altri: rotti, ripetuti, noti a tutti. È vero anche quando le fonti dipendono l'una dall'altra, e non chiede ipotesi sull'hash. L'unico punto che ne chiede una è la riduzione finale: se nella fila c'è più di quanto una chiave può contenere, si resta al tetto di 256 bit.
 
-- **R-ACC-0.** Dalla raccolta non si toglie, non si accorcia e non si sostituisce niente. Una prova controlla che nel codice non esista il modo di farlo, e un'altra che ogni byte di ogni fonte cambi il risultato. Come rifare il controllo a mano: `CONTROLLARE.md`.
+- **R-ACC-0.** Dalla raccolta non si toglie, non si accorcia e non si sostituisce niente. Una prova controlla che nel codice non esista il modo di farlo, e un'altra che ogni byte di ogni fonte cambi il risultato. Come rifare il controllo a mano: `HOW-TO-VERIFY.md`.
 - **R-ACC-1.** Interi a larghezza fissa e big-endian; numeri con la virgola in IEEE-754 a 64 bit, big-endian; testo in UTF-8.
 - **R-ACC-2.** Entrano sempre sette record, in quest'ordine, e altri tre, dal 5 al 7, ogni volta che si torna ai dadi (R-F3-3); l'etichetta dichiara la sorgente usata davvero e chi ha giocato.
 - **R-ACC-3.** Le etichette dei giochi (quelle che iniziano con F) sono scritte così come nella tabella quando ha giocato l'utente. Se ha giocato il computer finiscono con `-computer`, per esempio `F1-testo-computer`, e i dati di ognuno di quei record sono 32 byte del kernel, letti apposta. Se il gioco è stato saltato finiscono con `-saltato`, e i dati sono vuoti (lunghezza 0). I record di uno stesso gioco hanno sempre lo stesso suffisso. Il 5 e il 6 sono due giochi distinti: il computer può giocare solo il 6, anche dopo dei lanci veri dell'utente.

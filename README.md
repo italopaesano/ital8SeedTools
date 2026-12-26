@@ -2,7 +2,7 @@
 
 Genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parole, con strumenti che funzionano offline e un formato leggibile anche senza il programma. Gli stessi strati proteggono anche file qualsiasi.
 
-**Vuoi sapere se puoi fidarti?** [CONTROLLARE.md](CONTROLLARE.md) dice cosa leggere, in che ordine, e come rifare il conto senza il programma.
+**Vuoi sapere se puoi fidarti?** [HOW-TO-VERIFY.md](HOW-TO-VERIFY.md), in inglese, dice cosa leggere, in che ordine, e come rifare il conto senza il programma.
 
 **Non usarlo ancora con una seed vera.** Tutto è scritto e provato in automatico, ma manca il collaudo su un PC reale e da parte di un'altra persona: è la Fase 9 della [roadmap](docs/ROADMAP.md).
 
@@ -194,7 +194,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | File | Contenuto | Lingua |
 | --- | --- | --- |
 | `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D82 | Italiano |
-| `CONTROLLARE.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Italiano |
+| `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |

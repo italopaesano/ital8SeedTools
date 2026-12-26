@@ -8,7 +8,7 @@
 
 - **La barca non parte più da sola verso il chip:** aspetta un clic, e il chip pesca solo allora. Il momento scelto entra nel calcolo.
 - **Le fonti si mettono in fila, e la fila può solo allungarsi.** Una riduzione sola, alla fine, con uno standard pubblico. Prima erano sette in catena. Tornando ai dadi si aggiunge, non si sostituisce.
-- **[CONTROLLARE.md](../CONTROLLARE.md):** cosa leggere per fidarsi, in che ordine, e il conto rifatto con `openssl`.
+- **[HOW-TO-VERIFY.md](../HOW-TO-VERIFY.md):** in inglese, cosa leggere per fidarsi, in che ordine, e il conto rifatto con `openssl`.
 - **Codice in cartelle:** chi controlla come nasce una seed legge `seed/`, meno di 600 righe.
 - **Cripta, parete e botola già scelte tutte e tre:** si toglie quello che non si vuole.
 - **Senza un'immagine non si resta più bloccati:** dalla scelta dell'immagine si torna alla mappa, e da lì al bivio o al progetto.
