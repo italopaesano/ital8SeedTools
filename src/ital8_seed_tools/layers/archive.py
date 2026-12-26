@@ -1,11 +1,14 @@
 """Archives with exactly one entry, written and read in memory: encrypted 7z and zip, and open zip."""
 
 import io
+import struct
 import zipfile
 from dataclasses import dataclass
 
 import py7zr
 import pyzipper
+from py7zr import archiveinfo
+from py7zr.compressor import SevenZipDecompressor
 from py7zr.io import Py7zIO, WriterFactory
 
 from ..base.errors import CorruptError, I8stError, UsageError
@@ -39,6 +42,33 @@ def check_name(name: str) -> str:
 def check_size(content: bytes) -> None:
     if len(content) > MAX_CONTENT:
         raise I8stError("too-large", limit=MAX_CONTENT // 2**20)
+
+
+# --- py7zr trusts what is written in the archive. In a damaged one, or with a wrong password, that can be anything:
+# --- then it could go on for ever, or fill the memory, instead of saying that something is wrong (R-REC-6).
+
+MANY = 100  # entries, folders and so on; ours has one of each
+
+
+def _limited(*bounds: int) -> range:
+    """Takes the place of `range` where the headers are read: every count written there goes through here."""
+    result = range(*bounds)
+    if len(result) > MANY and bounds != (archiveinfo.MAX_LENGTH,):  # the only other use: the length of a name
+        raise py7zr.Bad7zFile("too many items")
+    return result
+
+
+def _with_progress(self: SevenZipDecompressor, fp: io.BytesIO, max_length: int = -1) -> bytes:
+    """It is called again as long as something is missing: with nothing left to read, it has to stop."""
+    result = _decompress(self, fp, max_length)
+    self.idle = getattr(self, "idle", 0) + 1 if not result and self.consumed >= self.input_size else 0
+    if self.idle > MANY:
+        raise EOFError("the archive ends too early")
+    return result
+
+
+archiveinfo.range = _limited
+_decompress, SevenZipDecompressor.decompress = SevenZipDecompressor.decompress, _with_progress
 
 
 class _Memory(Py7zIO):
@@ -126,7 +156,23 @@ def _read_zip(data: bytes, password: str) -> Entry:
             raise CorruptError("one-entry")
         if listed[0].file_size > MAX_CONTENT:
             raise I8stError("too-large", limit=MAX_CONTENT // 2**20)
+        _check_local_header(data, listed[0])
         return Entry(listed[0].filename, archive.read(listed[0], password.encode("utf-8")))
+
+
+def _check_local_header(data: bytes, found: pyzipper.ZipInfo) -> None:
+    """An AES zip has no checksum of what is inside, and a damaged size or method would give another content in silence.
+
+    Both are written twice, at the end of the file and before the data: they must agree (R-REC-6).
+    """
+    start = found.header_offset
+    flags, *_, size, name, extra = struct.unpack("<6x2H8x2I2H", data[start:start + 30])
+    details = data[start + 30 + name:start + 30 + name + extra]
+    aes = details.find(b"\x01\x99\x07\x00")  # the field with the method really used (WinZip AE-2)
+    method = int.from_bytes(details[aes + 9:aes + 11], "little") if aes >= 0 else found.compress_type
+    known_later = flags & 8  # some programs write the size only at the end
+    if method != found.compress_type or size != found.file_size and not known_later:
+        raise CorruptError("password-or-corrupt")
 
 
 def _read(reader, data: bytes, password: str) -> Entry:

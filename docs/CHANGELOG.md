@@ -14,6 +14,7 @@
 - **Senza un'immagine non si resta più bloccati:** dalla scelta dell'immagine si torna alla mappa, e da lì al bivio o al progetto.
 - **Password uguali:** se quella che scegli apre già un'altra porta il programma avvisa. Lo scopre provandola: non conserva né le password né una loro firma.
 - **Immagine senza archivio:** il programma dice di tenerla com'è nel progetto, alla fine e sulla mappa.
+- **File rovinati:** un 7z danneggiato poteva bloccare il programma, circa una volta su cento, e uno zip danneggiato poteva dare in silenzio un contenuto diverso, circa due volte su mille. Ora danno sempre un errore. Il difetto c'era dalla 0.0.1.
 - **« Torna al bivio »** è lo stesso pulsante ovunque, con il cartello delle due vie.
 - **README:** cosa serve per mettere il programma in una ISO NixOS, e per portarlo su altre distribuzioni.
 

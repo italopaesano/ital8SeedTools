@@ -29,7 +29,8 @@
 - [x] **2.4** Password uguali in strati diversi: solo un avviso, senza conservare password né firme
 - [x] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
 - [x] **2.6** Verifica completa: `nix flake check` per intero il 26/12/2026 sul commit `7a30311`, con 34 percorsi dell'interfaccia, due implementazioni, hardware simulato, stampa e immagine live
-- [ ] **2.7** Prova del maintainer
+- [x] **2.7** File rovinati: niente più blocchi con i 7z, niente contenuti sbagliati con gli zip (trovato durante la verifica)
+- [ ] **2.8** Prova del maintainer
 
 ## Rimandato
 

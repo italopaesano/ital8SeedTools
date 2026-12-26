@@ -339,6 +339,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 - **R-REC-3.** Il recupero è possibile anche senza il programma, con la procedura manuale (C11), in italiano, su carta e in copia digitale nel kit (D13–D16).
 - **R-REC-4.** Il recupero gira nelle stesse condizioni della generazione (sezione 4).
 - **R-REC-5.** Il recupero finisce con il contenuto dello strato interno, o dello zip aperto che ne prende il posto, qualunque sia il suo tipo: uno zip o un PNG protetti dall'utente si consegnano così come sono (D38). Se la catena non ha né l'uno né l'altro, l'utente può fermarsi a ogni strato. Il nome scritto nell'archivio è solo un suggerimento e non si usa mai come percorso.
+- **R-REC-6.** Un file rovinato, o una password sbagliata, danno sempre un errore in poco tempo, e mai un contenuto diverso da quello protetto. `py7zr` si fida dei numeri scritti nell'archivio: con un file rovinato può non fermarsi più, quindi il programma gli mette un limite (trovato il 26/12/2026). Uno zip AES non ha un checksum del contenuto: dimensione e metodo, che nel file sono scritti due volte, devono coincidere.
 
 ### 7.5 Prova di recupero immediata (C13)
 
