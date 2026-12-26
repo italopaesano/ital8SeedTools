@@ -28,7 +28,8 @@
 - [x] **2.3** `CONTROLLARE.md`, eseguito alla lettera da una prova; 29 guasti messi di proposito, tutti visti
 - [x] **2.4** Password uguali in strati diversi: solo un avviso, senza conservare password né firme
 - [x] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
-- [ ] **2.6** Verifica completa
+- [x] **2.6** Verifica completa: `nix flake check` per intero il 26/12/2026 sul commit `7a30311`, con 34 percorsi dell'interfaccia, due implementazioni, hardware simulato, stampa e immagine live
+- [ ] **2.7** Prova del maintainer
 
 ## Rimandato
 
