@@ -77,6 +77,19 @@ def test_whole_chain_in_a_pipeline(shell):
     assert with_recipe.code == 0 and "fingerprint 73c5da0a" in with_recipe.screen
 
 
+def test_the_same_password_and_an_image_alone(shell):
+    """Two warnings, and nothing else changes (R-PWD-6, R-STEGO-8)."""
+    (shell.folder / "busta").write_bytes(wrap.wrap(Entry("seed.json", SEED), STEGO, params=FAST))
+    hidden = shell("i8st-hide --copertura copertura.png busta -o foto.png", NEW_STEGO)
+    assert hidden.code == 0 and "apre anche lo strato interno" in hidden.screen and "mandata in una chat" in hidden.screen
+    packed = shell("i8st-pack foto.png -o backup.7z", NEW_CONTAINER)
+    assert packed.code == 0 and "Attenzione" not in packed.screen
+    same = [(prompt, STEGO + "\n") for prompt, _ in NEW_CONTAINER]
+    assert "apre anche l'immagine" in shell("i8st-pack foto.png -o altro.7z", same).screen
+    piped = shell("i8st-hide --copertura copertura.png busta | i8st-pack --nome foto.png -o tubo.7z", [*NEW_STEGO, *NEW_CONTAINER])
+    assert piped.code == 0 and "chat" not in piped.screen  # the image goes straight into an archive
+
+
 PIECES = {
     # command -> (script, answers); each reads standard input and writes standard output
     "wrap": (f"i8st-wrap {QUICK} --nome dati", GENERATED),

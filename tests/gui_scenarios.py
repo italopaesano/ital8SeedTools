@@ -581,6 +581,76 @@ def warnings_on_passwords(r: Robot) -> None:
     assert "Le due digitazioni non coincidono." in r.texts()
 
 
+def same_password(r: Robot) -> None:
+    """The same password for two doors: a warning, and one chooses. The program finds out by trying it, without keeping any (R-PWD-6)."""
+    mine = "una password tutta mia"
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("appunti.zip")
+    r.click("Avanti")
+    plan(r, "parete", "botola")
+    r.click("Scendi alla cripta")
+    r.wait("Con cosa chiudi la cripta?")
+    r.click("Una password mia")
+    new_password(r, "La password della cripta", mine)
+    r.wait("Il nascondiglio")
+    r.click("Vai alla parete")
+    r.wait("Scegli l'immagine")
+    r.click("copertura.png")
+    r.click("Avanti")
+    new_password(r, "Password della parete", mine)
+    r.wait("Questa password apre già un'altra porta")
+    assert "È la stessa della cripta" in r.texts() and "non ricorda le password" in r.texts() and "della parete:" not in r.texts()
+    r.shot("stessa-password")
+    r.press("Return")  # who does not read chooses another one
+    r.wait("Password della parete")
+    assert mine not in _kept(r)
+    new_password(r, "Password della parete", "nascosta")
+    r.wait("Il nascondiglio")
+    assert "nascosta" not in _kept(r)
+    r.click("Vai alla botola")
+    r.wait("Che botola?")
+    r.click("Avanti")
+    new_password(r, "Password della botola", "nascosta")
+    r.wait("Questa password apre già un'altra porta")
+    assert "È la stessa della parete" in r.texts() and "della cripta." not in r.texts()
+    r.click("Uso questa lo stesso")
+    r.wait("Il nascondiglio")
+    save_files(r, "backup.7z")
+    answers = {"7z": "nascosta", "png": "nascosta", "envelope": mine}
+    assert opening.whole((HOME / "chiavetta1/backup.7z").read_bytes(), lambda kind, _: answers[kind]).name == "appunti.zip"
+
+
+def _kept(r: Robot) -> str:
+    """Every text that the running path holds, in the variables of all its steps."""
+    return repr([value for value in _locals(r) if isinstance(value, (str, dict, list, tuple, chain.Inner, chain.Hiding, chain.Container))])
+
+
+def image_alone(r: Robot) -> None:
+    """An image without an archive around it: the program says how to keep it, in three places (R-STEGO-8)."""
+    straight_to_the_chest(r)
+    r.click("La nascondo")
+    r.wait("Progetta il nascondiglio")
+    assert "chat" not in r.texts()
+    assert touch(r, "botola") == [ground.CRYPT, ground.WALL]
+    assert "Senza la botola tieni l'immagine com'è" in r.texts() and "protegge l'immagine" in r.texts()
+    r.shot("senza-botola")
+    r.click("Si scende")
+    r.wait("Il nascondiglio")
+    note_secret(r)
+    r.wait("Il nascondiglio")
+    paint_the_wall(r)
+    save_files(r, "immagine.png")
+    sheet, known = read_pdf((HOME / "chiavetta2/ricetta.pdf").read_bytes()), (HOME / "chiavetta2/ricetta.md").read_text()
+    assert "mandata in una chat" in known and "va tenuta com'è" in " ".join(page.text for page in sheet)
+    r.click("Torno un altro giorno")
+    r.wait("Fatto")
+    assert "Tieni l'immagine com'è" in " ".join(r.texts().splitlines())
+    r.shot("fine")
+
+
 def in_dialog(r: Robot, *names: str) -> None:
     """A click in the dialog of GTK, that is another window: without a window manager it lies on ours, from the corner.
 
@@ -739,6 +809,7 @@ def printed_page(r: Robot) -> None:
                     assert all(item["sha256"] in found.replace(" ", "") for item in layers[:-1]), (style, sheet)
                     assert ("73c5da0a" in found) == ("Fingerprint" in found) == (kind == "words") and ("bottoni" in found) == (kind == "code")
                     assert ("Apri la botola" in found, "Guarda dietro la parete" in found, "Entra nella cripta" in found) == ("7z-outer" in chosen, "png" in chosen, bool(kind))
+                    assert ("va tenuta com" in found) == (chosen == ("png",)), (style, sheet)
                     assert "Recupera un backup" in found and "accanto al file" in found and layers[0]["file"] in found
                     assert ("Cerca il file" in found, "in un file che si chiama" in found) == (style != "letter", style == "letter")
                     assert ("8 marzo 2026" in found) == (style == "letter") and "2026-03-08T09:10:11Z" in found
@@ -1659,6 +1730,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "lunghezza": lambda: flows.length_page(session),
         "progetto": with_journey(lambda: digging(0, ground.CRYPT, ground.HATCH), lambda dig: hideout.Design(dig, True)),
         "progetto-senza-cripta": with_journey(lambda: digging(0, ground.WALL, ground.HATCH), lambda dig: hideout.Design(dig, True)),
+        "progetto-senza-botola": lambda: hideout.Design(hideout.Dig(ground.Site([ground.CRYPT, ground.WALL])), True),
         "progetto-vuoto": with_journey(lambda: digging(0), lambda dig: hideout.Design(dig, True)),
         "senza-cripta": flows.without_crypt,
         "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, False)),
@@ -1767,7 +1839,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 

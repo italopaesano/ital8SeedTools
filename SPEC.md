@@ -285,7 +285,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ## 7. Strati di protezione
 
-Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia i tre strati sono già scelti (D78), e quello interno è il solo consigliato; chi lo toglie vede prima cosa perde, e il backup resta solo nascosto (D64). In quel caso il contenuto viaggia in uno zip aperto (Format §8.1), e lo schermo consiglia password lunghe anche per gli altri strati, che di solito possono averne una semplice. Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
+Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia i tre strati sono già scelti (D78), e quello interno è il solo consigliato; chi lo toglie vede prima cosa perde, e il backup resta solo nascosto (D64). In quel caso il contenuto viaggia in uno zip aperto (Format §8.1), e lo schermo consiglia password lunghe anche per gli altri strati, che di solito possono averne una semplice. Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma sconsiglia ma non impedisce (R-PWD-6).
 
 ### 7.1 Strato interno: wrap-c
 
@@ -308,6 +308,8 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 - **R-PWD-3.** Quando si protegge una seed o un file già esistenti: una raccolta più corta, con l'etichetta `ital8-seed-tools/v4/password` al posto di quella di 6.4 e, nell'ordine, i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2, per il tipo scelto. Di chi ci si fida si dice come in 6.6, con T = 88 o 90 bit.
 - **R-PWD-4.** Ciò che il programma genera si mostra da trascrivere, e prima di chiudere si può controllare il foglio ridigitandolo. Nei comandi, `i8st-wrap` lo mostra solo sul terminale di controllo, sullo schermo alternativo perché non resti nella cronologia, poi chiede di ridigitarlo; se non coincide lo mostra di nuovo (D36).
 - **R-PWD-5.** Nella KDF entra una forma sola: le parole minuscole, separate da uno spazio; il codice minuscolo, senza spazi né trattini; la password dell'utente così com'è digitata, salvo che sia fatta tutta di parole della lista, e allora vale la forma delle parole. In apertura si perdona ciò che sulla carta si sbaglia: maiuscole e spazi per le parole; maiuscole, spazi, trattini, `i` e `l` al posto di `1`, `o` al posto di `0` per il codice. Se quello che è stato digitato si può leggere in due modi si provano entrambi.
+- **R-PWD-6.** Una password uguale in due strati indebolisce: chi attacca la prova sullo strato più veloce, che costa circa un quindicesimo di quello interno (misurato il 26/12/2026). Quando si sceglie la password della parete o della botola, il programma la prova sugli strati già chiusi, uno per uno; se ne apre qualcuno avvisa, e il pulsante principale ne fa scegliere un'altra. Così non serve conservare le password già usate, né una loro firma. Nei comandi l'avviso riguarda solo lo strato che entra. Se manca la memoria per provare non si dice nulla.
+- **R-PWD-7.** Le password scelte dall'utente non restano nel programma dopo aver chiuso il loro strato. Quella generata si può ricavare di nuovo solo finché si può tornare indietro: quando il file è scritto si cancellano sia lei sia la raccolta da cui nasce.
 
 ### 7.2 Steganografia: lsb-perm v1
 
@@ -320,6 +322,7 @@ Formato: Format Specification §7, con le precisazioni seguenti.
 - **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
 - **R-STEGO-6.** L'immagine di copertura dovrebbe nascere PNG (screenshot, grafici, scansioni); lo schermo lo ricorda.
 - **R-STEGO-7.** Si può scegliere anche un JPEG, di cui si usa una copia PNG: la stessa immagine, raddrizzata, senza i dati su quando, dove e con cosa è stata scattata. L'originale non cambia. Il JPEG non può restare tale: anche alla qualità massima la sua compressione cambia i bit dove stanno i dati, che non si ritrovano più (misurato il 25/12/2026).
+- **R-STEGO-8.** Un'immagine senza un archivio intorno va tenuta com'è: una conversione con perdita, un ridimensionamento o la riduzione dei colori cancellano i dati (misurato il 26/12/2026; una ricompressione senza perdita invece no). Il programma lo dice nel progetto, dove consiglia di aggiungere la botola, nella pagina finale e sulla ricetta; nei comandi, quando `i8st-hide` scrive un file.
 
 ### 7.3 Contenitore esterno
 
@@ -504,7 +507,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D22 Sorgente di G2 e G3 | Cascata `/dev/hwrng` → TPM → kernel | Decisa |
 | D23 Lettura del flusso ChaCha20 | Interi a 32 bit big-endian | Decisa |
 | D24 Dimensione minima della copertura | `stego.min_pixels` in `settings.toml`, solo più severa | Decisa |
-| D25 Password per strato | Inserite separatamente nell'interfaccia; nessun vincolo di diversità | Decisa |
+| D25 Password per strato | Inserite separatamente nell'interfaccia; nessun vincolo di diversità | Completata da D81 |
 | D26 Ciclo di vita della ricetta | Interfaccia: alla fine; comandi: `--ricetta` in testa | Decisa |
 | D27 Password nei comandi | Solo da `/dev/tty`, doppia digitazione in creazione | Decisa |
 | D28 Lettura del TPM | Implementazione propria su `/dev/tpmrm0` | Decisa |
@@ -560,6 +563,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D78 Porte del nascondiglio | Cripta, parete e botola già scelte tutte e tre; per cambiare idea basta tornare al bivio (R-GUI-12) | Decisa |
 | D79 Cartelle | `seed`, `layers`, `system`, `base`, più `cli` e `gui`: chi controlla la nascita di una seed legge una cartella sola (3.1) | Decisa |
 | D80 Somma delle fonti | Una fila che può solo allungarsi, ridotta una volta sola alla fine con HKDF, al posto di sette riduzioni in catena: si dimostra senza essere crittografi e si rifà con `openssl` (6.4). Tornando ai dadi si aggiunge, non si sostituisce (R-F3-3) | Decisa |
+| D81 Password uguali | Solo un avviso, senza conservare password né firme: si prova quella nuova sugli strati già chiusi (R-PWD-6, R-PWD-7) | Decisa |
+| D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -573,4 +578,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
-| 1.8 (bozza) | 26/12/2026 | Versione 0.0.5, in corso: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80) |
+| 1.8 (bozza) | 26/12/2026 | Versione 0.0.5, in corso: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |

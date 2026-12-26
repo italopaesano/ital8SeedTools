@@ -4,7 +4,8 @@ from ..base.errors import UsageError
 from ..base.messages import text
 from ..layers import chain, detect, pack
 from ..layers.archive import Entry, check_name
-from .common import add_to_recipe, base_name, check_output, check_recipe, confirm_environment, parser, read_input, run, write_output
+from .common import (add_to_recipe, base_name, check_output, check_recipe, confirm_environment, parser, read_input, run, warn_if_used,
+                     write_output)
 from .terminal import Terminal
 
 
@@ -17,7 +18,9 @@ def command(args) -> None:
     check_recipe(args.recipe, entry.content)
     terminal = Terminal()
     confirm_environment(terminal)
-    data = pack.pack(entry, terminal.new_password(text("cli.new-container-password")), args.container)
+    password = terminal.new_password(text("cli.new-container-password"))
+    warn_if_used(password, entry.content)
+    data = pack.pack(entry, password, args.container)
     write_output(data, args.output)
     add_to_recipe(args.recipe, chain.container_layer(data, base_name(args.output)), entry.content, name)
 

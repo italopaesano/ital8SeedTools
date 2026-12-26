@@ -3,7 +3,7 @@
 import math
 import re
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import cairo
 
@@ -41,6 +41,8 @@ def _safe(value: object) -> str:
 def steps(value: recipe.Recipe, in_a_letter: bool = False) -> list[Step]:
     """The doors in the order in which they are opened, then the treasure."""
     result = [Step(door, text(f"gui.paper.{door}"), _need(item)) for item in value.layers if (door := DOORS.get(item["type"]))]
+    if value.image_alone:
+        result[0] = replace(result[0], need=result[0].need + " " + text("gui.paper.image-alone"))
     last = value.layers[-1]["type"] if value.layers else ""
     content = text("gui.paper.letter.words") if last == recipe.SEED and in_a_letter else text(
         f"gui.paper.content.{last}" if last in recipe.CONTENTS else "gui.paper.content.unknown")

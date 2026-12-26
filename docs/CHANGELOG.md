@@ -12,6 +12,8 @@
 - **Codice in cartelle:** chi controlla come nasce una seed legge `seed/`, meno di 600 righe.
 - **Cripta, parete e botola già scelte tutte e tre:** si toglie quello che non si vuole.
 - **Senza un'immagine non si resta più bloccati:** dalla scelta dell'immagine si torna alla mappa, e da lì al bivio o al progetto.
+- **Password uguali:** se quella che scegli apre già un'altra porta il programma avvisa. Lo scopre provandola: non conserva né le password né una loro firma.
+- **Immagine senza archivio:** il programma dice di tenerla com'è nel progetto, alla fine e sulla mappa.
 - **« Torna al bivio »** è lo stesso pulsante ovunque, con il cartello delle due vie.
 - **README:** cosa serve per mettere il programma in una ISO NixOS, e per portarlo su altre distribuzioni.
 

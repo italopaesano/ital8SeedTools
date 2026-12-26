@@ -7,7 +7,7 @@ import pytest
 from samples import FAST, WORDS_12, noise, picture
 
 from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
-from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, stego
+from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, stego, wrap
 from ital8_seed_tools.layers.archive import Entry
 from ital8_seed_tools.layers.chain import Container, Hiding, Inner
 from ital8_seed_tools.system import outfile
@@ -47,6 +47,38 @@ def test_full_circle(entry, names):
     assert built.layers[-1] == {"type": "seed-json" if entry is SEED else "file"}
     # Without encryption something else carries the content (Format §8.1).
     assert [item["type"] for item in built.layers[-2:-1]] == ["7z-inner" if "inner" in names else "open-zip"]
+
+
+@pytest.mark.parametrize("names, same, opens", [
+    (("inner", "hiding", "7z"), "otto parole", ["envelope"]), (("inner", "hiding", "zip"), "nascosta", ["png"]),
+    (("inner", "hiding"), "OTTO  parole", []), (("inner", "7z"), "debole", ["7z"]), (("hiding", "zip"), "debole", ["zip"]), (("hiding",), "altro", []),
+], ids=str)
+def test_a_password_that_opens_other_doors(names, same, opens):
+    """The doors themselves say it, each one by itself, even those that are inside others (R-PWD-6)."""
+    built = chain.protect(SEED, "backup", **layers_for(names))
+    assert opening.opened_by(same, built.doors) == opens and len(built.doors) == len(names)
+
+
+def test_words_written_in_another_way_are_the_same_password():
+    built = chain.protect(SEED, "backup", inner=Inner("abandon ability able", params=FAST))
+    assert opening.opened_by(" Abandon ABILITY able", built.doors) == ["envelope"]
+
+
+def test_no_warning_without_the_memory_to_try(monkeypatch):
+    built = chain.protect(SEED, "backup", inner=INNER)
+
+    def refuse(needed):
+        raise I8stError("memory", needed=needed, available=0)
+
+    monkeypatch.setattr(wrap.kdf, "_ensure_memory", refuse)
+    assert opening.opened_by("otto parole", built.doors) == []
+
+
+@pytest.mark.parametrize("names, alone", [(("inner", "hiding"), True), (("hiding",), True), (("inner", "hiding", "7z"), False), (("inner",), False)], ids=str)
+def test_the_recipe_says_to_keep_the_image_as_it_is(names, alone):
+    """Only when nothing is around it (R-STEGO-8)."""
+    value = recipe.Recipe(chain.protect(SEED, "backup", **layers_for(names)).layers)
+    assert value.image_alone == alone == (b"mandata in una chat" in value.to_markdown()) and not recipe.Recipe([]).image_alone
 
 
 def test_the_open_archive_is_an_ordinary_one(tmp_path):

@@ -41,7 +41,7 @@ Alla fine c'è un bivio, e il programma dice di chi ti stai fidando: dei tuoi da
 
 ## Come si nasconde
 
-È un secondo viaggio, sotto terra, su misura: cifratura, immagine e archivio sono già scelti, e si toglie ciò che non si vuole. Per l'immagine ne serve una tua, PNG o JPEG. Si può togliere anche la cifratura, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
+È un secondo viaggio, sotto terra, su misura: cifratura, immagine e archivio sono già scelti, e si toglie ciò che non si vuole. Per l'immagine ne serve una tua, PNG o JPEG. Senza l'archivio intorno l'immagine va tenuta com'è: se una chat o un album in rete la converte, i dati si perdono. Si può togliere anche la cifratura, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
 
 Alla fine restano un file e la **mappa del tesoro**, che è la ricetta del backup: dice quali porte ci sono e in che ordine si aprono, ma non contiene password. Su carta può essere una mappa disegnata, una lettera scritta a macchina o un foglio semplice, in A4, A5, A6 o Letter. Si salva in PDF, si stampa dove c'è una stampante, e si può rifare in qualsiasi momento da « Stampa una mappa ».
 
@@ -193,7 +193,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D80 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D82 | Italiano |
 | `CONTROLLARE.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
@@ -222,4 +222,4 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.5 | Due viaggi, bivio, ricetta come mappa del tesoro e ritorno (D62–D70); vettori della generazione sostituiti, un campo facoltativo in più nella ricetta |
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
-| v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80); vettori della generazione sostituiti, formato dei file invariato |
+| v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80), due avvisi (D81, D82); vettori della generazione sostituiti, formato dei file invariato |

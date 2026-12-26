@@ -66,12 +66,14 @@ class Builder:
     def __init__(self, entry: Entry) -> None:
         self.entry, self.data = entry, entry.content
         self.layers: list[dict] = []
+        self.doors: list[bytes] = []  # each layer that has a password, as it is once closed
         self.lost_metadata: list[str] = []
 
     def add_inner(self, inner: Inner) -> None:
         params = inner.params or DEFAULTS[inner.kdf_name]
         self.data = wrap.wrap(self.entry, inner.password, inner.kdf_name, params)
         self.layers = inner_layers(self.data, self.entry, inner.kind)
+        self.doors = [self.data]
 
     def carry(self) -> None:
         """What takes the place of the inner layer, if there is none."""
@@ -83,12 +85,14 @@ class Builder:
         self.carry()
         self.data, self.lost_metadata = stego.hide(hiding.cover, self.data, hiding.password, hiding.stricter)
         self.layers.insert(0, recipe.stego_layer(self.data, None))
+        self.doors.append(self.data)
 
     def add_container(self, container: Container) -> None:
         self.carry()
         self.name_outermost(container.entry_name)
         self.data = pack.pack(Entry(container.entry_name, self.data), container.password, container.kind)
         self.layers.insert(0, container_layer(self.data, None))
+        self.doors.append(self.data)
 
     def name_outermost(self, name: str) -> None:
         """Record in the recipe the file name of the outermost layer so far."""

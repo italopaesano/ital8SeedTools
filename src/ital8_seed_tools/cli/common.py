@@ -10,7 +10,7 @@ from ..base import buildinfo
 from ..base.errors import I8stError, RefusedError, UsageError
 from ..base.messages import speak, table, text
 from ..base.secret_buffer import forbid_memory_dumps
-from ..layers import archive, recipe
+from ..layers import archive, opening, recipe
 from ..system import envcheck, outfile, settings
 from .terminal import Terminal, inform
 
@@ -124,6 +124,12 @@ def confirm_environment(terminal: Terminal) -> None:
     terminal.say(text("env.explanation"))
     if not terminal.confirm(text("env.question")):
         raise RefusedError("environment")
+
+
+def warn_if_used(password: str, inside: bytes) -> None:
+    """The same password for the layer that goes inside: only a warning (R-PWD-6)."""
+    for kind in opening.opened_by(password, [inside]):
+        inform(text(f"cli.same-password.{kind}"))
 
 
 def add_to_recipe(path: str | None, new: dict, content: bytes, inner_name: str | None = None) -> None:

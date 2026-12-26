@@ -56,6 +56,7 @@ class Site:
     def __init__(self, rooms: Collection[int] = (CRYPT, WALL, HATCH)) -> None:
         self.rooms = sorted(rooms)
         self.bare = CRYPT not in self.rooms
+        self.image_alone = WALL in self.rooms and HATCH not in self.rooms  # nothing around it keeps it as it is
         self.order = [*self.rooms, FILE, MAP]
         caves = [CRYPT, *(room for room in self.rooms if room != CRYPT)]
         # The shaft that goes up from each cave; the last one comes out in the open.

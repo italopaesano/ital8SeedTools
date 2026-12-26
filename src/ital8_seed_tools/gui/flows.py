@@ -240,9 +240,14 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
                                      lambda path: {path: builder.data})
             progress.saved = True
             builder.name_outermost(os.path.basename(backup))
+            made.clear()  # nobody can go back any more: what could give the passwords again is not needed
+            if session:
+                session.wipe()
         else:
             drawn = yield from draw_map(builder, backup)
         dig.finish(dig.current)
+    if dig.site.image_alone:
+        notes.append(text("gui.finish.image-alone"))
     return Hidden(backup, drawn, notes)
 
 
@@ -319,7 +324,7 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
             picture = yield Background(lambda: png.read(cover.prepare(read_file(path))).source, text("gui.cover.preparing"))
         except (I8stError, OSError) as error:
             problem = str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)
-    chosen = yield NewPasswordPage(text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
+    chosen = yield from another_password(builder, text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
     yield Background(lambda: builder.add_hiding(Hiding(picture, chosen, preferences.min_pixels)), text("gui.hiding"))
     notes += warnings
     if builder.lost_metadata:
@@ -327,9 +332,22 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
     return True
 
 
+def another_password(builder: Builder, title: str, intro: str) -> Step:
+    """If it is the one of a door that is already closed the program says so, without having kept that one (R-PWD-6)."""
+    while True:
+        chosen = yield NewPasswordPage(title, intro)
+        opened = yield Background(lambda: opening.opened_by(chosen, builder.doors), text("gui.same-password.checking"))
+        if not opened:
+            return chosen
+        risk = [text(f"gui.same-password.{kind}") for kind in opened]
+        if not (yield ConfirmPage(text("gui.same-password.title"), [*risk, text("gui.same-password.how")], text("gui.same-password.change"), text("gui.same-password.keep"))):
+            return chosen
+        chosen = ""
+
+
 def close_hatch(builder: Builder, bare: bool) -> Step:
     kind, name = yield ContainerPage(suggested_name(builder.data, text("gui.names.content")))
-    chosen = yield NewPasswordPage(text("gui.container.password-title"), text("gui.container.password-bare" if bare else "gui.container.password-intro"))
+    chosen = yield from another_password(builder, text("gui.container.password-title"), text("gui.container.password-bare" if bare else "gui.container.password-intro"))
     yield Background(lambda: builder.add_container(Container(kind, name, chosen)), text("gui.packing"))
 
 

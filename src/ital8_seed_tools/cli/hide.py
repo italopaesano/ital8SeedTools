@@ -5,7 +5,7 @@ from ..base.messages import text
 from ..layers import cover, detect, recipe, stego
 from ..system import settings
 from .common import (add_to_recipe, base_name, check_output, check_recipe, confirm_environment, parser, read_file, read_input, run,
-                     write_output)
+                     warn_if_used, write_output)
 from .terminal import Terminal, inform
 
 
@@ -25,10 +25,13 @@ def command(args) -> None:
     terminal = Terminal()
     confirm_environment(terminal)
     password = terminal.new_password(text("cli.new-stego-password"))
+    warn_if_used(password, payload)
     image, lost = stego.hide(picture, payload, password, preferences.min_pixels)
     if lost:
         inform(text("cli.lost-metadata", names=", ".join(lost)))
     write_output(image, args.output)
+    if args.output:
+        inform(text("cli.image-alone"))
     add_to_recipe(args.recipe, recipe.stego_layer(image, base_name(args.output)), payload)
 
 

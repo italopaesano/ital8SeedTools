@@ -26,8 +26,8 @@
 - [x] **2.1** Somma delle fonti in una fila che può solo allungarsi, con una sola riduzione alla fine, rifatta con `openssl`
 - [x] **2.2** Cartelle: `seed/`, `layers/`, `system/`, `base/`, `cli/`, `gui/`
 - [x] **2.3** `CONTROLLARE.md`, eseguito alla lettera da una prova; 29 guasti messi di proposito, tutti visti
-- [ ] **2.4** Password uguali in strati diversi: solo un avviso, senza conservare password né firme
-- [ ] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
+- [x] **2.4** Password uguali in strati diversi: solo un avviso, senza conservare password né firme
+- [x] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
 - [ ] **2.6** Verifica completa
 
 ## Rimandato

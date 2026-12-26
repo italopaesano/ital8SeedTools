@@ -55,6 +55,11 @@ class Recipe:
         if self.layers and self.layers[0].get("sha256") != hashlib.sha256(data).hexdigest():
             raise UsageError("recipe-mismatch")
 
+    @property
+    def image_alone(self) -> bool:
+        """The outermost layer is the image: whoever converts it loses what is inside (R-STEGO-8)."""
+        return bool(self.layers) and self.layers[0]["type"] == PNG
+
     def to_json(self) -> bytes:
         value: dict = {
             "recipe": VERSION, "created": self.created, "program": self.author, "layers": self.layers,
@@ -73,6 +78,8 @@ class Recipe:
                  commit=self.author.get("commit", "?")), "",
             text("recipe.warning"), "",
         ]
+        if self.image_alone:
+            lines += [text("recipe.image-alone"), ""]
         if self.fingerprint:
             lines += [text("recipe.fingerprint", fingerprint=_code(self.fingerprint)), ""]
         if self.location:

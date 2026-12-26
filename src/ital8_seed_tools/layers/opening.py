@@ -1,6 +1,6 @@
 """Opens a whole chain of layers in memory, from the outside in (§7.4)."""
 
-from collections.abc import Callable, Generator
+from collections.abc import Callable, Generator, Iterable
 from dataclasses import dataclass, field
 
 from ..base.errors import CorruptError, I8stError, UsageError, VerifyError
@@ -40,6 +40,24 @@ def _remove(kind: str, data: bytes, password: str) -> Entry:
     if kind == detect.PNG:
         return Entry("", stego.reveal(data, password))
     return pack.unpack(data, password)
+
+
+def opened_by(password: str, doors: Iterable[bytes]) -> list[str]:
+    """Which of these closed layers the same password opens, each one tried by itself (R-PWD-6).
+
+    Nobody has to remember the passwords already used, nor any sign of them: the locks themselves say it.
+    """
+    found = []
+    for data in doors:
+        kind = detect.layer_of(data)
+        if kind is None or kind == detect.OPEN_ZIP:
+            continue
+        try:
+            _remove(kind, data, password)
+            found.append(kind)
+        except I8stError:  # it does not open, or there is no memory to try: in both cases nothing to say
+            continue
+    return found
 
 
 def _ask_and_remove(kind: str, data: bytes) -> Generator[Question, str | None, Entry | None]:

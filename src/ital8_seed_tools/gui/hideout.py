@@ -156,8 +156,9 @@ class Design(BoardPage):
         self._allow()
 
     def _allow(self) -> None:
-        """Without any door there would be nothing to hide behind."""
+        """Without any door there would be nothing to hide behind; and an image needs to be kept as it is (R-STEGO-8)."""
         self.default.set_sensitive(bool(self._dig.site.rooms))
+        self.hint = text("gui.design.image-alone" if self._dig.site.image_alone else "gui.design.hint")
 
     def _room_at(self, x: float, y: float) -> int | None:
         """A room can be touched on the map or on its card."""
@@ -213,7 +214,7 @@ class Design(BoardPage):
 
     def _card(self, c, theme: Theme, number: int, room: int, chosen: bool) -> None:
         left, top, name = BAND[0] + number * self.PITCH, self.TOP, STAGES[room]
-        missing = room == CRYPT and not chosen  # the only one that the program recommends
+        missing = not chosen and (room == CRYPT or room == HATCH and self._dig.site.image_alone)  # the program recommends it
         board.panel(c, left, top, self.WIDE, self.HIGH, theme.hollow, 12)
         board.rounded(c, left + 1, top + 1, self.WIDE - 2, self.HIGH - 2, 11)
         board.stroke(c, theme.accent[0] if chosen else theme.stop[0] if missing else theme.muted, 2,
@@ -227,7 +228,7 @@ class Design(BoardPage):
         board.write(c, text(f"gui.ground.{name}"), left + 54, top + 29, 17, theme.text, bold=True, align=0)
         board.write(c, str(number + 1), left + self.WIDE - 20, top + 29, 13, theme.muted)
         board.write(c, text(f"gui.design.{name}"), left + 18, top + 58, 13.5, theme.text, align=0)
-        role = text("gui.design.crypt-missing" if missing else f"gui.design.{name}-role")
+        role = text(f"gui.design.missing.{name}" if missing else f"gui.design.{name}-role")
         board.write(c, role, left + 18, top + 76, 13, theme.text if missing else theme.muted, bold=missing, align=0)
 
 
