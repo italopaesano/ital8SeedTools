@@ -2,6 +2,15 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
+## 0.0.5 — in corso
+
+**Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.
+
+- **La barca non parte più da sola verso il chip:** aspetta un clic, e il chip pesca solo allora. Il momento scelto entra nel calcolo.
+- **Cripta, parete e botola già scelte tutte e tre:** si toglie quello che non si vuole.
+- **Senza un'immagine non si resta più bloccati:** dalla scelta dell'immagine si torna alla mappa, e da lì al bivio o al progetto.
+- **README:** cosa serve per mettere il programma in una ISO NixOS, e per portarlo su altre distribuzioni.
+
 ## 0.0.4 — 25/12/2026
 
 Dopo la prova del maintainer. **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.

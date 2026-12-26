@@ -94,10 +94,10 @@ class LookPage(OpenPage):
 
     suffixes = PICTURES
 
-    def __init__(self, title: str, intro: str, verify: Callable[[str], str], problem: str = "", folder: str | None = None) -> None:
+    def __init__(self, title: str, intro: str, verify: Callable[[str], str], problem: str = "", folder: str | None = None, back: str | None = None) -> None:
         self._path: str | None = None
         self._surface: cairo.ImageSurface | None = None
-        super().__init__(title, intro, verify, problem=problem, folder=folder or place("pictures"))
+        super().__init__(title, intro, verify, back, problem, folder=folder or place("pictures"))
 
     def arrange(self) -> None:
         self._frame = Gtk.DrawingArea(width_request=244, height_request=176, vexpand=True)

@@ -27,7 +27,7 @@ def _limit(events: bytes | bytearray) -> bytes | bytearray:
 
 
 class Generation:
-    """The generators of the computer draw as soon as it exists; the games come later, and are optional.
+    """The kernel draws as soon as it exists, the chip when the user says so; the games come later, and are optional.
 
     One move of the user is enough for a game to be theirs.
     """
@@ -41,7 +41,6 @@ class Generation:
         self._records = 0
         self._before_dice = bytearray()
         self._absorb("G1-kernel", sources.read_kernel().record())
-        self._read_hardware("G2")
 
     def _absorb(self, label: str, data: bytes | bytearray) -> None:
         self._accumulator.absorb(label, data)
@@ -59,8 +58,14 @@ class Generation:
 
     @property
     def chip(self) -> str:
-        """The hardware generator that drew at the beginning, if this computer has one to read."""
-        return "" if self.used[0] == sources.KERNEL else self.used[0]
+        """The hardware generator of this computer, if it can be read; after `add_chip`, only if it really drew."""
+        source = self.used[0] if self.used else self.source
+        return "" if source == sources.KERNEL else source
+
+    def add_chip(self) -> None:
+        """The second draw, or the kernel again in its place. It waits for the user: the record keeps the moment (R-GEN-4)."""
+        self._expect(1)
+        self._read_hardware("G2")
 
     def _play(self, game: str, moves: dict[str, bytes | bytearray], played: bool, computer: bool) -> None:
         """The label of each record says who played (R-ACC-3). Moves are overwritten once they have entered."""

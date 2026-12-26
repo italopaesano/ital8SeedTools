@@ -82,13 +82,17 @@ def generate(progress: Progress) -> Path:
 
 
 def sail(progress: Progress) -> Step:
-    """The first journey: computer and chip draw, then keyboard and dice, if wanted. Shared with `i8st-gen`."""
+    """The first journey: the computer draws, then its chip at a click, then keyboard and dice, if wanted. Shared with `i8st-gen`."""
     yield Intro()
     reading = text("gui.reading")
     session = yield Background(Generation, reading)
     try:
         trip = progress.journey = Trip(bool(session.chip))
         road = yield SeaMap(trip, MACHINE)
+        yield Background(session.add_chip, reading)
+        if trip.chip:
+            trip.meet_chip(bool(session.chip))
+            road = yield SeaMap(trip, KEYS)
         if road == "go":
             trip.current = KEYS
             keys = yield KeysPage(trip)
@@ -179,7 +183,9 @@ def protect_existing(progress: Progress) -> Path:
         entry = Entry(seedfile.NAME, seedfile.build((yield EnterWordsPage())))
     else:
         entry = yield OpenPage(text("gui.content.choose"), "", existing_entry)
-    hidden = yield from hide(progress, lambda: entry, None)
+    made: dict[str, str] = {}
+    while not (hidden := (yield from hide(progress, lambda: entry, None, made))):
+        pass  # there is no crossroads: from half way one goes back to the plan
     del entry
     return (yield from after_hiding(progress, hidden, COPY))
 
@@ -197,12 +203,17 @@ def existing_entry(path: str) -> Entry:
         return Entry(name, content)
 
 
-def hide(progress: Progress, content: Callable[[], Entry], session: Generation | None) -> Step:
-    """The second journey, from the bottom up. Returns nothing to go back to the crossroads, if there was one."""
-    can_go_back = session is not None
-    dig = progress.journey = Dig(Site({CRYPT}))
+def hide(progress: Progress, content: Callable[[], Entry], session: Generation | None, made: dict[str, str] | None = None) -> Step:
+    """The second journey, from the bottom up: all the doors are there, until one takes them away (R-GUI-12).
+
+    Returns nothing to go back to the crossroads, or to a new plan if there was none. `made` keeps the passwords that,
+    in the meantime, may already be on paper.
+    """
+    made = {} if made is None else made
+    back = text("gui.crossroads.back" if session else "gui.design.back")
+    dig = progress.journey = Dig()
     while True:
-        if not (yield Design(dig, can_go_back)):
+        if not (yield Design(dig, session is not None)):
             return None
         if not dig.site.bare or not (yield without_crypt()):
             break
@@ -212,13 +223,17 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
         yield Background(builder.carry, text("gui.carrying"))
         notes.append(text("gui.finish.bare"))
     for stage in dig.site.order:
-        if (yield GroundMap(dig, stage, can_go_back)) == "back":
+        if (yield GroundMap(dig, stage, back)) == "back":
             return None
         dig.current = dig.site.index(stage)
         if stage == CRYPT:
-            dig.kind = yield from close_crypt(builder, session)
+            dig.kind = yield from close_crypt(builder, session, made)
         elif stage == WALL:
-            yield from paint_wall(builder, notes, dig.site.bare)
+            while not (yield from paint_wall(builder, notes, dig.site.bare)):  # without an image, the map again
+                dig.place = dig.site.index(WALL) - 1
+                if (yield GroundMap(dig, WALL, back)) == "back":
+                    return None
+                dig.current = dig.site.index(WALL)
         elif stage == HATCH:
             yield from close_hatch(builder, dig.site.bare)
         elif stage == FILE:
@@ -237,14 +252,14 @@ def without_crypt() -> ConfirmPage:
     return ConfirmPage(text("gui.bare.title"), [text("gui.bare.risk"), text("gui.bare.advice")], text("gui.bare.back"), text("gui.bare.go"))
 
 
-def close_crypt(builder: Builder, session: Generation | None) -> Step:
+def close_crypt(builder: Builder, session: Generation | None, known: dict[str, str]) -> Step:
     """The only door that really protects. Returns the kind of its password."""
     made, problem = {}, ""
     while True:
         page = KindPage(offer_dice=session is None, problem=problem)
         kind = yield page
         if kind not in made:  # after a failure it is the same one: it may already be on paper
-            made[kind] = yield from new_secret(kind, session, page.dice)
+            made[kind] = yield from new_secret(kind, session, page.dice, known)
         inner = Inner(made[kind], *page.strength, kind)
         try:
             yield Background(lambda: builder.add_inner(inner), text("gui.encrypting"))
@@ -253,18 +268,24 @@ def close_crypt(builder: Builder, session: Generation | None) -> Step:
             problem = str(error)
 
 
-def new_secret(kind: str, session: Generation | None, with_dice: bool) -> Step:
-    """Made by the program, and shown until it is on paper; or chosen by the user (R-PWD-1, R-PWD-4)."""
+def new_secret(kind: str, session: Generation | None, with_dice: bool, known: dict[str, str]) -> Step:
+    """Made by the program, and shown until it is on paper; or chosen by the user (R-PWD-1, R-PWD-4).
+
+    Whoever has gone back to the plan finds the same one, unless dice are asked for.
+    """
     if kind == password.OWN:
         return (yield OwnPasswordPage())
     if session:
         secret = session.inner_password(kind)
+    elif kind in known and not with_dice:
+        secret = known[kind]
     else:
         match = Match()
         if with_dice:
             yield DicePage(match, enough=assurance.ENOUGH_ROLLS[password.WORD_COUNT])
         secret = (yield Background(lambda: password.generate(kind, match.real), text("gui.reading"))).value
         match.forget()
+        known[kind] = secret
     seen, outcome = False, None
     while (yield SecretPage(kind, secret, seen, outcome)) == "check":
         seen, typed = True, (yield RetypePage())
@@ -278,9 +299,11 @@ def new_secret(kind: str, session: Generation | None, with_dice: bool) -> Step:
 
 
 def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
-    """Without the crypt the passwords of the other doors are all there is: the program says so when it asks for them."""
+    """Without the crypt the passwords of the other doors are all there is: the program says so when it asks for them.
+
+    Returns whether it has been done: who has no image can go back.
+    """
     preferences, warnings = settings.load()
-    notes += warnings
     needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
 
     def what_it_is(path: str) -> str:
@@ -289,7 +312,9 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
 
     side, picture, problem, folder = int(needed**0.5) + 1, None, "", None
     while picture is None:
-        path = yield LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", text("gui.thousands")), side=side), what_it_is, problem, folder)
+        path = yield LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", text("gui.thousands")), side=side), what_it_is, problem, folder, text("gui.intro.back"))
+        if path is None:
+            return False
         folder = os.path.dirname(path)
         try:  # only now it is really decoded: a large photograph takes a moment
             picture = yield Background(lambda: png.read(cover.prepare(read_file(path))).source, text("gui.cover.preparing"))
@@ -297,8 +322,10 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
             problem = str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)
     chosen = yield NewPasswordPage(text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
     yield Background(lambda: builder.add_hiding(Hiding(picture, chosen, preferences.min_pixels)), text("gui.hiding"))
+    notes += warnings
     if builder.lost_metadata:
         notes.append(text("cli.lost-metadata", names=", ".join(builder.lost_metadata)))
+    return True
 
 
 def close_hatch(builder: Builder, bare: bool) -> Step:

@@ -1,3 +1,6 @@
+import struct
+import time
+
 import pytest
 from replay_records import replay
 
@@ -28,8 +31,15 @@ def second_generator(monkeypatch):
     monkeypatch.setitem(sources._READERS, "tpm", lambda: bytes(32))
 
 
-def play(real=100, virtual=2):
+def begun():
+    """The computer has drawn, and the user has told the chip to draw."""
     session = Generation()
+    session.add_chip()
+    return session
+
+
+def play(real=100, virtual=2):
+    session = begun()
     session.add_keys(b"uno due", KEYS)
     session.add_dice([(6, 1)] * real, [(2, 1)] * virtual)
     return session
@@ -41,13 +51,43 @@ def labels(records):
 
 def test_the_computer_draws_first(records):
     session = Generation()
+    assert labels(records) == ["G1-kernel"] and session.chip == "tpm" and session.used == []
+    for early in (session.add_keys, session.add_dice):  # the chip cannot be forgotten
+        with pytest.raises(RuntimeError):
+            early()
+    session.add_chip()
     assert labels(records) == ["G1-kernel", "G2-tpm"] and session.chip == "tpm"
     assert session.played == {}
+    with pytest.raises(RuntimeError):
+        session.add_chip()
+
+
+def test_the_chip_draws_when_told_to(records):
+    """The time spent waiting for the user is in the record: before the reading, and after that of the computer (R-GEN-4)."""
+    session = Generation()
+    told_at = time.monotonic_ns()
+    session.add_chip()
+    (_, _, first), (_, before, after) = (struct.unpack(">32sQQ", bytes.fromhex(record["data"])) for record in records)
+    assert first <= told_at <= before <= after
+
+
+def test_a_chip_that_does_not_answer(records, monkeypatch):
+    """The kernel takes its place, and the program does not count it as a second generator (R-G-3)."""
+    def broken():
+        raise OSError
+
+    session = Generation()
+    monkeypatch.setitem(sources._READERS, "tpm", broken)
+    assert session.chip == "tpm"
+    session.add_chip()
+    assert labels(records) == ["G1-kernel", "G2-kernel"] and session.chip == ""
 
 
 def test_a_computer_without_a_chip(records, monkeypatch):
     monkeypatch.setattr(sources, "detect", lambda: "kernel")
     session = Generation()
+    assert session.chip == ""
+    session.add_chip()
     assert labels(records) == ["G1-kernel", "G2-kernel"] and session.chip == ""
     session.add_keys()
     session.add_dice()
@@ -67,7 +107,7 @@ def test_played_by_hand(records):
 
 
 def test_everything_skipped(records):
-    session = Generation()
+    session = begun()
     session.add_keys()
     session.add_dice()
     assert labels(records) == ["G1-kernel", "G2-tpm", "F1-testo-saltato", "F1-tasti-saltato", "F3-dadi-saltato", "F3-dadi-virtuali-saltato", "G3-tpm"]
@@ -78,7 +118,7 @@ def test_everything_skipped(records):
 
 
 def test_played_by_the_computer(records):
-    session = Generation()
+    session = begun()
     session.add_keys(computer=True)
     session.add_dice(computer=True)
     played = [r for r in records if r["label"].endswith("-computer")]
@@ -89,7 +129,7 @@ def test_played_by_the_computer(records):
 
 
 def test_one_move_is_enough_to_be_the_player(records):
-    session = Generation()
+    session = begun()
     session.add_keys(b"", KEYS[:17], computer=True)
     session.add_dice(virtual=[(1, 1)], computer=True)
     assert session.played == {"keys": "user", "dice": "skipped", "virtual-dice": "user"}
@@ -97,7 +137,7 @@ def test_one_move_is_enough_to_be_the_player(records):
 
 
 def test_order_is_enforced():
-    session = Generation()
+    session = begun()
     for step in (lambda: session.words(12), lambda: session.inner_password("words"), lambda: session.trust(12), session.back_to_dice,
                  session.add_dice):
         with pytest.raises(RuntimeError):
@@ -109,7 +149,7 @@ def test_order_is_enforced():
 
 
 def test_a_phase_that_failed_cannot_be_repeated(monkeypatch):
-    session = Generation()
+    session = begun()
     with monkeypatch.context() as broken:
         broken.setattr(sources, "kernel_bytes", lambda: 1 / 0)
         with pytest.raises(ZeroDivisionError):
@@ -148,7 +188,7 @@ def test_changing_the_length_and_back_gives_the_same_words():
 
 
 def test_limits(records):
-    session = Generation()
+    session = begun()
     session.add_keys(b"x", bytearray(17 * 1_000_000))
     assert len(records[3]["data"]) // 2 == 16 * 1024 * 1024 // 17 * 17
     for rolls in ({"real": [(1, 1)] * 1000}, {"virtual": [(1, 1)] * 100}):
@@ -159,7 +199,7 @@ def test_limits(records):
 
 def test_moves_are_overwritten_once_they_have_entered(records):
     typed, events = bytearray(b"uno"), bytearray(KEYS)
-    session = Generation()
+    session = begun()
     session.add_keys(typed, events)
     assert [records[i]["data"] for i in (2, 3)] == [b"uno".hex(), KEYS.hex()]
     assert not any(typed + events) and len(events) == len(KEYS)
@@ -190,6 +230,6 @@ def test_password_for_something_that_already_exists(records, kind, rolls):
 
 
 def test_source_is_chosen_once(monkeypatch):
-    session = Generation()
+    session = begun()
     monkeypatch.setattr(sources, "detect", lambda: "hwrng")
     assert session.source == "tpm"

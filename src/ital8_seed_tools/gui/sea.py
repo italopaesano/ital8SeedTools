@@ -42,6 +42,12 @@ class Trip(Match, Journey):
         super().finish(stop, player)
         self._closed_at[stop] = time.monotonic()
 
+    def meet_chip(self, drew: bool) -> None:
+        """The boat is on its island; but the chip may have failed just now, and then the kernel took its place (R-G-3)."""
+        self.chip = drew
+        self.finish(CHIP, COMPUTER if drew else SKIPPED)
+        self.changed()
+
     def _drawn(self, stop: int, name: str, ready: str) -> Lane:
         """A lane filled by the computer: its squares light up at random, then the lock snaps."""
         since = time.monotonic() - self._closed_at[stop] if stop in self._closed_at else 0
@@ -204,14 +210,13 @@ def draw_sea(c, theme: Theme, trip: Trip, here: float, target: int, leg: tuple[f
 
 
 class SeaMap(MapPage):
-    """The computer and its chip have already drawn: here one sees it happen (R-GUI-9)."""
-
-    REST = 1.7  # seconds on the first island, to see its lane fill up
+    """The computer has already drawn, and here one sees it happen; from there on the boat moves only when told to (R-GUI-9)."""
 
     def __init__(self, trip: Trip, target: int) -> None:
-        super().__init__(trip, target, text(f"gui.sea.{NAMES[target - 1]}.hint"))
-        self._drawn_at = 0.0
-        self._automatic = trip.place == PORT  # the first two stops need nobody
+        met = trip.place == CHIP and target == KEYS
+        super().__init__(trip, target, text(("gui.sea.both-drew" if trip.chip else "gui.sea.chip-failed") if met else f"gui.sea.{NAMES[target - 1]}.hint"))
+        self._drawn_at = time.monotonic() if met else 0.0
+        self._automatic = trip.place == PORT
         self._skip = self.action(text("gui.sea.skip"), lambda: self.travel(CHEST, "skip"))
         self._skip.set_visible(target in (KEYS, DICE))
         self.next(lambda: self.travel(self._target), text(f"gui.sea.{NAMES[target - 1]}.go"))
@@ -222,26 +227,25 @@ class SeaMap(MapPage):
         if self._automatic:
             self.default.set_sensitive(False)
             self.travel(self._target, "draw", pause=0.35)
+        else:
+            self.animate(2)
 
     def landed(self, ending: object) -> None:
         if ending != "draw":
             self.finish(ending)
             return
         trip, self._drawn_at = self.journey, time.monotonic()
-        trip.finish(trip.place, COMPUTER)
+        trip.finish(MACHINE, COMPUTER)
         self.animate(2)
-        if trip.place == MACHINE and trip.chip:
-            self.hint, self._target = text("gui.sea.chip.hint"), CHIP
-            self.travel(CHIP, "draw", pause=self.REST)
-            return
         self._automatic = False
-        if not trip.chip:
+        if trip.chip:
+            self.hint, self._target = text("gui.sea.chip.hint"), CHIP
+        else:
             trip.played[CHIP] = SKIPPED
-        self.hint, self._target = text(
-            "gui.sea.both-drew" if trip.chip else "gui.sea.chip-denied" if sources.chip() == sources.DENIED else "gui.sea.no-chip"), KEYS
-        rename(self.default, text("gui.sea.keys.go"))
+            self.hint, self._target = text("gui.sea.chip-denied" if sources.chip() == sources.DENIED else "gui.sea.no-chip"), KEYS
+        rename(self.default, text(f"gui.sea.{NAMES[self._target - 1]}.go"))
         self.default.set_sensitive(True)
-        self._skip.set_visible(True)
+        self._skip.set_visible(not trip.chip)  # nobody skips the chip: it costs a click, and it is a second generator
 
     def clicked(self, x: float, y: float, milliseconds: int) -> None:
         """The island where the boat goes next can be touched too."""

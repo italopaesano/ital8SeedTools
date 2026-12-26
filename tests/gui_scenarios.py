@@ -50,13 +50,22 @@ def number(r: Robot, before: str) -> int:
     return int(re.search(re.escape(before) + r"\s*(\d+)", r.texts())[1])
 
 
+def first_draws(r: Robot) -> None:
+    """The computer draws by itself; its chip, if it can be read, only when told to."""
+    r.wait("La mappa delle chiavi")
+    r.wait_text("Il computer ha pescato")
+    if r.exists("Vai al chip"):
+        assert not r.exists("Vai subito al forziere")
+        r.click("Vai al chip")
+    r.wait_text("Vai alla tastiera")
+
+
 def leave_the_harbour(r: Robot) -> None:
-    """The explanation is skipped; the computer and its chip draw by themselves."""
+    """The explanation is skipped, the first two stops are not."""
     begin(r, "Genera una nuova seed")
     r.wait_text("mai più debole")
     r.click("Salta")
-    r.wait("La mappa delle chiavi")
-    r.wait_text("Vai alla tastiera")
+    first_draws(r)
 
 
 def straight_to_the_chest(r: Robot) -> None:
@@ -118,8 +127,10 @@ def touch(r: Robot, *rooms: str) -> list[int]:
 
 
 def plan(r: Robot, *rooms: str) -> None:
+    """The crypt and these rooms: all three are already chosen, so the others are taken away (R-GUI-12)."""
     r.wait("Progetta il nascondiglio")
-    assert len(touch(r, *rooms)) == 1 + len(rooms)
+    assert on_screen(lambda: journey_rooms(r)) == [ground.CRYPT, ground.WALL, ground.HATCH]
+    assert len(touch(r, *({"parete", "botola"} - {*rooms}))) == 1 + len(rooms)
     r.shot("progetto")
     r.click("Si scende")
     r.wait("Il nascondiglio")
@@ -317,11 +328,16 @@ def by_hand(r: Robot) -> None:
     r.shot("due-mappe")
     r.click("Si parte")
     r.wait("La mappa delle chiavi")
-    time.sleep(2)
+    r.wait_text("quando pesca lo decidi tu")
+    time.sleep(5)  # nothing moves, and nothing is read, until one says so
+    session = on_screen(lambda: next(value for value in _locals(r) if isinstance(value, Generation)))
+    assert session.used == [] and journey(r).place == sea.MACHINE and sea.CHIP not in journey(r).played
+    assert r.texts().count("\npescato: 256 bit") == 1 and "aspetta il tuo clic" in r.texts()
     r.shot("computer")
-    r.wait_text("Vai alla tastiera")
+    r.click_at(*r.on_board(*sea.ISLANDS[sea.CHIP][:2]))  # the island does the same as the button
+    r.wait_text("Hanno pescato in due")
     time.sleep(1.5)
-    assert r.texts().count("pescato: 256 bit") == 2 and "Hanno pescato in due" in r.texts()
+    assert r.texts().count("\npescato: 256 bit") == 2 and session.used == [sources.TPM]
     r.shot("mare")
     play_keys(r)
     r.click("Vai ai dadi")
@@ -415,6 +431,7 @@ def by_hand(r: Robot) -> None:
 
 def skipped(r: Robot) -> None:
     """Straight to the chest, then a second thought about the dice; a code, and the way back another day, in the dark."""
+    sources.detect = lambda *_: sources.KERNEL  # whatever the computer of the tests has
     straight_to_the_chest(r)
     assert "Tastiera: no · Dadi: no" in r.texts() and "Dadi veri: 0 su 100" in r.texts() and "in 24 parole" in r.texts()
     assert "Ti fidi del generatore del computer." in r.texts() and journey(r).lanes()[1].absent
@@ -479,16 +496,17 @@ def passing_by(r: Robot) -> None:
 def played_by_the_computer(r: Robot) -> None:
     """« Fallo tu » closes badly; « Perché? » stops whatever moves; a password of the user closes the crypt."""
     pretend_a_chip()
-    sea.SeaMap.REST = 8
     begin(r, "Genera una nuova seed")
     r.wait_text("mai più debole")
     r.click("Salta")
     r.wait("La mappa delle chiavi")
-    r.wait_text("Ora tocca al suo chip")
-    r.click("Perché?")  # the boat stops, and starts again later from where it was
+    r.wait_text("quando pesca lo decidi tu")
+    sea.SeaMap.SECONDS = 15
+    r.click("Vai al chip")
+    r.click("Perché?")  # the boat stops, and waits for another click
     r.wait_text("mai più debole")
-    sea.SeaMap.REST = 0
-    time.sleep(8.5)
+    sea.SeaMap.SECONDS = 0.25
+    time.sleep(16)
     assert sea.CHIP not in journey(r).played
     r.click("Avanti")
     r.click("Avanti")
@@ -498,8 +516,7 @@ def played_by_the_computer(r: Robot) -> None:
         assert ("solo adesso si apre" in r.texts()) == (place == 3)
     r.shot("lucchetti")
     r.click("Torna al gioco")
-    r.wait("La mappa delle chiavi")
-    r.wait_text("Vai alla tastiera")
+    first_draws(r)
     r.click("Vai alla tastiera")
     r.wait("Batti i tasti a caso")
     games.COMPUTER_SECONDS = 6
@@ -767,7 +784,7 @@ def without_encryption(r: Robot) -> None:
     straight_to_the_chest(r)
     r.click("La nascondo")
     r.wait("Progetta il nascondiglio")
-    assert touch(r, "cripta") == [] and "scegli almeno un passaggio" in r.texts() and not r.is_active("Si scende")
+    assert touch(r, "cripta", "parete", "botola") == [] and "scegli almeno un passaggio" in r.texts() and not r.is_active("Si scende")
     r.shot("niente")
     assert touch(r, "parete") == [ground.WALL] and "niente protegge davvero" in r.texts() and "è l'unica che protegge" in r.texts()
     r.shot("senza-cripta")
@@ -966,12 +983,16 @@ def in_english(r: Robot) -> None:
     r.shot("scopo")
     r.click("Skip")
     r.wait("The map of the keys")
+    r.wait_text("The computer has drawn")
+    if r.exists("Go to the chip"):
+        r.click("Go to the chip")
     r.wait_text("Go to the keyboard")
     r.click("Straight to the chest")
     r.wait("The crossroads")
     r.shot("bivio")
     r.click("I hide it")
     r.wait("Plan the hideout")
+    assert touch(r, "parete", "botola") == [ground.CRYPT]
     r.click("Down we go")
     r.wait("The hideout")
     r.click("Go down to the crypt")
@@ -1023,7 +1044,7 @@ def second_thoughts(r: Robot) -> None:
     r.wait("Progetta il nascondiglio")
     r.click_at(*r.on_board(520, 276))  # the room itself, on the map
     time.sleep(0.5)
-    assert on_screen(lambda: journey_rooms(r)) == [ground.CRYPT, ground.WALL]
+    assert on_screen(lambda: journey_rooms(r)) == [ground.CRYPT, ground.HATCH]
     r.click("Torna al bivio")
     r.wait("Il bivio")
     assert "in 12 parole" in r.texts() and r.exists("Torna ai dadi")  # nobody has seen them: they can still change
@@ -1042,6 +1063,40 @@ def second_thoughts(r: Robot) -> None:
     r.click("Ho finito")
     r.wait("Fatto")
     assert "sono solo sul tuo foglio" in r.texts() and list(HOME.rglob("backup*")) == []
+
+
+def no_image_at_hand(r: Robot) -> None:
+    """All the doors are chosen from the start: who finds out too late that an image is needed can still go back (R-GUI-12)."""
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("appunti.zip")
+    r.click("Avanti")
+    r.wait("Progetta il nascondiglio")
+    assert "Tre password" in r.texts() and not r.exists("Torna al bivio")
+    r.shot("tre-porte")
+    r.click("Si scende")
+    r.wait("Il nascondiglio")
+    first = note_secret(r)
+    r.wait("Il nascondiglio")
+    r.click("Vai alla parete")
+    r.wait("Scegli l'immagine")
+    r.shot("senza-immagine")
+    r.click("Indietro")
+    r.wait("Il nascondiglio")
+    assert journey(r).closed == {ground.CRYPT} and r.exists("Vai alla parete")
+    r.shot("di-nuovo-la-mappa")
+    r.click("Vai alla parete")  # one can change one's mind once more
+    r.wait("Scegli l'immagine")
+    r.click("Indietro")
+    r.wait("Il nascondiglio")
+    r.click("Torna al progetto")
+    plan(r)
+    assert note_secret(r) == first  # it may already be on paper
+    r.wait("Il nascondiglio")
+    save_files(r, "backup.i8st")
+    assert wrap.unwrap((HOME / "chiavetta1/backup.i8st").read_bytes(), first).name == "appunti.zip"
 
 
 def journey_rooms(r: Robot) -> list[int]:
@@ -1470,6 +1525,25 @@ def chip_without_permission(r: Robot) -> None:
     assert journey(r).played[sea.CHIP] == "skipped"
 
 
+def chip_that_fails(r: Robot) -> None:
+    """The chip is there, but does not answer when its turn comes: the program says who took its place (R-G-3)."""
+    def broken() -> bytes:
+        raise OSError
+
+    pretend_a_chip()
+    begin(r, "Genera una nuova seed")
+    r.click("Salta")
+    r.wait_text("quando pesca lo decidi tu")
+    sources._READERS[sources.TPM] = broken
+    r.click("Vai al chip")
+    r.wait_text("Il chip non ha risposto")
+    assert journey(r).played[sea.CHIP] == "skipped" and "qui non si può leggere" in r.texts()
+    r.shot("mare")
+    r.click("Vai subito al forziere")
+    r.wait("Il bivio")
+    assert "due generatori" not in r.texts()
+
+
 def _contrast(first: str, second: str) -> float:
     """As defined by WCAG 2: at least 4.5 for a small text."""
     def luminance(colour: str) -> float:
@@ -1494,6 +1568,7 @@ def readable_colours(r: Robot) -> None:
 def every_page_in_every_theme(r: Robot) -> None:
     """Each page drawn in each theme and in two sizes, with every button inside the window."""
     session = Generation()
+    session.add_chip()
     session.add_keys(b"x", bytes(17))
     session.add_dice([(6, 1)] * 20)
     seed = ["abstract"] * 24
@@ -1562,6 +1637,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "scopo": lambda: explanation(0),
         "due-mappe": lambda: explanation(1),
         "lucchetti": lambda: explanation(2),
+        "mare-prima-del-chip": with_journey(lambda: at_sea(1), lambda trip: sea.SeaMap(trip, sea.CHIP)),
         "mare": with_journey(lambda: at_sea(4), lambda trip: sea.SeaMap(trip, sea.CHEST)),
         "mare-senza-chip": with_journey(lambda: at_sea(3, chip=False, player="computer"), lambda trip: sea.SeaMap(trip, sea.DICE)),
         "tasti": with_journey(keys, typed),
@@ -1583,9 +1659,9 @@ def every_page_in_every_theme(r: Robot) -> None:
         "progetto-senza-cripta": with_journey(lambda: digging(0, ground.WALL, ground.HATCH), lambda dig: hideout.Design(dig, True)),
         "progetto-vuoto": with_journey(lambda: digging(0), lambda dig: hideout.Design(dig, True)),
         "senza-cripta": flows.without_crypt,
-        "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, True)),
-        "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, True)),
-        "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, True)),
+        "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, "Torna al progetto")),
+        "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, "Torna al progetto")),
+        "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, "Torna al bivio")),
         "con-cosa": lambda: protection.KindPage(True, "memoria insufficiente: servono 2048 MiB liberi, ce ne sono 1000"),
         "password-mia": protection.OwnPasswordPage,
         "contenitore": lambda: protection.ContainerPage("contenuto.i8st"),
@@ -1599,7 +1675,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
         "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
         "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
-        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="200.000", side=448), str),
+        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="200.000", side=448), str, back="Indietro"),
         "esiste": lambda: files.TakenPage(["/run/media/persona/CHIAVETTA/ricetta.md", "/run/media/persona/CHIAVETTA/ricetta.pdf"], "ricetta-2.md"),
         "salva": lambda: files.SavePage("Dove salvo il file?", "Scegli una chiavetta.", "backup.7z"),
         "conferma": lambda: page.ConfirmPage("Sei sicuro?", ["Questa cartella è in memoria."], "Salva qui lo stesso", "Scegli un altro posto"),
@@ -1666,8 +1742,7 @@ def generation_command(r: Robot) -> None:
     if r.exists("Continua lo stesso"):
         r.click("Continua lo stesso")
     r.click("Salta")
-    r.wait("La mappa delle chiavi")
-    r.wait_text("Vai alla tastiera")
+    first_draws(r)
     play_keys(r)
     r.click("Vai ai dadi")
     play_dice(r, 50)
@@ -1681,8 +1756,7 @@ def generation_command_asks(r: Robot) -> None:
     if r.exists("Continua lo stesso"):
         r.click("Continua lo stesso")
     r.click("Salta")
-    r.wait("La mappa delle chiavi")
-    r.wait_text("Vai alla tastiera")
+    first_draws(r)
     r.click("Vai subito al forziere")
     r.wait("Quante parole?")
     r.shot("lunghezza")
@@ -1691,9 +1765,9 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, environment_changes, chip_without_permission, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

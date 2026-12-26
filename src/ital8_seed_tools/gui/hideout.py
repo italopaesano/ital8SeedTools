@@ -235,12 +235,12 @@ class GroundMap(MapPage):
 
     SECONDS = 1.7
 
-    def __init__(self, dig: Dig, stage: int, can_go_back: bool) -> None:
+    def __init__(self, dig: Dig, stage: int, back: str) -> None:
         name = STAGES[stage]
         left = dig.site.bare and stage == dig.site.order[0]  # the chest is put down on the way there
         super().__init__(dig, dig.site.index(stage), text(f"gui.ground.first.{name}" if left else f"gui.ground.hint.{name}"))
-        if can_go_back and stage != MAP:
-            self.action(text("gui.crossroads.back"), lambda: self.finish("back"))
+        if stage != MAP:
+            self.action(back, lambda: self.finish("back"))
         self.next(lambda: self.travel(self._target), text(f"gui.ground.go.{name}"))
 
     def draw(self, c, theme: Theme) -> None:

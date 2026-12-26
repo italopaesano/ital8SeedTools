@@ -16,13 +16,13 @@ Un backup completo è una matrioska: contenitore 7z o zip → immagine PNG con d
 
 ## Come nasce una seed
 
-È un viaggio per mare, a tappe. Il generatore del computer pesca subito, con la massima forza possibile; se c'è, pesca anche il chip della macchina. Poi tocca a te, se vuoi: tasti battuti a caso e dadi. Ogni tappa rafforza la chiave o la lascia com'era, mai più debole: serve a coprire il rischio che un generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 100 per 24 parole, 50 per 12.
+È un viaggio per mare, a tappe. Il generatore del computer pesca subito, con la massima forza possibile. Poi, se c'è, il chip della macchina, che pesca quando lo dici tu. Poi tocca a te, se vuoi: tasti battuti a caso e dadi. Ogni tappa rafforza la chiave o la lascia com'era, mai più debole: serve a coprire il rischio che un generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 100 per 24 parole, 50 per 12.
 
 Alla fine c'è un bivio, e il programma dice di chi ti stai fidando: dei tuoi dadi, di due generatori diversi, o di uno solo. Puoi fermarti lì e salvare le parole da te, oppure nasconderle.
 
 ## Come si nasconde
 
-È un secondo viaggio, sotto terra, su misura: la cifratura è già scelta, l'immagine e l'archivio si aggiungono se si vuole. La cifratura si può anche togliere, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
+È un secondo viaggio, sotto terra, su misura: cifratura, immagine e archivio sono già scelti, e si toglie ciò che non si vuole. Per l'immagine ne serve una tua, PNG o JPEG. Si può togliere anche la cifratura, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
 
 Alla fine restano un file e la **mappa del tesoro**, che è la ricetta del backup: dice quali porte ci sono e in che ordine si aprono, ma non contiene password. Su carta può essere una mappa disegnata, una lettera scritta a macchina o un foglio semplice, in A4, A5, A6 o Letter. Si salva in PDF, si stampa dove c'è una stampante, e si può rifare in qualsiasi momento da « Stampa una mappa ».
 
@@ -174,7 +174,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.7 (bozza): requisiti e decisioni D1–D76 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D78 | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
@@ -182,7 +182,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | `docs/04 Procedura di recupero manuale v1 bozza.md` | Recupero senza il programma | Italiano |
 | `docs/05 Test Vectors v1.md` | Vettori di prova accettati | Inglese |
 | `docs/ROADMAP.md` | Fasi dell'implementazione e loro stato | Italiano |
-| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
+| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md`, `docs/PIANO-0.0.5.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
 | `docs/CHANGELOG.md` | Storia delle versioni del programma | Italiano |
 | `SHA256SUMS` | Hash SHA-256 di specifiche e allegati, verificabili con `sha256sum -c SHA256SUMS` | — |
 
@@ -200,5 +200,6 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.3 | Documenti allineati al programma (D44, D45); formato e vettori congelati |
 | v1.4 | Interfaccia nuova e giochi facoltativi (D46–D61); vettori della generazione sostituiti, formato dei file invariato |
 | v1.5 | Due viaggi, bivio, ricetta come mappa del tesoro e ritorno (D62–D70); vettori della generazione sostituiti, un campo facoltativo in più nella ricetta |
-| v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
+| v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
+| v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte (D77, D78) |

@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.7 (bozza) · 25/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.8 (bozza) · 26/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -153,7 +153,7 @@ Prima pescano i generatori, poi arrivano due giochi, tutti e due facoltativi, po
 | --- | --- |
 | F0 Avvio | Controlli d'ambiente, rilevamento della sorgente di G2 e G3 |
 | G1 Kernel | `os.getrandom(32)` |
-| G2 Hardware | `/dev/hwrng`, poi TPM, poi kernel (D22) |
+| G2 Hardware | `/dev/hwrng`, poi TPM, poi kernel (D22), quando lo dice l'utente (R-GEN-4) |
 | F1 Tasti | Tasti battuti a caso, o una frase, con i loro tempi |
 | F3 Dadi | Lanci di dadi veri e di dadi virtuali, quanti se ne vogliono |
 | G3 Hardware | Nuova lettura dalla stessa sorgente di G2 |
@@ -163,6 +163,7 @@ La fase F2, le caselle da toccare, è stata tolta con la versione 0.0.3 (D62); i
 - **R-GEN-1.** Le parole sono 24; alla fine, dopo G3, se ne possono scegliere 12, e si può cambiare idea finché le parole non sono state viste: le due seed nascono da etichette diverse (R-EST-0, D49).
 - **R-GEN-2.** I tempi si leggono con `time.monotonic_ns()` dentro il gestore di ogni evento; si registra anche il tempo dell'evento fornito da GTK, in millisecondi.
 - **R-GEN-3.** Ogni gioco si può giocare, far giocare al computer o saltare; dalla mappa si può andare subito al forziere, saltando ciò che manca (D53). Basta una mossa dell'utente (un tasto, un lancio) perché il gioco sia suo: contano solo le sue mosse, anche se poi lascia finire il computer. In questo i dadi veri e quelli virtuali sono due giochi distinti. Non c'è mai un minimo; lo schermo dice che più si gioca, meglio è.
+- **R-GEN-4.** Dopo G1 il programma si ferma: G2 si legge solo quando l'utente manda avanti la barca (D77). Il momento del clic entra così nel record di G2, con i tempi di prima e dopo la lettura, senza cambiare il formato dei record. Non è una misura: il suo credito è 0, come per ogni tempo umano (6.6). Il chip non si può saltare, e se manca al suo posto si rilegge il kernel, dopo il clic successivo.
 
 ### 6.2 Giochi
 
@@ -269,7 +270,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ## 7. Strati di protezione
 
-Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia lo strato interno è già scelto e consigliato; chi lo toglie vede prima cosa perde, e il backup resta solo nascosto (D64). In quel caso il contenuto viaggia in uno zip aperto (Format §8.1), e lo schermo consiglia password lunghe anche per gli altri strati, che di solito possono averne una semplice. Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
+Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia i tre strati sono già scelti (D78), e quello interno è il solo consigliato; chi lo toglie vede prima cosa perde, e il backup resta solo nascosto (D64). In quel caso il contenuto viaggia in uno zip aperto (Format §8.1), e lo schermo consiglia password lunghe anche per gli altri strati, che di solito possono averne una semplice. Le password dei tre strati si inseriscono separatamente; usarne una uguale in più strati è una scelta dell'utente, che il programma non impedisce (D25).
 
 ### 7.1 Strato interno: wrap-c
 
@@ -387,10 +388,10 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 - **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Le cartelle si vedono a icone, con le miniature delle immagini, i posti abituali in alto e il percorso, di cui si può toccare ogni passo; un clic apre una cartella, due non ne aprono due. Un file si può anche trascinare sulla pagina. Per l'immagine di copertura c'è un riquadro con l'anteprima grande, che dice subito se va bene. Miniature e anteprime stanno solo in memoria, e si decodificano solo PNG e JPEG. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
 - **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). Giochi e mappe si muovono; le pagine delle parole e delle password stanno ferme.
 - **R-GUI-8.** Prima di partire due pagine, che si possono saltare (D56). La prima dice in parole semplici cosa fa il programma, la regola (ogni fonte rafforza la chiave o la lascia com'era, mai più debole), da dove nasce la chiave e come si può nascondere; in alto delle luci si accendono a caso. La seconda ripete le stesse tappe sulle due mappe. «Perché?» le riapre dai giochi e dalle mappe, con in più una terza pagina: quattro lucchetti da rompere, e il forziere resta chiuso finché ne tiene uno.
-- **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Le prime due tappe sono automatiche: computer e chip hanno già pescato quando la barca ci arriva. Se il chip non si può leggere la barca salta la sua isola.
+- **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Solo la prima tappa è automatica: il computer ha già pescato quando la barca ci arriva. Da lì in poi la barca si muove solo a un clic, anche verso il chip, che pesca quando lei arriva (R-GEN-4). Se il chip non si può leggere la barca salta la sua isola; se fallisce in quel momento, la mappa dice che al suo posto ha pescato il computer.
 - **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
-- **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. La cripta è già scelta. Senza di lei la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
+- **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. Sono già scelte tutte e tre (D78): si toglie ciò che non si vuole. Chi arriva alla parete senza un'immagine torna alla mappa, e da lì al bivio o, se la seed esisteva già, al progetto, dove ritrova la stessa password generata. Senza la cripta la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
 - **R-GUI-13.** Nella prima pagina due bandiere cambiano la lingua di tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Una prova controlla che le lingue dicano le stesse cose.
 
 ## 10. Ricetta
@@ -540,6 +541,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D74 Lingue | Italiano, da cui si parte, e inglese; la scelta con le bandiere dura finché il programma è aperto, come il tema | Decisa |
 | D75 Nome già occupato | Si chiede se sovrascrivere (R-PROVA-2) | Decisa |
 | D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; JPEG ammessi come copia PNG (R-GUI-6, R-STEGO-7) | Decisa |
+| D77 Avanzamento verso il chip | Mai da solo: la barca aspetta un clic, e il chip si legge in quel momento (R-GEN-4, R-GUI-9) | Decisa |
+| D78 Porte del nascondiglio | Cripta, parete e botola già scelte tutte e tre; per cambiare idea basta tornare al bivio (R-GUI-12) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -553,3 +556,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
+| 1.8 (bozza) | 26/12/2026 | Versione 0.0.5, in corso: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78) |

@@ -256,7 +256,9 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("Due viaggi, due mappe")
         go_on()
-        see("Hanno pescato in due")  # the computer and its simulated chip, by themselves
+        see("quando pesca lo decidi tu")  # the computer draws by itself, its simulated chip only when told to
+        go_on()
+        see("Hanno pescato in due")
         machine.screenshot("03-mare")
         go_on()
         see("Batti i tasti a caso")
@@ -303,8 +305,7 @@ pkgs.testers.runNixOSTest {
         plug("recipe")
         go_on()
         see("Progetta il nascondiglio")
-        write("23")  # the numbers of the cards
-        see("Tre password da scrivere")
+        see("Tre password da scrivere")  # all the doors are already chosen
         machine.screenshot("08-progetto")
         go_on()
         see("Si comincia dal fondo")
