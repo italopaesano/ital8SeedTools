@@ -52,7 +52,7 @@ def fill_document(vectors: dict, commit: str) -> None:
         return textwrap.wrap(f"{label} = {value}", 86, subsequent_indent=" " * (len(label) + 3))
 
     def block(lines: list[str]) -> str:
-        return ".\n\n  ```text\n" + "\n".join("  " + line for line in lines) + "\n  ```\n"
+        return ".\n\n  ```text\n" + "\n".join("  " + line for line in lines) + "\n  ```"
 
     def seeds(name: str) -> list[str]:
         both = [[f"entropy, {n} words = {vectors[name][f'entropy{n}']}", *words("words", vectors[name][f"words{n}"])] for n in (12, 24)]

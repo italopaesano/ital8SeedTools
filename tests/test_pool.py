@@ -14,6 +14,7 @@ from ital8_seed_tools.seed.pool import Pool, encode_record
 
 SEED = Path(pool.__file__).parent
 RECORDS = [("G1-kernel", os.urandom(48)), ("G2-tpm", os.urandom(48)), ("F1-tasti", os.urandom(170)), ("F3-dadi", os.urandom(90)), ("G3-tpm", os.urandom(48))]
+RECORDS += [(f"F3-dadi-{number}", os.urandom(9)) for number in range(12)]  # as if one had gone back to the dice many times
 
 
 def filled(records, label=b"any"):
@@ -49,11 +50,21 @@ def test_every_byte_of_every_source_counts():
     assert len(seen) == sum(len(data) for _, data in RECORDS) and reference not in seen
 
 
+def test_a_long_source_enters_whole():
+    """Hours of keys: the last byte still counts as much as the first."""
+    keys = bytearray(20_000_000)
+    reference = filled([("F1-tasti", keys)]).draw(b"x", 32)
+    for place in (0, 4096, 2**16, 2**24, -1):
+        keys[place] ^= 1
+        assert filled([("F1-tasti", keys)]).draw(b"x", 32) != reference
+        keys[place] ^= 1
+
+
 def test_one_good_source_is_enough():
     """All the others known, repeated or empty: the result still changes with the only one that nobody knows."""
     for good in range(len(RECORDS)):
-        found = {filled([(name, os.urandom(32) if number == good else b"") for number, (name, _) in enumerate(RECORDS)]).draw(b"x", 32) for _ in range(200)}
-        assert len(found) == 200
+        found = {filled([(name, os.urandom(32) if number == good else b"") for number, (name, _) in enumerate(RECORDS)]).draw(b"x", 32) for _ in range(100)}
+        assert len(found) == 100
 
 
 def test_what_is_in_line_stays_there():

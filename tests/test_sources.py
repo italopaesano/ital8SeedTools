@@ -7,6 +7,8 @@ from ital8_seed_tools.base import messages
 from ital8_seed_tools.seed import sources, tpm
 from ital8_seed_tools.system import settings
 
+REAL = os.getrandom
+
 
 def response(data: bytes, code=0, tag=0x8001, size=None, inner=None) -> bytes:
     body = (len(data) if inner is None else inner).to_bytes(2, "big") + data if code == 0 else b""
@@ -98,6 +100,18 @@ def test_detection(monkeypatch, tmp_path):
         sources.hwrng_bytes()  # ends before 32 bytes
     current.write_text("none\n")
     assert sources.detect() == "tpm"
+
+
+def test_the_kernel_gives_all_the_bytes(monkeypatch):
+    """32 different bytes for each reading, asked all together, and passed on as they are."""
+    given = []
+
+    def getrandom(count):
+        given.append(REAL(count))
+        return given[-1]
+
+    monkeypatch.setattr(sources.os, "getrandom", getrandom)
+    assert sources.read_kernel().data == given[0] and len(given) == 1 and len(given[0]) == 32
 
 
 def test_kernel_reading():

@@ -573,4 +573,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.5 (bozza) | 24/12/2026 | Due viaggi (D62–D70): caselle tolte e sette record, 24 parole già scelte, bivio, nascondiglio su misura, tre tipi di password, ricetta come mappa del tesoro, ritorno al posto della prova di recupero, tema iniziale Scacchi chiaro |
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
-| 1.8 (bozza) | 26/12/2026 | Versione 0.0.5, in corso: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78) |
+| 1.8 (bozza) | 26/12/2026 | Versione 0.0.5, in corso: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80) |

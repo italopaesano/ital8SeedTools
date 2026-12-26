@@ -1,6 +1,6 @@
 # Manifesto — Parte I: Le Basi
 
-Dec 17, 2026 · @Italo
+Dec 17, 2026 · @Italo · rivisto il 26/12/2026: l’accumulatore è una fila, ridotta una volta sola
 
 ## Scopo e ambito
 
@@ -30,7 +30,7 @@ I termini usati nel manifesto hanno il significato seguente.
 | Fonte indipendente | Fonte di casualità il cui esito non dipende dalle altre fonti e non è osservabile dall’attaccante. |
 | Funzione di hash (H) | Funzione deterministica che trasforma un ingresso qualsiasi in un’uscita di lunghezza fissa; SHA-256 produce 32 byte. |
 | HMAC, HKDF | HMAC è un hash con chiave. HKDF (RFC 5869) è la costruzione standard, basata su HMAC, per concentrare entropia sparsa in pochi byte uniformi. |
-| Accumulatore | Stato che a ogni passaggio diventa l’hash di sé stesso concatenato a una nuova fonte. |
+| Accumulatore | Fila di tutte le fonti, una dopo l’altra, ciascuna intera. Può solo allungarsi; una volta sola, alla fine, diventa una chiave. |
 | BIP39 | Standard che codifica da 128 a 256 bit, più un checksum, in 12–24 parole scelte da una lista di 2048. |
 | Checksum | Bit di controllo che rilevano errori di trascrizione. Non dicono nulla sulla qualità della casualità. |
 | Test vector | Coppie entropia/frase pubblicate con lo standard, usate per verificare che un’implementazione sia corretta. |
@@ -40,22 +40,23 @@ I termini usati nel manifesto hanno il significato seguente.
 
 Una funzione deterministica non può creare informazione che non riceve: applicata a un valore, ne conserva al massimo l’entropia. È la disuguaglianza di elaborazione dei dati. Dieci hash in serie, anche di algoritmi diversi, lasciano l’entropia di partenza, o pochissimo meno.
 
-Entropia nuova entra solo da ingressi nuovi. La costruzione corretta è quindi un accumulatore: ogni stato è l’hash dello stato precedente concatenato a una nuova fonte.
+Entropia nuova entra solo da ingressi nuovi. La costruzione corretta è quindi un accumulatore: ogni fonte si aggiunge in fondo a una fila, intera, e non si tocca più. Solo alla fine la fila intera passa per una funzione di hash.
 
 ```text
-stato₀ = etichetta iniziale
-stato₁ = H(stato₀ ‖ S1)    S1 = getrandom(), 32 byte
-stato₂ = H(stato₁ ‖ S2)    S2 = ≥ 99 lanci di dado
-stato₃ = H(stato₂ ‖ S3)    S3 = tempi tra i tasti
-stato₄ = H(stato₃ ‖ S4)    S4 = frasi dell'utente
-uscita = stato₄ → 32 byte → BIP39 → 24 parole
+S1 = getrandom(), 32 byte
+S2 = ≥ 99 lanci di dado
+S3 = tempi tra i tasti
+S4 = frasi dell'utente
+
+fila   = S1 ‖ S2 ‖ S3 ‖ S4
+uscita = HKDF(etichetta, fila) → 32 byte → BIP39 → 24 parole
 ```
 
-Il simbolo ‖ indica la concatenazione: due blocchi di byte messi uno dopo l’altro. Ogni stato contiene tutto ciò che è entrato prima più la nuova fonte, e l’ordine delle fonti non cambia la garanzia. È lo stesso principio con cui il kernel Linux alimenta il proprio generatore.
+Il simbolo ‖ indica la concatenazione: due blocchi di byte messi uno dopo l’altro. La garanzia si dimostra in una riga: chi non conosce una delle fonti non conosce la fila, quindi indovinare la fila è difficile almeno quanto indovinare la sua parte più difficile. Vale anche per fonti rotte, ripetute o dipendenti l’una dall’altra, e l’ordine non conta. Un hash dopo ogni fonte, invece, sarebbe una riduzione in più da verificare a ogni passo.
 
 *Diagram: Solo un ingresso nuovo aggiunge entropia (trasformare contro accumulare · stessi passaggi, ingressi diversi)*
 
-In alto ogni hash trasforma soltanto, e l’entropia resta quella di X. In basso ogni hash riceve una fonte nuova: il risultato regge anche se tutte le fonti tranne una sono deboli.
+In alto ogni hash trasforma soltanto, e l’entropia resta quella di X. In basso ogni passaggio porta una fonte nuova: il risultato regge anche se tutte le fonti tranne una sono deboli.
 
 ## Le premesse di validità
 
@@ -106,7 +107,7 @@ Ogni errore di questo elenco riduce l’entropia o la rende osservabile, e viola
 - Rigenerare finché la frase “piace”: è una selezione e riduce lo spazio delle possibilità.
 - Scegliere le parole a mano, o usare come chiave l’hash di una frase inventata.
 - Passare segreti come argomenti da riga di comando: finiscono nella history della shell e nell’elenco dei processi.
-- Troncare o riformattare le fonti, o lo stato dell’accumulatore, prima dell’estrazione finale. Troncare l’uscita finale alla lunghezza richiesta da BIP39 è invece sicuro.
+- Troncare, sostituire o riformattare le fonti nell’accumulatore prima dell’estrazione finale. Troncare l’uscita finale alla lunghezza richiesta da BIP39 è invece sicuro.
 
 I casi reali confermano che il punto debole è quasi sempre una singola fonte difettosa, cioè proprio ciò che l’accumulatore copre.
 

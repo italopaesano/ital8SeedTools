@@ -2,6 +2,8 @@
 
 Genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parole, con strumenti che funzionano offline e un formato leggibile anche senza il programma. Gli stessi strati proteggono anche file qualsiasi.
 
+**Vuoi sapere se puoi fidarti?** [CONTROLLARE.md](CONTROLLARE.md) dice cosa leggere, in che ordine, e come rifare il conto senza il programma.
+
 **Non usarlo ancora con una seed vera.** Tutto è scritto e provato in automatico, ma manca il collaudo su un PC reale e da parte di un'altra persona: è la Fase 9 della [roadmap](docs/ROADMAP.md).
 
 ## Com'è fatto
@@ -14,9 +16,26 @@ Genera, mostra, protegge, nasconde e recupera seed phrase BIP39 di 12 o 24 parol
 
 Un backup completo è una matrioska: contenitore 7z o zip → immagine PNG con dati nascosti → strato interno cifrato → `seed.json`. **Solo lo strato interno porta sicurezza** (8 parole o un codice generati dal programma, oppure una password tua; Argon2id a 2 GiB); gli altri due scoraggiano e ingannano. Nell'interfaccia si chiamano botola, parete e cripta.
 
+```text
+src/ital8_seed_tools/
+├── seed/      come nasce una seed: chi controlla parte da qui
+├── layers/    come si nasconde e si riapre: cifratura, immagine, archivio, mappa
+├── system/    cosa tocca del computer: controlli, file, impostazioni
+├── base/      errori, testi, versione, cancellazione dei segreti
+├── cli/       comandi da terminale
+└── gui/       finestre e disegni: nessuna crittografia
+docs/          principi, formato dei file, procedura manuale, vettori di prova
+tests/         prove automatiche
+vectors/       gli stessi vettori, per i programmi
+crosscheck/    la seconda implementazione, in un altro linguaggio
+nix/           pacchetto, immagine live, modulo NixOS, prove in macchina virtuale
+dev/           attrezzi per chi sviluppa
+share/         voce di menu e icona
+```
+
 ## Come nasce una seed
 
-È un viaggio per mare, a tappe. Il generatore del computer pesca subito, con la massima forza possibile. Poi, se c'è, il chip della macchina, che pesca quando lo dici tu. Poi tocca a te, se vuoi: tasti battuti a caso e dadi. Ogni tappa rafforza la chiave o la lascia com'era, mai più debole: serve a coprire il rischio che un generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 100 per 24 parole, 50 per 12.
+È un viaggio per mare, a tappe. Il generatore del computer pesca subito, con la massima forza possibile. Poi, se c'è, il chip della macchina, che pesca quando lo dici tu. Poi tocca a te, se vuoi: tasti battuti a caso e dadi. Ogni tappa rafforza la chiave o la lascia com'era, mai più debole, perché le fonti si mettono in fila e la fila può solo allungarsi: serve a coprire il rischio che un generatore sia difettoso senza che nessuno se ne accorga. Abbastanza lanci di dado vero bastano da soli: 100 per 24 parole, 50 per 12.
 
 Alla fine c'è un bivio, e il programma dice di chi ti stai fidando: dei tuoi dadi, di due generatori diversi, o di uno solo. Puoi fermarti lì e salvare le parole da te, oppure nasconderle.
 
@@ -174,7 +193,8 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D78 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D80 | Italiano |
+| `CONTROLLARE.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Italiano |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
 | `docs/02 Manifesto Parte II - Cifratura occultamento e recupero.md` | Modello di minaccia, strati, recuperabilità, corollari C9–C18 | Italiano |
@@ -202,4 +222,4 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.5 | Due viaggi, bivio, ricetta come mappa del tesoro e ritorno (D62–D70); vettori della generazione sostituiti, un campo facoltativo in più nella ricetta |
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
-| v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte (D77, D78) |
+| v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80); vettori della generazione sostituiti, formato dei file invariato |

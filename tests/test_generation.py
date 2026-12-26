@@ -33,6 +33,8 @@ def test_element_sizes():
     # Sizes written in the table of §6.4.
     assert len(records.key_event(1, 2, 3, 4)) == 1 + 4 + 8 + 4
     assert len(records.generator_reading(bytes(32), 1, 2)) == 32 + 8 + 8
+    data = os.urandom(32)
+    assert records.generator_reading(data, 1, 2) == data + (1).to_bytes(8, "big") + (2).to_bytes(8, "big")  # what the generator gave, whole
     assert records.dice_roll(6, 1) == struct.pack(">BQ", 6, 1)
 
 

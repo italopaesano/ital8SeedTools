@@ -8,7 +8,7 @@ Known inputs and expected outputs for every part of the [format specification](0
 
 Each vector pairs fixed inputs with expected outputs, so that any implementation, including one written by hand during manual recovery, can check itself.
 
-**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-24, at commit `72e772b4409629e0c32619cd6de587b6f274c23d`: B was updated from the documents by the same author as A. External vectors (section 2) come from their standards and are never recomputed.
+**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-26, at commit `e50470331aa9942b943e0df878ff65dfba3881d7`: B was updated from the documents by the same author as A. External vectors (section 2) come from their standards and are never recomputed.
 
 **Variants.** Every KDF-dependent group has a fast variant, with small parameters for quick development cycles, and a default variant, with the real parameters, for conformance.
 
@@ -43,19 +43,102 @@ Named inputs reused by several vectors. They are test values only and MUST never
 
 These exercise the gathering of the sources and the final extraction described in the [program specification](../SPEC.md), sections 6.4 and 6.5. In every vector the data of a record that is not empty, whatever its label, are the same 32 bytes `00 01 … 1f`: they exercise the sum, not the inner layout of each record. `line` is the whole gathering, record after record; `key` is what it becomes.
 
-- **GEN-ACC-1.** Every game played by the user. Records: the seven records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. Expected: `line`, `key`, then the entropy and the words, for 12 words and for 24, all `PENDING`.
+- **GEN-ACC-1.** Every game played by the user. Records: the seven records of the program specification, in order, each with its label; where the specification allows alternatives, the labels are `G2-hwrng` and `G3-hwrng`. Expected: `line`, `key`, then the entropy and the words, for 12 words and for 24.
 
-- **GEN-ACC-2.** Every game skipped, and no hardware generator: the four labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`. Expected: as for GEN-ACC-1, all `PENDING`.
+  ```text
+  line = 0947312d6b65726e656c0000000000000020000102030405060708090a0b0c0d0e0f10111213141
+         5161718191a1b1c1d1e1f0847322d6877726e670000000000000020000102030405060708090a0b
+         0c0d0e0f101112131415161718191a1b1c1d1e1f0846312d746573746f000000000000002000010
+         2030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0846312d746173746900
+         00000000000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0
+         746332d646164690000000000000020000102030405060708090a0b0c0d0e0f1011121314151617
+         18191a1b1c1d1e1f1046332d646164692d7669727475616c6900000000000000200001020304050
+         60708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0847332d6877726e670000000000
+         000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+  key  = 49ad0763c63704896b0b6293d36203e9a0c664d014f8448b849175c482ae0ad1
+  entropy, 12 words = 9fd2d2216b9fde511e23844753d3b225
+  words = panther notable marriage strong worth chuckle joy identify elder ozone uncle
+          enter
+  entropy, 24 words = f266e6b88419f86a96bd1e5615f91365734c217c56f035ac3a3116182cf8e545
+  words = venue damp purchase amused panel crystal foot phrase figure quit dynamic slab
+          crumble awful vanish task cup gift middle club lizard ladder never peace
+  ```
 
-- **GEN-ACC-3.** As GEN-ACC-1, then back to the dice once: after the seven records come `F3-dadi`, `F3-dadi-virtuali` and `G3-hwrng` again. Expected: as for GEN-ACC-1, with ten records, all `PENDING`.
+- **GEN-ACC-2.** Every game skipped, and no hardware generator: the four labels that begin with `F` have the suffix `-saltato` and no data (length 0); the others are `G1-kernel`, `G2-kernel` and `G3-kernel`. Expected: as for GEN-ACC-1.
 
-- **GEN-PWD-1.** Eight words, from a generation session: the 11-byte expansion of the `key` of GEN-ACC-1 and the 8 words, all `PENDING`.
+  ```text
+  line = 0947312d6b65726e656c0000000000000020000102030405060708090a0b0c0d0e0f10111213141
+         5161718191a1b1c1d1e1f0947322d6b65726e656c0000000000000020000102030405060708090a
+         0b0c0d0e0f101112131415161718191a1b1c1d1e1f1046312d746573746f2d73616c7461746f000
+         00000000000001046312d74617374692d73616c7461746f00000000000000000f46332d64616469
+         2d73616c7461746f00000000000000001846332d646164692d7669727475616c692d73616c74617
+         46f00000000000000000947332d6b65726e656c0000000000000020000102030405060708090a0b
+         0c0d0e0f101112131415161718191a1b1c1d1e1f
+  key  = e58c7c316b9abccae814c3f5b7c99adf05e78811131e7d6842b70ab1e2d99e75
+  entropy, 12 words = c0f886d680a022014e14ed3056c5e8b1
+  words = science service remember access acquire absent debate oval core renew kick
+          glimpse
+  entropy, 24 words = 207b9c5fde97e28fc589dab79738ca5842b7f0f70b5af6c04d3469bb562704bb
+  words = call table blood rule lawsuit elevator bike deputy resource right crater rack
+          clock wear switch hero walnut act escape square rely bean base inhale
+  ```
 
-- **GEN-PWD-2.** Eight words, for existing content: the shorter gathering, with its own label and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`. Expected: `line`, `key`, the 11-byte expansion and the 8 words, all `PENDING`.
+- **GEN-ACC-3.** As GEN-ACC-1, then back to the dice once: after the seven records come `F3-dadi`, `F3-dadi-virtuali` and `G3-hwrng` again. Expected: as for GEN-ACC-1, with ten records.
 
-- **GEN-PWD-3.** Code, from a generation session: the 12-byte expansion of the `key` of GEN-ACC-1 and the 18 characters, all `PENDING`.
+  ```text
+  line = 0947312d6b65726e656c0000000000000020000102030405060708090a0b0c0d0e0f10111213141
+         5161718191a1b1c1d1e1f0847322d6877726e670000000000000020000102030405060708090a0b
+         0c0d0e0f101112131415161718191a1b1c1d1e1f0846312d746573746f000000000000002000010
+         2030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0846312d746173746900
+         00000000000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0
+         746332d646164690000000000000020000102030405060708090a0b0c0d0e0f1011121314151617
+         18191a1b1c1d1e1f1046332d646164692d7669727475616c6900000000000000200001020304050
+         60708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0847332d6877726e670000000000
+         000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0746332d6
+         46164690000000000000020000102030405060708090a0b0c0d0e0f101112131415161718191a1b
+         1c1d1e1f1046332d646164692d7669727475616c690000000000000020000102030405060708090
+         a0b0c0d0e0f101112131415161718191a1b1c1d1e1f0847332d6877726e67000000000000002000
+         0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+  key  = c5529a6746906e694d14e82aaffac68f5fd2de4a69694aafc641a015151f18ea
+  entropy, 12 words = e9a5fa4b1b88b523635df435f67a5999
+  words = trust cool name damage mercy museum miracle salon curious record nose crop
+  entropy, 24 words = 8498c164864337f93bc24ba56ffcf1b061441af7b2180f5a2a8dbb466f232f9b
+  words = loyal ship float arrive cricket wish upper enact pistol lend detect general
+          begin aspect tell drink aunt spend pet isolate group muscle salmon jaguar
+  ```
 
-- **GEN-PWD-4.** Code, for existing content: the 12-byte expansion of the `key` of GEN-PWD-2 and the 18 characters, all `PENDING`.
+- **GEN-PWD-1.** Eight words, from a generation session: the 11-byte expansion of the `key` of GEN-ACC-1 and the 8 words.
+
+  ```text
+  okm   = 5ec9fdfcefe441a3286e7d
+  words = gain exit left thank dune spice payment soul
+  ```
+
+- **GEN-PWD-2.** Eight words, for existing content: the shorter gathering, with its own label and, in order, the records `G1-kernel`, `G2-hwrng` and `F3-dadi`. Expected: `line`, `key`, the 11-byte expansion and the 8 words.
+
+  ```text
+  line = 0947312d6b65726e656c0000000000000020000102030405060708090a0b0c0d0e0f10111213141
+         5161718191a1b1c1d1e1f0847322d6877726e670000000000000020000102030405060708090a0b
+         0c0d0e0f101112131415161718191a1b1c1d1e1f0746332d6461646900000000000000200001020
+         30405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f
+  key  = 0f2ddba9ee822d88caf583156eaad05fcbe0712f1259fc8325929dc4a2999781
+  okm   = 06a0680944a443849d66d5
+  words = allow addict across matter during seat intact survey
+  ```
+
+- **GEN-PWD-3.** Code, from a generation session: the 12-byte expansion of the `key` of GEN-ACC-1 and the 18 characters.
+
+  ```text
+  okm   = a2066aa2de13e5f278fbe3b3
+  code  = m836n8py2fjz4y7vwe
+  ```
+
+- **GEN-PWD-4.** Code, for existing content: the 12-byte expansion of the `key` of GEN-PWD-2 and the 18 characters.
+
+  ```text
+  okm   = 6aec08ab21ff70aeffef7398
+  code  = dbp0has1zxraxzzfee
+  ```
 
 Labels used: `ital8-seed-tools/v4/seed` for the gathering of a session and `ital8-seed-tools/v4/password` for the shorter one; `ital8-seed-tools/v4/bip39/12`, `ital8-seed-tools/v4/bip39/24`, `ital8-seed-tools/v4/password/words` and `ital8-seed-tools/v4/password/code` for the expansions. All of them were fixed on 2026-12-26.
 
