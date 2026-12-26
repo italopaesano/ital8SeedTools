@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import sources
+from ..seed import sources
 
 _DOWN = {"down", "notpresent", "lowerlayerdown"}
 

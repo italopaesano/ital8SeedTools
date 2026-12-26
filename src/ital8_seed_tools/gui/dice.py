@@ -5,9 +5,9 @@ import time
 
 from gi.repository import Gdk
 
-from .. import generation, sources
-from ..accumulator import PRESSED
-from ..messages import text
+from ..base.messages import text
+from ..seed import generation, sources
+from ..seed.accumulator import PRESSED
 from . import board
 from .games import GamePage, Match, settle
 from .themes import Theme, piece

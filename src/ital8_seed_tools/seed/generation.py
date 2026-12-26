@@ -4,10 +4,10 @@ The interface only collects the moves of the two games: which records enter
 the accumulator, with which label and when, is decided here.
 """
 
+from ..base.secret_buffer import wipe
 from . import assurance, password, sources
 from .accumulator import Accumulator, dice_roll
 from .extract import words_from_state
-from .secret_buffer import wipe
 
 KEY_SIZE = 17
 EVENTS_LIMIT = 16 * 1024 * 1024  # bytes of keys; the rest is dropped (R-F1-1)

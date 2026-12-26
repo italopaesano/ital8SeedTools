@@ -10,8 +10,8 @@ from dataclasses import dataclass
 
 from gi.repository import GLib
 
-from ..errors import I8stError
-from ..messages import text
+from ..base.errors import I8stError
+from ..base.messages import text
 from .journey import Journey
 from .page import BusyPage, Page
 

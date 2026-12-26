@@ -3,9 +3,9 @@
 import re
 from dataclasses import dataclass
 
+from ..base.errors import CorruptError, I8stError
 from . import canonical_json, kdf
 from .detect import ENVELOPE, layer_of
-from .errors import CorruptError, I8stError
 
 MAGIC = b"I8ST"
 FORMAT = 1

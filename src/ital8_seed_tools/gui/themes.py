@@ -5,7 +5,7 @@ Shapes and rules are the same in every theme: a theme is only a set of values.
 
 from dataclasses import dataclass, replace
 
-from .. import settings
+from ..system import settings
 
 Colour = tuple[float, float, float]
 Piece = tuple[Colour, Colour]  # face, and the darker side that gives thickness

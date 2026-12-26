@@ -5,9 +5,9 @@ import time
 
 from gi.repository import GLib
 
-from .. import sources
-from ..generation import COMPUTER, USER
-from ..messages import text
+from ..base.messages import text
+from ..seed import sources
+from ..seed.generation import COMPUTER, USER
 from . import board
 from .board import disc
 from .figures import chest, coast, lock

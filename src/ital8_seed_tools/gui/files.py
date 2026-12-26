@@ -6,9 +6,9 @@ from collections.abc import Callable
 import cairo
 from gi.repository import Gdk, Gtk
 
-from .. import archive
-from ..errors import I8stError
-from ..messages import printable, text
+from ..base.errors import I8stError
+from ..base.messages import printable, text
+from ..layers import archive
 from . import board
 from .gallery import LARGE, PICTURES, Browser, Miniatures, is_plain_file, paint, place
 from .page import FormPage

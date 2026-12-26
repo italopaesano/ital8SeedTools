@@ -2,10 +2,10 @@
 
 import time
 
-from ..accumulator import PRESSED
-from ..extract import WORD_COUNTS
-from ..messages import text
-from ..password import WORDS
+from ..base.messages import text
+from ..seed.accumulator import PRESSED
+from ..seed.extract import WORD_COUNTS
+from ..seed.password import WORDS
 from . import board
 from .board import mix
 from .figures import lock

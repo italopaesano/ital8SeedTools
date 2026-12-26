@@ -56,40 +56,48 @@ Tre livelli, tutti sullo stesso nucleo.
 
 ### 3.1 Moduli della libreria
 
+Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge solo `seed/`, con la guida `CONTROLLARE.md`. Ogni cartella importa solo quelle indicate, e una prova lo verifica; `gui` e `cli` possono importarle tutte, nessuna importa loro.
+
+| Cartella | Contenuto | Importa |
+| --- | --- | --- |
+| `seed/` | Come nasce una seed | `base` |
+| `layers/` | Come si nasconde e si riapre | `seed`, `base` |
+| `system/` | Cosa tocca del computer | `seed`, `base` |
+| `base/` | Errori, testi, versione, cancellazione dei segreti | nessuna |
+
 | Modulo | Compito |
 | --- | --- |
-| `accumulator` | Catena HMAC-SHA-256, codifica dei record (sezione 6.4) |
-| `sources` | Kernel, `/dev/hwrng`, TPM, dado virtuale (sezione 6.3) |
-| `tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
-| `extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
-| `password` | Password interna: 8 parole, codice o scelta dall'utente (sezione 7.1.1) |
-| `generation` | Sessione di generazione: i sette record, sempre nello stesso ordine (sezione 6.1) |
-| `kdf` | Argon2id e scrypt (sezione 7.1) |
-| `envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
-| `wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
-| `seedfile` | `seed.json` (Format §6) |
-| `stego` | Metodo lsb-perm v1 su PNG (Format §7) |
-| `pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
-| `recipe` | Ricetta: blocco JSON e parte leggibile (sezione 10) |
-| `detect` | Riconoscimento degli strati dalla firma iniziale |
-| `settings` | Lettura di `settings.toml` (sezione 5) |
-| `envcheck` | Controlli d'ambiente (sezione 4.1) |
-| `secret_buffer` | `bytearray` dei segreti e loro sovrascrittura (non `secrets`, nome già usato dalla libreria standard) |
-| `fingerprint` | Fingerprint BIP32 (D35) |
-| `assurance` | Di chi ci si fida, e quanti lanci di dado mancano (sezione 6.6) |
-| `estimate` | Stima che incoraggia a continuare i giochi, senza altri effetti (R-STIMA-1) |
-| `chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
-| `opening` | Apertura della catena, dall'esterno verso l'interno (sezione 7.4) |
-| `canonical_json` | JSON canonico (Format §2) |
-| `buildinfo` | Versione, commit e hash di `flake.lock` fissati alla costruzione |
-| `errors` | Errori previsti e loro codice d'uscita (R-CLI-6) |
-| `archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
-| `png` | Controllo delle immagini di copertura e copia dei metadati |
-| `cover` | L'immagine scelta come copertura: un PNG com'è, di un JPEG una copia PNG (R-STEGO-7) |
-| `outfile` | L'unico punto che scrive file: su uno esistente solo se richiesto, sempre riletti (R-PROVA-2) |
-| `messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
+| `seed/sources` | Kernel, `/dev/hwrng`, TPM, dado virtuale (sezione 6.3) |
+| `seed/tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
+| `seed/accumulator` | Catena HMAC-SHA-256, codifica dei record (sezione 6.4) |
+| `seed/generation` | Sessione di generazione: i sette record, sempre nello stesso ordine (sezione 6.1) |
+| `seed/extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
+| `seed/password` | Password interna: 8 parole, codice o scelta dall'utente (sezione 7.1.1) |
+| `seed/assurance` | Di chi ci si fida, e quanti lanci di dado mancano (sezione 6.6) |
+| `layers/kdf` | Argon2id e scrypt (sezione 7.1) |
+| `layers/envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
+| `layers/wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
+| `layers/archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
+| `layers/stego` | Metodo lsb-perm v1 su PNG (Format §7) |
+| `layers/cover` | L'immagine scelta come copertura: un PNG com'è, di un JPEG una copia PNG (R-STEGO-7) |
+| `layers/png` | Controllo delle immagini di copertura e copia dei metadati |
+| `layers/pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
+| `layers/chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
+| `layers/opening` | Apertura della catena, dall'esterno verso l'interno (sezione 7.4) |
+| `layers/recipe` | Ricetta: blocco JSON e parte leggibile (sezione 10) |
+| `layers/seedfile` | `seed.json` (Format §6) |
+| `layers/fingerprint` | Fingerprint BIP32 (D35) |
+| `layers/detect` | Riconoscimento degli strati dalla firma iniziale |
+| `layers/canonical_json` | JSON canonico (Format §2) |
+| `system/envcheck` | Controlli d'ambiente (sezione 4.1) |
+| `system/outfile` | L'unico punto che scrive file: su uno esistente solo se richiesto, sempre riletti (R-PROVA-2) |
+| `system/settings` | Lettura di `settings.toml` (sezione 5) |
+| `base/errors` | Errori previsti e loro codice d'uscita (R-CLI-6) |
+| `base/messages` | Tutti i testi per l'utente, in un solo punto, per una futura traduzione |
+| `base/secret_buffer` | `bytearray` dei segreti e loro sovrascrittura (non `secrets`, nome già usato dalla libreria standard) |
+| `base/buildinfo` | Versione, commit e hash di `flake.lock` fissati alla costruzione |
 
-I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`: nessun modulo della tabella importa l'uno o l'altra.
+I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è anche `estimate`, la stima che incoraggia a continuare i giochi: fuori da lì nessuno la legge (R-STIMA-1).
 
 ### 3.2 Dipendenze
 
@@ -543,6 +551,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; JPEG ammessi come copia PNG (R-GUI-6, R-STEGO-7) | Decisa |
 | D77 Avanzamento verso il chip | Mai da solo: la barca aspetta un clic, e il chip si legge in quel momento (R-GEN-4, R-GUI-9) | Decisa |
 | D78 Porte del nascondiglio | Cripta, parete e botola già scelte tutte e tre; per cambiare idea basta tornare al bivio (R-GUI-12) | Decisa |
+| D79 Cartelle | `seed`, `layers`, `system`, `base`, più `cli` e `gui`: chi controlla la nascita di una seed legge una cartella sola (3.1) | Decisa |
 
 ## 15. Storico delle versioni
 

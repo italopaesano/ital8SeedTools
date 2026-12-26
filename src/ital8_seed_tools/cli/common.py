@@ -6,10 +6,12 @@ import stat
 import sys
 from collections.abc import Callable
 
-from .. import archive, buildinfo, envcheck, outfile, recipe, settings
-from ..errors import I8stError, RefusedError, UsageError
-from ..messages import speak, table, text
-from ..secret_buffer import forbid_memory_dumps
+from ..base import buildinfo
+from ..base.errors import I8stError, RefusedError, UsageError
+from ..base.messages import speak, table, text
+from ..base.secret_buffer import forbid_memory_dumps
+from ..layers import archive, recipe
+from ..system import envcheck, outfile, settings
 from .terminal import Terminal, inform
 
 

@@ -10,7 +10,7 @@ from dataclasses import dataclass
 import cairo
 from gi.repository import GLib, Pango, PangoCairo
 
-from ..buildinfo import NAME
+from ..base.buildinfo import NAME
 from . import board
 
 LEFT, CENTRE, RIGHT = Pango.Alignment.LEFT, Pango.Alignment.CENTER, Pango.Alignment.RIGHT

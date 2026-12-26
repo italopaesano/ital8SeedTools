@@ -10,9 +10,10 @@ import cairo
 import segno
 from gi.repository import GLib, Gtk
 
-from .. import extract, fingerprint, sources
-from ..messages import printable, text
-from ..password import CODE, grouped
+from ..base.messages import printable, text
+from ..layers import fingerprint
+from ..seed import extract, sources
+from ..seed.password import CODE, grouped
 from . import board
 from .page import FormPage
 from .table import BoardPage

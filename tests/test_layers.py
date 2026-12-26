@@ -5,9 +5,9 @@ import pytest
 import pyzipper
 from samples import FAST, FAST_SCRYPT, WORDS_12, noise
 
-from ital8_seed_tools import archive, canonical_json, envelope, kdf, pack, seedfile, wrap
-from ital8_seed_tools.archive import Entry
-from ital8_seed_tools.errors import CorruptError, I8stError, UsageError, VerifyError
+from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError, VerifyError
+from ital8_seed_tools.layers import archive, canonical_json, envelope, kdf, pack, seedfile, wrap
+from ital8_seed_tools.layers.archive import Entry
 
 PW = "abandon ability able about above absent absorb abstract"
 SEED = Entry("seed.json", seedfile.build(WORDS_12))

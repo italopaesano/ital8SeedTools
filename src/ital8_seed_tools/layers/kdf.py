@@ -6,7 +6,7 @@ from argon2.exceptions import HashingError
 from argon2.low_level import Type, hash_secret_raw
 from cryptography.hazmat.primitives.kdf.scrypt import Scrypt
 
-from .errors import CorruptError, I8stError, UsageError
+from ..base.errors import CorruptError, I8stError, UsageError
 
 ARGON2ID, SCRYPT = "argon2id", "scrypt"
 DEFAULTS = {

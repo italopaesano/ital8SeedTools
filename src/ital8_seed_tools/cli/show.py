@@ -4,9 +4,10 @@ import io
 
 import segno
 
-from .. import extract, seedfile
-from ..errors import VerifyError
-from ..messages import text
+from ..base.errors import VerifyError
+from ..base.messages import text
+from ..layers import seedfile
+from ..seed import extract
 from .common import confirm_environment, parser, read_input, run
 from .terminal import Terminal, numbered
 

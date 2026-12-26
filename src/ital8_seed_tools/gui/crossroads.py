@@ -2,12 +2,12 @@
 
 import cairo
 
-from .. import assurance, extract
-from ..generation import SKIPPED, Generation
-from ..messages import text
+from ..base.messages import text
+from ..seed import assurance, extract
+from ..seed.generation import SKIPPED, Generation
 from . import board
 from .board import disc, mix, polygon
-from .figures import BLACK, WOOD, WHITE, cactus, chest, cowboy
+from .figures import BLACK, WHITE, WOOD, cactus, chest, cowboy
 from .ground import soils
 from .sea import DICE, KEYS, Trip
 from .table import BoardPage

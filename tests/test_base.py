@@ -1,8 +1,9 @@
 import pytest
 
-from ital8_seed_tools import buildinfo, canonical_json
-from ital8_seed_tools.errors import CorruptError
-from ital8_seed_tools.secret_buffer import SecretStore, wipe
+from ital8_seed_tools.base import buildinfo
+from ital8_seed_tools.base.errors import CorruptError
+from ital8_seed_tools.base.secret_buffer import SecretStore, wipe
+from ital8_seed_tools.layers import canonical_json
 
 
 def test_canonical_json_sorts_and_keeps_utf8():

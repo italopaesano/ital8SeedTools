@@ -10,8 +10,8 @@ import tty
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from ..errors import I8stError
-from ..messages import text
+from ..base.errors import I8stError
+from ..base.messages import text
 
 SHOW_SECONDS = 120
 ATTEMPTS = 3

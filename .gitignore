@@ -4,5 +4,5 @@
 # Prodotti della costruzione
 /result*
 __pycache__/
-/src/ital8_seed_tools/_build.json
+/src/ital8_seed_tools/base/_build.json
 /crosscheck/node_modules/

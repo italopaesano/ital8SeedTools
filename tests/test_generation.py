@@ -6,8 +6,9 @@ import struct
 import pytest
 from replay_records import replay
 
-from ital8_seed_tools import accumulator, assurance, extract, fingerprint, password
-from ital8_seed_tools.accumulator import Accumulator, encode_record
+from ital8_seed_tools.layers import fingerprint
+from ital8_seed_tools.seed import accumulator, assurance, extract, password
+from ital8_seed_tools.seed.accumulator import Accumulator, encode_record
 
 DATA = bytes(range(32)).hex()
 LABELS = ["G1-kernel", "G2-hwrng", "F1-testo", "F1-tasti", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]

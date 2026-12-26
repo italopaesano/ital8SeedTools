@@ -3,10 +3,10 @@
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 
+from ..base.errors import CorruptError, I8stError, UsageError, VerifyError
 from . import detect, envelope, pack, recipe, seedfile, stego, wrap
 from .archive import Entry
 from .chain import RECIPE_TYPE
-from .errors import CorruptError, I8stError, UsageError, VerifyError
 
 RETRYABLE = ("password-or-corrupt", "nothing-hidden")  # maybe just a typing error
 LAST = (detect.ENVELOPE, detect.OPEN_ZIP)  # what they hold is the content being protected, whatever its type (D38)

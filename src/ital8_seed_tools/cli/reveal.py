@@ -1,8 +1,8 @@
 """i8st-reveal: extracts what an image hides (R-REC-1)."""
 
-from .. import png, stego
-from ..errors import CorruptError
-from ..messages import text
+from ..base.errors import CorruptError
+from ..base.messages import text
+from ..layers import png, stego
 from .common import check_output, confirm_environment, parser, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal
 

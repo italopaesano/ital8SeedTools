@@ -6,10 +6,11 @@ import zipfile
 import pytest
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import chain, detect, opening, outfile, pack, recipe, seedfile, stego
-from ital8_seed_tools.archive import Entry
-from ital8_seed_tools.chain import Container, Hiding, Inner
-from ital8_seed_tools.errors import CorruptError, I8stError, UsageError
+from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
+from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, stego
+from ital8_seed_tools.layers.archive import Entry
+from ital8_seed_tools.layers.chain import Container, Hiding, Inner
+from ital8_seed_tools.system import outfile
 
 SEED = Entry("seed.json", seedfile.build(WORDS_12))
 ZIP = Entry("mio.zip", b"PK\x03\x04" + noise(300))

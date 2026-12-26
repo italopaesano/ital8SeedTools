@@ -6,9 +6,9 @@ from importlib.resources import files
 from itertools import islice
 from pathlib import Path
 
-from .. import (accumulator, archive, canonical_json, detect, envelope, extract, fingerprint, kdf, pack, password,
-                png, recipe, seedfile, stego, wrap)
-from ..archive import Entry
+from ..layers import archive, canonical_json, detect, envelope, fingerprint, kdf, pack, png, recipe, seedfile, stego, wrap
+from ..layers.archive import Entry
+from ..seed import accumulator, extract, password
 
 
 def folder():

@@ -6,9 +6,9 @@ from collections.abc import Iterator
 
 from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
 
+from ..base.errors import CorruptError, UsageError, VerifyError
 from . import kdf, png
 from .detect import layer_of
-from .errors import CorruptError, UsageError, VerifyError
 
 METHOD, METHOD_VERSION = "lsb-perm", 1
 PARAMS = {"memory_kib": 65536, "passes": 3, "lanes": 4, "version": 19}

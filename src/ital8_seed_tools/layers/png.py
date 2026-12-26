@@ -8,8 +8,8 @@ from dataclasses import dataclass
 from PIL import Image
 from PIL.PngImagePlugin import PngInfo
 
+from ..base.errors import CorruptError, UsageError
 from .detect import PNG, layer_of
-from .errors import CorruptError, UsageError
 
 MAX_PIXELS = 100_000_000
 Image.MAX_IMAGE_PIXELS = None  # replaced by the explicit limit above

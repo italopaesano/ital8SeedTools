@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 
-from ..extract import WORD_COUNTS
-from ..messages import text
+from ..base.messages import text
+from ..seed.extract import WORD_COUNTS
 from . import board
 from .board import mix
 from .figures import lock

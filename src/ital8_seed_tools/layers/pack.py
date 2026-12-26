@@ -1,9 +1,9 @@
 """Outer container, for deterrence and transport, and the open one, that only carries: no security credit (Format §8)."""
 
+from ..base.errors import CorruptError, VerifyError
 from . import archive
 from .archive import Entry
 from .detect import OPEN_ZIP, SEVEN_ZIP, ZIP, layer_of
-from .errors import CorruptError, VerifyError
 
 _WRITERS = {SEVEN_ZIP: archive.write_7z, ZIP: archive.write_zip}
 _READERS = {SEVEN_ZIP: archive.read_7z, ZIP: archive.read_zip, OPEN_ZIP: archive.read_zip}

@@ -2,10 +2,10 @@
 
 from gi.repository import Gtk
 
-from .. import archive, detect, kdf
-from ..errors import I8stError
-from ..messages import text
-from ..password import CODE, OWN, OWN_LENGTH, WORDS
+from ..base.errors import I8stError
+from ..base.messages import text
+from ..layers import archive, detect, kdf
+from ..seed.password import CODE, OWN, OWN_LENGTH, WORDS
 from . import board
 from .figures import explorer, lock, parchment
 from .ground import CRYPT, STAGES

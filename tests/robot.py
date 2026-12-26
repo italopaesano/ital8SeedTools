@@ -10,8 +10,8 @@ import threading
 import time
 from pathlib import Path
 
-from ital8_seed_tools.gui import board, table, window  # sets up GTK before anything else
-from ital8_seed_tools.gui.app import show
+from ital8_seed_tools.gui import board, table, window
+from ital8_seed_tools.gui.app import show  # sets up GTK before anything else
 
 from gi.repository import GLib, Graphene, Gtk
 

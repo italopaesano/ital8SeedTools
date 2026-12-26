@@ -2,10 +2,11 @@
 
 from dataclasses import dataclass
 
-from . import canonical_json, extract, fingerprint
-from .buildinfo import program
+from ..base.buildinfo import program
+from ..base.errors import CorruptError, VerifyError
+from ..seed import extract
+from . import canonical_json, fingerprint
 from .envelope import check_format
-from .errors import CorruptError, VerifyError
 
 NAME = "seed.json"
 FORMAT = 1

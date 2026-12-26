@@ -1,7 +1,7 @@
 { lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, tt2020, makeFontsCache, writeText, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
-  buildinfo = builtins.readFile ../src/ital8_seed_tools/buildinfo.py;
+  buildinfo = builtins.readFile ../src/ital8_seed_tools/base/buildinfo.py;
   version = lib.head (builtins.match ''.*VERSION = "([^"]+)".*'' buildinfo);
 
   # The type of themes and printed sheets, in a data folder that only this program reads: nothing gets installed.
@@ -37,7 +37,7 @@ python3Packages.buildPythonApplication {
 
   # The source commit and the hash of flake.lock end up in every file produced.
   postPatch = ''
-    echo '${builtins.toJSON { inherit commit; flake_lock_sha256 = lockHash; }}' > src/ital8_seed_tools/_build.json
+    echo '${builtins.toJSON { inherit commit; flake_lock_sha256 = lockHash; }}' > src/ital8_seed_tools/base/_build.json
   '';
 
   build-system = [ python3Packages.hatchling ];

@@ -1,11 +1,10 @@
 """i8st-pack: outer container, 7z or zip, with a password chosen by the user (R-PACK)."""
 
-from .. import chain, detect, pack
-from ..archive import Entry, check_name
-from ..errors import UsageError
-from ..messages import text
-from .common import (add_to_recipe, base_name, check_output, check_recipe, confirm_environment,
-                     parser, read_input, run, write_output)
+from ..base.errors import UsageError
+from ..base.messages import text
+from ..layers import chain, detect, pack
+from ..layers.archive import Entry, check_name
+from .common import add_to_recipe, base_name, check_output, check_recipe, confirm_environment, parser, read_input, run, write_output
 from .terminal import Terminal
 
 

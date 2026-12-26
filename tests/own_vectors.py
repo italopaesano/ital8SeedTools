@@ -14,8 +14,9 @@ from pathlib import Path
 from PIL import Image
 from replay_records import replay
 
-from ital8_seed_tools import archive, detect, envelope, extract, kdf, pack, png, recipe, seedfile, stego
-from ital8_seed_tools.errors import CorruptError
+from ital8_seed_tools.base.errors import CorruptError
+from ital8_seed_tools.layers import archive, detect, envelope, kdf, pack, png, recipe, seedfile, stego
+from ital8_seed_tools.seed import extract
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
 DATA = bytes(range(32)).hex()

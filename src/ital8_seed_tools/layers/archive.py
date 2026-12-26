@@ -8,8 +8,8 @@ import py7zr
 import pyzipper
 from py7zr.io import Py7zIO, WriterFactory
 
+from ..base.errors import CorruptError, I8stError, UsageError
 from .detect import OPEN_MARK
-from .errors import CorruptError, I8stError, UsageError
 
 MAX_CONTENT = 2**30
 _FILTERS = [

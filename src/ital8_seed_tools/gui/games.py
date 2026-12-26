@@ -5,11 +5,11 @@ from dataclasses import dataclass, field
 
 from gi.repository import Gdk, GLib
 
-from .. import sources
-from ..accumulator import PRESSED, key_event
-from ..estimate import Estimate
-from ..messages import text
+from ..base.messages import text
+from ..seed import sources
+from ..seed.accumulator import PRESSED, key_event
 from . import board
+from .estimate import Estimate
 from .table import BoardPage
 from .themes import Theme, piece
 

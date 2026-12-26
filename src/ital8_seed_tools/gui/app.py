@@ -5,10 +5,10 @@ from collections.abc import Callable
 
 from gi.repository import Gio, Gtk
 
-from .. import buildinfo
+from ..base import buildinfo
+from ..base.messages import text
+from ..base.secret_buffer import forbid_memory_dumps
 from ..cli.common import version_line
-from ..messages import text
-from ..secret_buffer import forbid_memory_dumps
 from .flow import Path, Progress
 from .window import Window
 

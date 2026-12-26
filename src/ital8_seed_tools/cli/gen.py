@@ -4,9 +4,9 @@ import os
 import stat
 import sys
 
-from .. import seedfile
-from ..errors import I8stError, UsageError
-from ..messages import text
+from ..base.errors import I8stError, UsageError
+from ..base.messages import text
+from ..layers import seedfile
 from .common import parser, run, write_output
 
 

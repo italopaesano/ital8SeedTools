@@ -5,7 +5,7 @@ import itertools
 import os
 from collections.abc import Callable, Iterable
 
-from .errors import I8stError, UsageError, VerifyError
+from ..base.errors import I8stError, UsageError, VerifyError
 
 
 def free_name(folder: str, name: str, written: Callable[[str], Iterable[str]]) -> str:

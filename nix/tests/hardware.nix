@@ -5,7 +5,8 @@ let
   python = pkgs.python3.withPackages (_: [ (pkgs.python3Packages.toPythonModule package) ]);
   probe = pkgs.writeText "probe.py" ''
     import json, sys
-    from ital8_seed_tools import envcheck, sources
+    from ital8_seed_tools.seed import sources
+    from ital8_seed_tools.system import envcheck
     preferred = sys.argv[1] if len(sys.argv) > 1 else sources.detect()
     reading = sources.read_hardware(preferred)
     print(json.dumps({"detected": sources.detect(), "used": reading.source, "bytes": len(reading.data),
@@ -13,7 +14,7 @@ let
   '';
   sticks = pkgs.writeText "sticks.py" ''
     import os, time
-    from ital8_seed_tools import envcheck, outfile
+    from ital8_seed_tools.system import envcheck, outfile
     from ital8_seed_tools.gui import removable
     while not (found := removable.sticks()):
         time.sleep(1)

@@ -3,7 +3,9 @@ from collections import Counter
 
 import pytest
 
-from ital8_seed_tools import messages, settings, sources, tpm
+from ital8_seed_tools.base import messages
+from ital8_seed_tools.seed import sources, tpm
+from ital8_seed_tools.system import settings
 
 
 def response(data: bytes, code=0, tag=0x8001, size=None, inner=None) -> bytes:

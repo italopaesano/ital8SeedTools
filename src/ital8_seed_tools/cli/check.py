@@ -4,9 +4,9 @@ import hashlib
 import os
 from datetime import UTC, datetime, timedelta
 
-from .. import canonical_json, detect, envelope, kdf, recipe, seedfile
-from ..errors import I8stError, UsageError, VerifyError
-from ..messages import text
+from ..base.errors import I8stError, UsageError, VerifyError
+from ..base.messages import text
+from ..layers import canonical_json, detect, envelope, kdf, recipe, seedfile
 from . import selftest
 from .common import parser, read_file, read_input, run
 

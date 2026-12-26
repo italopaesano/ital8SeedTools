@@ -9,7 +9,7 @@ here (R-STIMA-1).
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from .messages import text
+from ..base.messages import text
 
 DICE, TWO_GENERATORS, COMPUTER = "dice", "two-generators", "computer"
 

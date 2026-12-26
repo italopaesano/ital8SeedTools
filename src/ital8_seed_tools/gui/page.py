@@ -5,7 +5,7 @@ from collections.abc import Callable
 
 from gi.repository import Gdk, Gtk
 
-from ..messages import text
+from ..base.messages import text
 from . import board
 from .themes import Theme, piece
 from .widgets import HORIZONTAL, VERTICAL, bar_button, box, label, narrow, sentence

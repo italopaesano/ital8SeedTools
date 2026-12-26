@@ -4,7 +4,7 @@ import math
 
 from gi.repository import Gtk
 
-from ..messages import LANGUAGES, spoken, text
+from ..base.messages import LANGUAGES, spoken, text
 from . import board
 from .figures import parchment
 from .page import ChoicePage

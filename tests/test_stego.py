@@ -5,8 +5,8 @@ import pytest
 from PIL import Image, ImageOps
 from samples import chunk, noise, picture, raw_png
 
-from ital8_seed_tools import cover, png, stego
-from ital8_seed_tools.errors import CorruptError, I8stError, UsageError
+from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
+from ital8_seed_tools.layers import cover, png, stego
 
 PAYLOAD = b"I8ST" + noise(700, seed=7)
 PW = "photo hidden layer test"

@@ -8,9 +8,9 @@ to replace its sources. Input, as JSON: {"kind": "seed" or "password",
 import json
 import sys
 
-from ital8_seed_tools import password
-from ital8_seed_tools.accumulator import Accumulator
-from ital8_seed_tools.extract import entropy_from_state, hkdf_expand, words_from_state
+from ital8_seed_tools.seed import password
+from ital8_seed_tools.seed.accumulator import Accumulator
+from ital8_seed_tools.seed.extract import entropy_from_state, hkdf_expand, words_from_state
 
 
 def replay(case: dict) -> dict:

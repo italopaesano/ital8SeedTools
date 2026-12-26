@@ -16,15 +16,17 @@ from pdf import read_pdf
 from robot import Robot, descendants, edges, on_screen, perform, tool
 from samples import FAST, WORDS_12, noise, picture
 
-from ital8_seed_tools import archive, chain, envcheck, envelope, kdf, opening, recipe, seedfile, sources, wrap
-from ital8_seed_tools.archive import Entry
+from ital8_seed_tools.base import messages
+from ital8_seed_tools.base.errors import I8stError
+from ital8_seed_tools.base.messages import text
 from ital8_seed_tools.cli import gen
-from ital8_seed_tools.errors import I8stError
-from ital8_seed_tools.generation import Generation
-from ital8_seed_tools import messages
-from ital8_seed_tools.messages import text
-from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing, protection, sea, themes,
-                                  treasure, window, words)
+from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing,
+                                  protection, sea, themes, treasure, window, words)
+from ital8_seed_tools.layers import archive, chain, envelope, kdf, opening, recipe, seedfile, wrap
+from ital8_seed_tools.layers.archive import Entry
+from ital8_seed_tools.seed import sources
+from ital8_seed_tools.seed.generation import Generation
+from ital8_seed_tools.system import envcheck
 
 from gi.repository import Gdk, Gio, Graphene, Gtk
 from PIL import Image

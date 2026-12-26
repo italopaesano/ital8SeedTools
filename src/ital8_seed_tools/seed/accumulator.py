@@ -3,7 +3,7 @@
 import hmac
 import struct
 
-from .secret_buffer import wipe
+from ..base.secret_buffer import wipe
 
 SEED_INIT = b"ital8-seed-tools/v3/init"
 PASSWORD_INIT = b"ital8-seed-tools/v1/password-init"

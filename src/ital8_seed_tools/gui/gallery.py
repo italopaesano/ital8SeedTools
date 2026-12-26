@@ -12,8 +12,8 @@ import cairo
 from gi.repository import Gio, GLib, GObject, Gtk, Pango
 from PIL import Image, ImageOps
 
-from ..messages import printable, text
-from ..png import MAX_PIXELS
+from ..base.messages import printable, text
+from ..layers.png import MAX_PIXELS
 from . import board, removable
 from .figures import PAPER, PAPER_EDGE
 from .themes import Theme

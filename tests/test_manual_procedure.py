@@ -13,8 +13,8 @@ import pytest
 from console import converse
 from samples import FAST, FAST_SCRYPT, WORDS_12, picture
 
-from ital8_seed_tools import chain, envelope, seedfile, stego
-from ital8_seed_tools.archive import Entry
+from ital8_seed_tools.layers import chain, envelope, seedfile, stego
+from ital8_seed_tools.layers.archive import Entry
 
 DOCUMENT = next((Path(__file__).resolve().parent.parent / "docs").glob("04 *.md"))
 SEED = Entry("seed.json", seedfile.build(WORDS_12))

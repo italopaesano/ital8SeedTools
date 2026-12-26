@@ -4,13 +4,14 @@ import os
 from collections.abc import Callable, Generator
 from dataclasses import dataclass, field
 
-from .. import (archive, assurance, chain, cover, detect, extract, fingerprint, opening, outfile, password, png, recipe, seedfile, settings,
-                stego)
-from ..archive import Entry
-from ..chain import Builder, Container, Hiding, Inner
-from ..errors import I8stError, UsageError
-from ..generation import COMPUTER, SKIPPED, USER, Generation
-from ..messages import text
+from ..base.errors import I8stError, UsageError
+from ..base.messages import text
+from ..layers import archive, chain, cover, detect, fingerprint, opening, png, recipe, seedfile, stego
+from ..layers.archive import Entry
+from ..layers.chain import Builder, Container, Hiding, Inner
+from ..seed import assurance, extract, password
+from ..seed.generation import COMPUTER, SKIPPED, USER, Generation
+from ..system import outfile, settings
 from . import removable
 from .crossroads import Crossroads
 from .dice import DicePage

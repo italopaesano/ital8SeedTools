@@ -4,13 +4,13 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
+from ..base.buildinfo import FLAKE_LOCK_SHA256, program
+from ..base.errors import CorruptError, UsageError
+from ..base.messages import text
+from ..seed.password import KINDS
 from . import canonical_json, stego
-from .buildinfo import FLAKE_LOCK_SHA256, program
 from .envelope import check_format
-from .errors import CorruptError, UsageError
 from .kdf import ARGON2ID
-from .messages import text
-from .password import KINDS
 
 INFO_STRING = "ital8-seed-tools-recipe"
 VERSION = 1

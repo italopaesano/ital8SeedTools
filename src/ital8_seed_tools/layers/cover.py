@@ -8,8 +8,8 @@ from dataclasses import dataclass
 
 from PIL import Image, ImageOps
 
+from ..base.errors import CorruptError, UsageError
 from . import png
-from .errors import CorruptError, UsageError
 
 _JPEG = b"\xff\xd8\xff"
 _ORIENTATION, _LYING = 274, (5, 6, 7, 8)  # EXIF: how the camera was held

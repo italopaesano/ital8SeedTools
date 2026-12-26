@@ -3,7 +3,7 @@
 import json
 from datetime import UTC, datetime
 
-from .errors import CorruptError
+from ..base.errors import CorruptError
 
 
 def dump(value: object) -> bytes:

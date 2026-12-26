@@ -1,6 +1,6 @@
 import pytest
 
-from ital8_seed_tools import envcheck
+from ital8_seed_tools.system import envcheck
 
 SWAPS = "Filename\t\t\t\tType\t\tSize\t\tUsed\t\tPriority\n"
 

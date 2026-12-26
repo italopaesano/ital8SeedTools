@@ -4,8 +4,8 @@ from collections.abc import Callable
 
 from gi.repository import Gtk
 
-from .. import recipe
-from ..messages import text
+from ..base.messages import text
+from ..layers import recipe
 from . import board
 from .page import FormPage
 from .paper import SHEETS, Paper, Sheet

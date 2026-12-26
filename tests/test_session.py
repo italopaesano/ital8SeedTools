@@ -4,8 +4,8 @@ import time
 import pytest
 from replay_records import replay
 
-from ital8_seed_tools import accumulator, assurance, password, sources
-from ital8_seed_tools.generation import Generation
+from ital8_seed_tools.seed import accumulator, assurance, password, sources
+from ital8_seed_tools.seed.generation import Generation
 
 KEYS = accumulator.key_event(1, 30, 1, 2) * 5
 

@@ -12,8 +12,8 @@ from pathlib import Path
 import own_vectors
 from samples import FAST, FAST_SCRYPT, WORDS_12, noise, picture
 
-from ital8_seed_tools import chain, seedfile, stego, wrap
-from ital8_seed_tools.archive import Entry
+from ital8_seed_tools.layers import chain, seedfile, stego, wrap
+from ital8_seed_tools.layers.archive import Entry
 
 NODE, WORK = Path(sys.argv[1]), Path(sys.argv[2])
 PASSWORDS = {"container": "perché no", "stego": "città nascosta"}

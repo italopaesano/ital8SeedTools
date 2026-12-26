@@ -2,11 +2,11 @@
 
 import os
 
+from ..base.buildinfo import program
+from ..base.errors import CorruptError, I8stError, UsageError, VerifyError
+from ..seed.password import canonical, readings
 from . import archive, canonical_json, envelope, kdf, seedfile
 from .archive import Entry
-from .buildinfo import program
-from .errors import CorruptError, I8stError, UsageError, VerifyError
-from .password import canonical, readings
 
 
 def _archive_password(kdf_name: str, params: dict, password: str, salt: bytes) -> str:

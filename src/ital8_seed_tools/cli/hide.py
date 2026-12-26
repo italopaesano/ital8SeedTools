@@ -1,10 +1,11 @@
 """i8st-hide: hides an envelope or an archive in a PNG image (R-STEGO)."""
 
-from .. import cover, detect, recipe, settings, stego
-from ..errors import UsageError
-from ..messages import text
-from .common import (add_to_recipe, base_name, check_output, check_recipe, confirm_environment,
-                     parser, read_file, read_input, run, write_output)
+from ..base.errors import UsageError
+from ..base.messages import text
+from ..layers import cover, detect, recipe, stego
+from ..system import settings
+from .common import (add_to_recipe, base_name, check_output, check_recipe, confirm_environment, parser, read_file, read_input, run,
+                     write_output)
 from .terminal import Terminal, inform
 
 

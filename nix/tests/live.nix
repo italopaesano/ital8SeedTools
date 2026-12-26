@@ -22,7 +22,8 @@ let
   # Opens the files left on the sticks, without the interface.
   verify = pkgs.writeText "verify.py" ''
     import json, sys
-    from ital8_seed_tools import extract, fingerprint, opening, recipe
+    from ital8_seed_tools.layers import fingerprint, opening, recipe
+    from ital8_seed_tools.seed import extract
     backup, text, digits, *passwords = sys.argv[1:]
     words = [extract.wordlist()[int(digits[i:i + 4])] for i in range(0, len(digits), 4)]
     if backup != "-":
@@ -192,7 +193,7 @@ pkgs.testers.runNixOSTest {
             machine.send_key(key)
             time.sleep(0.2)
 
-    WORDS = json.loads(run("${python}/bin/python3", "-c", "import json; from ital8_seed_tools import extract; print(json.dumps(extract.wordlist()))"))
+    WORDS = json.loads(run("${python}/bin/python3", "-c", "import json; from ital8_seed_tools.seed import extract; print(json.dumps(extract.wordlist()))"))
 
     def read_words(count):
         """The words by position, column after column: single digits cannot be read reliably."""

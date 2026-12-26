@@ -9,8 +9,8 @@ from console import converse, shown_code, shown_words
 from samples import FAST, WORDS_12, noise, picture
 from traces import CALLS, written
 
-from ital8_seed_tools import archive, envelope, kdf, recipe, seedfile, wrap
-from ital8_seed_tools.archive import Entry
+from ital8_seed_tools.layers import archive, envelope, kdf, recipe, seedfile, wrap
+from ital8_seed_tools.layers.archive import Entry
 
 COMMANDS = ("show", "wrap", "hide", "reveal", "pack", "unwrap", "check")
 SEED = seedfile.build(WORDS_12)
@@ -221,7 +221,7 @@ def test_new_passwords_are_typed_twice(shell):
 
 def test_refusing_the_environment(shell, programs):
     # The checks are forced to fail, so that the test does not depend on the machine.
-    program = ("import sys\nfrom ital8_seed_tools import envcheck\nfrom ital8_seed_tools.cli import show\n"
+    program = ("import sys\nfrom ital8_seed_tools.system import envcheck\nfrom ital8_seed_tools.cli import show\n"
                "envcheck.run = lambda: [envcheck.Check('swap', False, '/dev/x')]\n"
                "sys.argv = ['i8st-show', 'seed.json']\nsys.exit(show.main())\n")
     (shell.folder / "forced.py").write_text(program)
@@ -317,7 +317,7 @@ def test_help_and_version(shell, name):
 
 
 def test_memory_cannot_be_dumped(shell):
-    program = ("import ctypes\nfrom ital8_seed_tools.secret_buffer import forbid_memory_dumps\n"
+    program = ("import ctypes\nfrom ital8_seed_tools.base.secret_buffer import forbid_memory_dumps\n"
                "forbid_memory_dumps()\nprint('dumpable', ctypes.CDLL(None).prctl(3, 0, 0, 0, 0))\n")
     (shell.folder / "dump.py").write_text(program)
     assert "dumpable 0" in shell(f"{sys.executable} dump.py").screen

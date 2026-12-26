@@ -1,8 +1,8 @@
 """i8st-unwrap: removes the layers one at a time, down to the content (R-REC)."""
 
-from .. import detect, opening, recipe, seedfile
-from ..errors import CorruptError, VerifyError
-from ..messages import text
+from ..base.errors import CorruptError, VerifyError
+from ..base.messages import text
+from ..layers import detect, opening, recipe, seedfile
 from .common import check_output, confirm_environment, parser, read_file, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, inform
 

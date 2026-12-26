@@ -3,15 +3,15 @@
 import math
 import time
 
-from .. import assurance, sources
-from ..generation import COMPUTER, SKIPPED, USER
-from ..messages import text
+from ..base.messages import text
+from ..seed import assurance, sources
+from ..seed.generation import COMPUTER, SKIPPED, USER
 from . import board
 from .board import mix
 from .figures import boat, chest, coast, compass, land, lighthouse, microchip
 from .games import Match, settle
 from .journey import BAND, Journey, MapPage, Stop, numbered, sheet, stamp
-from .lanes import COUNTED, ESTIMATED, PALE, SQUARE_BITS, SQUARES, Lane, lanes
+from .lanes import COUNTED, ESTIMATED, PALE, SQUARES, SQUARE_BITS, Lane, lanes
 from .themes import Theme
 from .widgets import rename
 

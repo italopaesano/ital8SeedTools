@@ -2,10 +2,12 @@
 
 import os
 
-from .. import assurance, chain, kdf, outfile, password, recipe, seedfile, wrap
-from ..archive import Entry, check_name
-from ..errors import I8stError, UsageError
-from ..messages import text
+from ..base.errors import I8stError, UsageError
+from ..base.messages import text
+from ..layers import chain, kdf, recipe, seedfile, wrap
+from ..layers.archive import Entry, check_name
+from ..seed import assurance, password
+from ..system import outfile
 from .common import base_name, check_output, confirm_environment, parser, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, numbered
 

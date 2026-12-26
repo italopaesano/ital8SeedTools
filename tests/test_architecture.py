@@ -7,10 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from ital8_seed_tools.messages import LANGUAGES
+from ital8_seed_tools.base.messages import LANGUAGES
 
 PACKAGE = Path(__file__).resolve().parent.parent / "src" / "ital8_seed_tools"
-CORE = sorted(PACKAGE.glob("*.py"))
+USES = {"base": set(), "seed": {"base"}, "layers": {"base", "seed"}, "system": {"base", "seed"}}  # folder -> what it may import
+CORE = sorted(path for folder in USES for path in (PACKAGE / folder).glob("*.py"))
 ALL = sorted(PACKAGE.rglob("*.py"))
 
 
@@ -28,11 +29,18 @@ def test_core_module_is_short(path):
     assert len(path.read_text("utf-8").splitlines()) < 200  # C1
 
 
-@pytest.mark.parametrize("path", CORE, ids=lambda p: p.stem)
-def test_core_does_not_depend_on_interfaces(path):
-    for name in imports(path):
-        assert name.split(".")[0] != "gi"
-        assert not re.match(r"\.+(gui|cli)\b", name)
+@pytest.mark.parametrize("path", CORE, ids=lambda p: f"{p.parent.name}-{p.stem}")
+def test_each_folder_stands_on_the_ones_below(path):
+    """Whoever checks `seed` has nothing else to read, apart from `base`; and nothing here knows about windows and commands."""
+    assert "gi" not in {name.split(".")[0] for name in imports(path)}
+    for node in ast.walk(ast.parse(path.read_text("utf-8"))):
+        if isinstance(node, ast.ImportFrom) and node.level > 1:
+            assert node.level == 2 and node.module and node.module.split(".")[0] in USES[path.parent.name], node.module
+
+
+def test_every_file_is_in_a_folder():
+    assert [path.name for path in PACKAGE.iterdir() if path.is_file() and path.suffix != ".json"] == ["__init__.py"]
+    assert {path.name for path in PACKAGE.iterdir() if path.is_dir() and path.name != "__pycache__"} == {*USES, "cli", "gui"}
 
 
 @pytest.mark.parametrize("path", ALL, ids=lambda p: str(p.relative_to(PACKAGE)))
@@ -79,7 +87,7 @@ def leaves(node, prefix=""):
 
 
 def in_language(language):
-    return tomllib.loads((PACKAGE / f"messages_{language}.toml").read_text("utf-8"))
+    return tomllib.loads((PACKAGE / "base" / f"messages_{language}.toml").read_text("utf-8"))
 
 
 def test_every_language_says_the_same_things():
@@ -109,5 +117,5 @@ def test_messages_match_the_code():
 def test_the_specification_lists_every_module():
     text = (PACKAGE.parent.parent / "SPEC.md").read_text("utf-8")
     table = text[text.index("### 3.1 Moduli della libreria"):text.index("### 3.2 Dipendenze")]
-    listed = set(re.findall(r"^\| `([a-z_]+)` \|", table, re.MULTILINE))
-    assert listed == {path.stem for path in CORE} - {"__init__"}
+    listed = set(re.findall(r"^\| `([a-z]+/[a-z_]+)` \|", table, re.MULTILINE))
+    assert listed == {f"{path.parent.name}/{path.stem}" for path in CORE if path.stem != "__init__"}

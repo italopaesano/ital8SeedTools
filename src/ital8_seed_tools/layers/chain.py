@@ -2,9 +2,9 @@
 
 from dataclasses import dataclass
 
+from ..base.errors import UsageError
 from . import detect, envelope, pack, recipe, stego, wrap
 from .archive import Entry
-from .errors import UsageError
 from .kdf import ARGON2ID, DEFAULTS
 
 RECIPE_TYPE = {

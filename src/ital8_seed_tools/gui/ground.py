@@ -6,7 +6,7 @@ from collections.abc import Collection
 
 import cairo
 
-from ..messages import text
+from ..base.messages import text
 from . import board
 from .board import circle, disc, line, mix, stroke
 from .figures import BLACK, STEEL, WHITE, WOOD, cavity, chest, coast, explorer, lock, painting, parchment

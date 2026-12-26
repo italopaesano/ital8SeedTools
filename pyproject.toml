@@ -22,12 +22,12 @@ i8st-unwrap = "ital8_seed_tools.cli.unwrap:main"
 i8st-check = "ital8_seed_tools.cli.check:main"
 
 [tool.hatch.version]
-path = "src/ital8_seed_tools/buildinfo.py"
+path = "src/ital8_seed_tools/base/buildinfo.py"
 pattern = 'VERSION = "(?P<version>[^"]+)"'
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/ital8_seed_tools"]
-artifacts = ["src/ital8_seed_tools/_build.json"]
+artifacts = ["src/ital8_seed_tools/base/_build.json"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "vectors" = "ital8_seed_tools/vectors"

@@ -6,7 +6,7 @@ from dataclasses import dataclass, replace
 
 from gi.repository import GLib, Gtk
 
-from ..generation import COMPUTER, SKIPPED, USER
+from ..seed.generation import COMPUTER, SKIPPED, USER
 from . import board
 from .board import disc, mix
 from .figures import coast

@@ -5,8 +5,8 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from .buildinfo import NAME
-from .messages import LANGUAGES, text
+from ..base.buildinfo import NAME
+from ..base.messages import LANGUAGES, text
 
 THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first is the one to start from
 

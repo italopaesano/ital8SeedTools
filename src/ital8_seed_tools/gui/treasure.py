@@ -7,10 +7,10 @@ from dataclasses import dataclass
 
 import cairo
 
-from .. import canonical_json, kdf, recipe
-from ..errors import I8stError
-from ..messages import printable, text
-from ..password import KINDS
+from ..base.errors import I8stError
+from ..base.messages import printable, text
+from ..layers import canonical_json, kdf, recipe
+from ..seed.password import KINDS
 from . import board
 from .board import mix, stroke
 from .figures import STEEL, WHITE, WOOD, chest, compass, explorer, lock, painting
