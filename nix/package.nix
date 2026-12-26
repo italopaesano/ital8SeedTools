@@ -32,7 +32,7 @@ python3Packages.buildPythonApplication {
 
   src = lib.fileset.toSource {
     root = ../.;
-    fileset = lib.fileset.unions [ ../pyproject.toml ../README.md ../SPEC.md ../HOW-TO-VERIFY.md ../src ../tests ../vectors ../docs ../share ];
+    fileset = lib.fileset.unions [ ../pyproject.toml ../LICENSE ../README.md ../SPEC.md ../HOW-TO-VERIFY.md ../src ../tests ../vectors ../docs ../share ];
   };
 
   # The source commit and the hash of flake.lock end up in every file produced.
@@ -66,6 +66,7 @@ python3Packages.buildPythonApplication {
 
   meta = {
     description = "Genera, protegge e recupera seed phrase BIP39 offline";
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
     mainProgram = "ital8-seed-tools";
   };

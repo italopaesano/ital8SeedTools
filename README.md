@@ -223,3 +223,13 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80), due avvisi (D81, D82); vettori della generazione sostituiti, formato dei file invariato |
+
+## Licenza
+
+Copyright (C) 2026 italopaesano.
+
+Questo programma è software libero: si può usare, studiare, modificare e ridistribuire secondo la [GNU General Public License, versione 3](LICENSE). Chi ne distribuisce una versione modificata deve darne anche il codice, con la stessa licenza.
+
+È distribuito **senza alcuna garanzia**, nella speranza che sia utile.
+
+I caratteri tipografici (Rubik, Libre Baskerville, TT2020) non sono in questo repository: li aggiunge il pacchetto, e hanno la loro licenza, la OFL.

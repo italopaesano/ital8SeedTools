@@ -105,7 +105,7 @@
   - [ ] Seed di prova ripristinata in un altro wallet: fingerprint e primo indirizzo uguali
   - [ ] Procedura manuale eseguita da un'altra persona
   - [ ] Revisione di sicurezza di tutto il codice
-  - [ ] Licenza, se il repository diventa pubblico
+  - [x] Licenza: GPL versione 3, scelta dal maintainer il 26/12/2026
 
 ## Fuori dalla 1.0
 

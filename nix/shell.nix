@@ -3,8 +3,10 @@
 # Everything needed to run the sources directly: PYTHONPATH points to the working tree.
 pkgs.mkShell {
   packages = [
-    (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ps.pytest-xdist ]))
+    (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ps.pytest-xdist ps.pytest-timeout ps.pytest-randomly ps.hypothesis ps.coverage ]))
     pkgs._7zz
+    pkgs.ruff
+    pkgs.pyright
     pkgs.nodejs
     pkgs.openssl
     pkgs.strace

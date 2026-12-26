@@ -36,4 +36,4 @@
 ## Rimandato
 
 - « Prova aperta »: vedere tutti gli ingredienti di una seed che poi si butta, per rifare il conto altrove (0.0.6)
-- Licenza, prima di rendere pubblico il repository
+- Licenza: scelta la GPL versione 3 (0.0.6)
