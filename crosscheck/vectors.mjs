@@ -10,9 +10,9 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   LABELS, STEGO_KDF, WrongPasswordError,
-  accumulatorStates, buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey, detectLayer,
-  encodePng, extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, hidePayload, keystreamGroups, openArchive,
-  parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, wordsFromEntropy,
+  buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey, detectLayer,
+  encodePng, extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, gather, hidePayload, keyOf, keystreamGroups,
+  openArchive, parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, wordsFromEntropy,
 } from './lib.mjs';
 
 const folder = process.argv[2] ?? join(import.meta.dirname, '..', 'vectors');
@@ -51,20 +51,24 @@ const sessionRecords = (source) => [
 ];
 const PASSWORD_RECORDS = ['G1-kernel', 'G2-hwrng', 'F3-dadi'];
 
-/** The same data everywhere: these vectors test the chain, not the layout of each record. */
+/** The same data everywhere: these vectors test the sum, not the layout of each record. */
 const withCountingData = (labels) => labels.map((label) => ({ label, data: countingBytes(32) }));
 
-/** The records of a skipped game stay in the chain, empty, and their labels say why (SPEC 6.4). */
+/** The records of a skipped game stay in the line, empty, and their labels say why (SPEC 6.4). */
 const withGamesSkipped = (records) => records.map((record) => (
   record.label.startsWith('F') ? { label: `${record.label}-saltato`, data: EMPTY } : record
 ));
 
-/** Every state, then the two seeds that the last one gives. */
-function sessionVector(states) {
-  const seed12 = extractSeed(states.at(-1), 12);
-  const seed24 = extractSeed(states.at(-1), 24);
+/** Back to the dice once: records 5 to 7 again, after all the others (SPEC 6.4, R-ACC-2). */
+const withMoreDice = (records) => [...records, ...records.slice(4, 7)];
+
+/** The line, its key, then the two seeds that come from it. */
+function sessionVector(gathering) {
+  const seed12 = extractSeed(gathering, 12);
+  const seed24 = extractSeed(gathering, 24);
   return {
-    states: states.map(hex),
+    line: hex(gathering.line),
+    key: hex(keyOf(gathering)),
     entropy12: hex(seed12.entropy),
     words12: seed12.words,
     entropy24: hex(seed24.entropy),
@@ -73,20 +77,23 @@ function sessionVector(states) {
 }
 
 function generationVectors() {
-  const statesPlayed = accumulatorStates(LABELS.seedInit, EMPTY, withCountingData(sessionRecords('hwrng')));
-  const statesSkipped = accumulatorStates(LABELS.seedInit, EMPTY, withGamesSkipped(withCountingData(sessionRecords('kernel'))));
-  const statesPassword = accumulatorStates(LABELS.passwordInit, Buffer.from([8]), withCountingData(PASSWORD_RECORDS));
-  const sessionWords = extractInnerWords(statesPlayed.at(-1));
-  const reducedWords = extractInnerWords(statesPassword.at(-1));
-  const sessionCode = extractInnerCode(statesPlayed.at(-1));
-  const reducedCode = extractInnerCode(statesPassword.at(-1));
+  const session = (records) => gather(LABELS.seedGathering, records);
+  const played = session(withCountingData(sessionRecords('hwrng')));
+  const skipped = session(withGamesSkipped(withCountingData(sessionRecords('kernel'))));
+  const moreDice = session(withMoreDice(withCountingData(sessionRecords('hwrng'))));
+  const alone = gather(LABELS.passwordGathering, withCountingData(PASSWORD_RECORDS));
+  const sessionWords = extractInnerWords(played);
+  const aloneWords = extractInnerWords(alone);
+  const sessionCode = extractInnerCode(played);
+  const aloneCode = extractInnerCode(alone);
   return {
-    'GEN-ACC-1': sessionVector(statesPlayed),
-    'GEN-ACC-2': sessionVector(statesSkipped),
+    'GEN-ACC-1': sessionVector(played),
+    'GEN-ACC-2': sessionVector(skipped),
+    'GEN-ACC-3': sessionVector(moreDice),
     'GEN-PWD-1': { okm: hex(sessionWords.okm), words: sessionWords.words },
-    'GEN-PWD-2': { states: statesPassword.map(hex), okm: hex(reducedWords.okm), words: reducedWords.words },
+    'GEN-PWD-2': { line: hex(alone.line), key: hex(keyOf(alone)), okm: hex(aloneWords.okm), words: aloneWords.words },
     'GEN-PWD-3': { okm: hex(sessionCode.okm), code: sessionCode.code },
-    'GEN-PWD-4': { okm: hex(reducedCode.okm), code: reducedCode.code },
+    'GEN-PWD-4': { okm: hex(aloneCode.okm), code: aloneCode.code },
   };
 }
 

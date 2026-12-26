@@ -8,7 +8,8 @@ from pathlib import Path
 
 from ..layers import archive, canonical_json, detect, envelope, fingerprint, kdf, pack, png, recipe, seedfile, stego, wrap
 from ..layers.archive import Entry
-from ..seed import accumulator, extract, password
+from ..seed import extract, password, pool
+from ..seed.generation import LABEL as SEED_LABEL
 
 
 def folder():
@@ -21,20 +22,21 @@ def _load(name: str) -> dict:
     return json.loads(folder().joinpath(name).read_text("utf-8"))
 
 
-def _states(case: dict) -> list[str]:
-    chain = accumulator.Accumulator.for_seed() if case["kind"] == "seed" else accumulator.Accumulator.for_password()
-    states = [chain.state.hex()]
+def _gathered(case: dict) -> tuple[bytes, pool.Pool]:
+    """The label of the pool of a vector, and the pool itself, with every record inside."""
+    label = SEED_LABEL if case["kind"] == "seed" else password.LABEL
+    result = pool.Pool(label)
     for record in case["records"]:
-        chain.absorb(record["label"], bytes.fromhex(record["data"]))
-        states.append(chain.state.hex())
-    return states
+        result.add(record["label"], bytes.fromhex(record["data"]))
+    return label, result
 
 
 def official() -> bool:
     ext = _load("ext.json")
     h = bytes.fromhex
     return (
-        all(extract.hkdf_expand(h(v["prk"]), h(v["info"]), v["length"]) == h(v["okm"]) for v in ext["hkdf_expand_sha256"])
+        all(pool.extract(h(v["salt"]), [h(v["ikm"])]) == h(v["prk"]) for v in ext["hkdf_sha256"])
+        and all(pool.expand(h(v["prk"]), h(v["info"]), v["length"]) == h(v["okm"]) for v in ext["hkdf_sha256"])
         and all(fingerprint.of_bip32_seed(h(v["seed"])) == v["fingerprint"] for v in ext["bip32_fingerprint"])
         and all(extract.seedqr_digits(v["words"].split()) == v["digits"] for v in ext["seedqr"])
     )
@@ -42,13 +44,15 @@ def official() -> bool:
 
 def generation() -> bool:
     for case in _load("gen.json")["vectors"].values():
-        states = _states(case)
-        last = bytes.fromhex(states[-1])
+        label, gathered = _gathered(case)
+        line = [pool.encode_record(record["label"], bytes.fromhex(record["data"])) for record in case["records"]]
+        if case["line"] != b"".join(line).hex() or case["key"] != pool.extract(label, line).hex():
+            return False
         if given := [kind for kind in (password.WORDS, password.CODE) if kind in case]:
-            right = all(case[kind] == password.from_state(last, kind) for kind in given)
+            right = all(case[kind] == password.drawn(gathered, kind) for kind in given)
         else:
-            right = all(case[f"words{count}"] == " ".join(extract.words_from_state(last, count)) for count in extract.WORD_COUNTS)
-        if not right or case["states"] != states:
+            right = all(case[f"words{count}"] == " ".join(extract.words(gathered, count)) for count in extract.WORD_COUNTS)
+        if not right:
             return False
     return True
 

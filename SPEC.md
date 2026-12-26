@@ -29,7 +29,7 @@ Ital8SeedTools genera, mostra, protegge, nasconde e recupera seed phrase BIP39 d
 
 ## 2. Nomi e identificatori (D8)
 
-Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare formato. Fanno eccezione le etichette della generazione, che servono solo a ripetere il calcolo da record noti: quelle della seed sono passate a `v3` insieme ai sette record di 6.4, mentre il formato dei file è rimasto 1. Quelle della password sono ancora `v1`: il loro calcolo è lo stesso, e le etichette dei record dicono già cosa vi entra.
+Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare formato. Fanno eccezione le etichette della generazione, che servono solo a ripetere il calcolo da record noti: sono passate tutte a `v4` insieme alla raccolta di 6.4 (D80), mentre il formato dei file è rimasto 1.
 
 | Uso | Valore |
 | --- | --- |
@@ -38,10 +38,10 @@ Questi valori finiscono dentro i file prodotti: cambiarli significa cambiare for
 | Pacchetto Python | `ital8_seed_tools` |
 | Firma della busta | `I8ST` (byte `49 38 53 54`) |
 | Prefisso dei comandi | `i8st-` |
-| Etichetta iniziale dell'accumulatore | `ital8-seed-tools/v3/init` |
-| Etichette HKDF della seed | `ital8-seed-tools/v3/bip39/12` e `ital8-seed-tools/v3/bip39/24` |
-| Etichette HKDF della password interna | `ital8-seed-tools/v1/password` per le 8 parole, `ital8-seed-tools/v1/password-code` per il codice |
-| Etichetta iniziale dell'accumulatore della sola password | `ital8-seed-tools/v1/password-init` |
+| Etichetta della raccolta, per una seed | `ital8-seed-tools/v4/seed` |
+| Scopi della seed | `ital8-seed-tools/v4/bip39/12` e `ital8-seed-tools/v4/bip39/24` |
+| Scopi della password interna | `ital8-seed-tools/v4/password/words` per le 8 parole, `ital8-seed-tools/v4/password/code` per il codice |
+| Etichetta della raccolta, per la sola password | `ital8-seed-tools/v4/password` |
 | Etichetta del blocco della ricetta | `ital8-seed-tools-recipe` |
 | Cartella delle impostazioni | `$XDG_CONFIG_HOME/ital8-seed-tools/` (di norma `~/.config/ital8-seed-tools/`) |
 | Gruppo per `/dev/hwrng` | `i8st-rng` |
@@ -69,9 +69,10 @@ Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge 
 | --- | --- |
 | `seed/sources` | Kernel, `/dev/hwrng`, TPM, dado virtuale (sezione 6.3) |
 | `seed/tpm` | Comando TPM2_GetRandom su `/dev/tpmrm0` (sezione 6.3.1) |
-| `seed/accumulator` | Catena HMAC-SHA-256, codifica dei record (sezione 6.4) |
-| `seed/generation` | Sessione di generazione: i sette record, sempre nello stesso ordine (sezione 6.1) |
-| `seed/extract` | HKDF-Expand e conversione in parole (sezione 6.5) |
+| `seed/records` | Cosa contiene ogni record, byte per byte (sezione 6.4) |
+| `seed/pool` | La raccolta: si aggiunge e basta, e alla fine diventa una chiave (sezione 6.4) |
+| `seed/generation` | Sessione di generazione: quali record, e in che ordine (sezione 6.1) |
+| `seed/extract` | Dalla raccolta alle parole (sezione 6.5) |
 | `seed/password` | Password interna: 8 parole, codice o scelta dall'utente (sezione 7.1.1) |
 | `seed/assurance` | Di chi ci si fida, e quanti lanci di dado mancano (sezione 6.6) |
 | `layers/kdf` | Argon2id e scrypt (sezione 7.1) |
@@ -155,7 +156,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 
 ### 6.1 Flusso
 
-Prima pescano i generatori, poi arrivano due giochi, tutti e due facoltativi, poi un'ultima lettura; ogni fase entra nell'accumulatore come record separato (principio fondamentale, P2).
+Prima pescano i generatori, poi arrivano due giochi, tutti e due facoltativi, poi un'ultima lettura; ogni fase entra nella raccolta come record separato (principio fondamentale, P2).
 
 | Fase | Contenuto |
 | --- | --- |
@@ -168,17 +169,17 @@ Prima pescano i generatori, poi arrivano due giochi, tutti e due facoltativi, po
 
 La fase F2, le caselle da toccare, è stata tolta con la versione 0.0.3 (D62); i nomi delle altre non cambiano.
 
-- **R-GEN-1.** Le parole sono 24; alla fine, dopo G3, se ne possono scegliere 12, e si può cambiare idea finché le parole non sono state viste: le due seed nascono da etichette diverse (R-EST-0, D49).
+- **R-GEN-1.** Le parole sono 24; alla fine, dopo G3, se ne possono scegliere 12, e si può cambiare idea finché le parole non sono state viste: le due seed nascono da scopi diversi (R-EST-0, D49).
 - **R-GEN-2.** I tempi si leggono con `time.monotonic_ns()` dentro il gestore di ogni evento; si registra anche il tempo dell'evento fornito da GTK, in millisecondi.
 - **R-GEN-3.** Ogni gioco si può giocare, far giocare al computer o saltare; dalla mappa si può andare subito al forziere, saltando ciò che manca (D53). Basta una mossa dell'utente (un tasto, un lancio) perché il gioco sia suo: contano solo le sue mosse, anche se poi lascia finire il computer. In questo i dadi veri e quelli virtuali sono due giochi distinti. Non c'è mai un minimo; lo schermo dice che più si gioca, meglio è.
 - **R-GEN-4.** Dopo G1 il programma si ferma: G2 si legge solo quando l'utente manda avanti la barca (D77). Il momento del clic entra così nel record di G2, con i tempi di prima e dopo la lettura, senza cambiare il formato dei record. Non è una misura: il suo credito è 0, come per ogni tempo umano (6.6). Il chip non si può saltare, e se manca al suo posto si rilegge il kernel, dopo il clic successivo.
 
 ### 6.2 Giochi
 
-- **R-F1-1.** Tasti: si registra ogni pressione e ogni rilascio, Invio, Tab e Cancella compresi, e a parte i caratteri prodotti, nell'ordine in cui sono stati battuti. Non si compone un testo e non si incolla. Lo schermo dice che i tasti a caso vanno meglio di una frase (D47). Eventi limitati a 16 MiB; oltre, si scartano.
+- **R-F1-1.** Tasti: si registra ogni pressione e ogni rilascio, Invio, Tab e Cancella compresi, e a parte i caratteri prodotti, nell'ordine in cui sono stati battuti. Non si compone un testo e non si incolla. Lo schermo dice che i tasti a caso vanno meglio di una frase (D47). Entrano tutti, senza un limite: niente viene mai tagliato.
 - **R-F3-1.** Dadi veri e dadi virtuali si possono usare insieme, nella quantità che si vuole: fino a 999 lanci veri e 99 virtuali (D52). Il valore di un dado virtuale viene dal kernel (campionamento a rifiuto da 1 a 6): conta solo il tempo del clic.
 - **R-F3-2.** I lanci veri si inseriscono con sei pulsanti o con i tasti da 1 a 6. Lo schermo dice quanti ne mancano perché bastino da soli (6.6) e consiglia dadi da casinò, anche più d'uno alla volta.
-- **R-F3-3.** Finché nessuna parola è stata mostrata si può tornare ai dadi: lo stato dopo F1 si conserva, e F3 e G3 si rifanno da lì, con tutti i lanci. Quando compaiono le parole, o quando si ricava la password interna, quello stato si cancella: una seed già vista non può più cambiare.
+- **R-F3-3.** Finché nessuna parola è stata mostrata si può tornare ai dadi. Quello che è già entrato resta: si aggiungono altri tre record, con tutti i lanci visti fin lì e una nuova lettura di G3. Ogni lancio vero conta una volta sola. Quando compaiono le parole, o quando si ricava la password interna, la raccolta si chiude: una seed già vista non può più cambiare.
 
 ### 6.3 Sorgenti dei generatori
 
@@ -206,18 +207,24 @@ La fase F2, le caselle da toccare, è stata tolta con la versione 0.0.3 (D62); i
 - **R-TPM-5.** Codici di riprova: `0x922` (RETRY), `0x908` (YIELDED), `0x90A` (TESTING). Per questi si riprova fino a 3 volte; per qualsiasi altro codice diverso da 0, o per un errore di lettura, si ricade sul kernel (R-G-3).
 - **R-TPM-6.** Implementazione propria, senza librerie né programmi esterni.
 
-### 6.4 Accumulatore
+### 6.4 Raccolta delle fonti
 
 ```text
-acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v3/init", msg = vuoto)
-accᵢ = HMAC-SHA-256(chiave = accᵢ₋₁, msg = recordᵢ)          i = 1 … 7
+record   = lunghezza etichetta (1 byte) ‖ etichetta ASCII
+         ‖ lunghezza dati (8 byte, big-endian) ‖ dati
 
-record = lunghezza etichetta (1 byte) ‖ etichetta ASCII
-       ‖ lunghezza dati (8 byte, big-endian) ‖ dati
+raccolta = record₁ ‖ record₂ ‖ … ‖ recordₙ
+
+chiave   = HMAC-SHA-256(chiave = "ital8-seed-tools/v4/seed", msg = raccolta)
 ```
 
+Le fonti si mettono in fila, intere, e la fila può solo allungarsi (D80). La `chiave` si calcola una volta sola, alla fine: è la prima metà di HKDF, l'Extract dell'RFC 5869, con l'etichetta al posto del sale.
+
+**Perché l'imprevedibilità non può diminuire.** Chi non conosce uno dei record non conosce la fila. Indovinare la fila è quindi difficile almeno quanto indovinare il suo record più difficile, qualunque cosa siano gli altri: rotti, ripetuti, noti a tutti. È vero anche quando le fonti dipendono l'una dall'altra, e non chiede ipotesi sull'hash. L'unico punto che ne chiede una è la riduzione finale: se nella fila c'è più di quanto una chiave può contenere, si resta al tetto di 256 bit.
+
+- **R-ACC-0.** Dalla raccolta non si toglie, non si accorcia e non si sostituisce niente. Una prova controlla che nel codice non esista il modo di farlo, e un'altra che ogni byte di ogni fonte cambi il risultato. Come rifare il controllo a mano: `CONTROLLARE.md`.
 - **R-ACC-1.** Interi a larghezza fissa e big-endian; numeri con la virgola in IEEE-754 a 64 bit, big-endian; testo in UTF-8.
-- **R-ACC-2.** Entrano sempre sette record, in quest'ordine; l'etichetta dichiara la sorgente usata davvero e chi ha giocato.
+- **R-ACC-2.** Entrano sempre sette record, in quest'ordine, e altri tre, dal 5 al 7, ogni volta che si torna ai dadi (R-F3-3); l'etichetta dichiara la sorgente usata davvero e chi ha giocato.
 - **R-ACC-3.** Le etichette dei giochi (quelle che iniziano con F) sono scritte così come nella tabella quando ha giocato l'utente. Se ha giocato il computer finiscono con `-computer`, per esempio `F1-testo-computer`, e i dati di ognuno di quei record sono 32 byte del kernel, letti apposta. Se il gioco è stato saltato finiscono con `-saltato`, e i dati sono vuoti (lunghezza 0). I record di uno stesso gioco hanno sempre lo stesso suffisso. Il 5 e il 6 sono due giochi distinti: il computer può giocare solo il 6, anche dopo dei lanci veri dell'utente.
 
 | Ordine | Etichetta | Dati, per ogni elemento |
@@ -233,14 +240,14 @@ record = lunghezza etichetta (1 byte) ‖ etichetta ASCII
 ### 6.5 Estrazione
 
 ```text
-entropia = HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v3/bip39/12", L = 16 byte)   per 12 parole
-           HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v3/bip39/24", L = 32 byte)   per 24 parole
+entropia = HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/bip39/12", L = 16 byte)   per 12 parole
+           HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/bip39/24", L = 32 byte)   per 24 parole
 parole   = BIP39, lista inglese, da entropia
 ```
 
-`HKDF-Expand` è quella dell'RFC 5869, con SHA-256, qui e in 7.1.1.
+È la seconda metà di HKDF. Messe insieme, 6.4 e 6.5 sono `HKDF(salt = etichetta, IKM = raccolta, info = scopo, L)` con SHA-256, senza altre parti: qualunque programma che abbia HKDF dà lo stesso risultato.
 
-- **R-EST-0.** Le due etichette rendono indipendenti le due seed: conoscere le 12 parole non dice nulla delle 24, e viceversa. Per questo la lunghezza si può scegliere per ultima, e si può cambiare idea.
+- **R-EST-0.** I due scopi rendono indipendenti le due seed: conoscere le 12 parole non dice nulla delle 24, e viceversa. Per questo la lunghezza si può scegliere per ultima, e si può cambiare idea.
 
 ### 6.6 Conteggio prudente e fiducia
 
@@ -295,10 +302,10 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
   1. 8 parole della lista BIP39 inglese, 88 bit, senza checksum: le genera il programma, e sono la proposta;
   2. un codice di 18 caratteri, 90 bit: lo genera il programma;
   3. una password scelta dall'utente, di almeno 14 caratteri. Lo schermo dice che la sua forza non si può misurare, e nel dubbio consiglia le 8 parole.
-- **R-PWD-2.** In una sessione di generazione la password nasce da acc₇, l'ultimo stato:
-  - parole: `HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v1/password", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola;
-  - codice: `HKDF-Expand(PRK = acc₇, info = "ital8-seed-tools/v1/password-code", L = 12 byte)`; i primi 90 bit, letti dal più significativo, formano 18 gruppi da 5 bit, ciascuno l'indice di un carattere in `0123456789abcdefghjkmnpqrstvwxyz` (mancano i, l, o, u, che sulla carta si confondono); gli ultimi 6 bit si scartano.
-- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: un accumulatore ridotto con `acc₀ = HMAC-SHA-256(chiave = "ital8-seed-tools/v1/password-init", msg = 0x08)`, poi nell'ordine i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2, per il tipo scelto, con PRK = ultimo stato (acc₂ senza dadi, acc₃ con i dadi). Di chi ci si fida si dice come in 6.6, con T = 88 o 90 bit.
+- **R-PWD-2.** In una sessione di generazione la password nasce dalla stessa `chiave` della seed (6.4), per un altro scopo: conoscerla non dice nulla delle parole.
+  - parole: `HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/password/words", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola;
+  - codice: `HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/password/code", L = 12 byte)`; i primi 90 bit, letti dal più significativo, formano 18 gruppi da 5 bit, ciascuno l'indice di un carattere in `0123456789abcdefghjkmnpqrstvwxyz` (mancano i, l, o, u, che sulla carta si confondono); gli ultimi 6 bit si scartano.
+- **R-PWD-3.** Quando si protegge una seed o un file già esistenti: una raccolta più corta, con l'etichetta `ital8-seed-tools/v4/password` al posto di quella di 6.4 e, nell'ordine, i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2, per il tipo scelto. Di chi ci si fida si dice come in 6.6, con T = 88 o 90 bit.
 - **R-PWD-4.** Ciò che il programma genera si mostra da trascrivere, e prima di chiudere si può controllare il foglio ridigitandolo. Nei comandi, `i8st-wrap` lo mostra solo sul terminale di controllo, sullo schermo alternativo perché non resti nella cronologia, poi chiede di ridigitarlo; se non coincide lo mostra di nuovo (D36).
 - **R-PWD-5.** Nella KDF entra una forma sola: le parole minuscole, separate da uno spazio; il codice minuscolo, senza spazi né trattini; la password dell'utente così com'è digitata, salvo che sia fatta tutta di parole della lista, e allora vale la forma delle parole. In apertura si perdona ciò che sulla carta si sbaglia: maiuscole e spazi per le parole; maiuscole, spazi, trattini, `i` e `l` al posto di `1`, `o` al posto di `0` per il codice. Se quello che è stato digitato si può leggere in due modi si provano entrambi.
 
@@ -442,9 +449,9 @@ Riepilogo dei vincoli che valgono per ogni componente.
 
 ## 13. Verifica e test
 
-- **R-TEST-1.** HKDF e HMAC: vettori dell'RFC 5869 e dell'RFC 4231.
+- **R-TEST-1.** HKDF, tutte e due le metà, e HMAC: vettori dell'RFC 5869 e dell'RFC 4231.
 - **R-TEST-2.** BIP39: vettori ufficiali (`vectors.json` di Trezor).
-- **R-TEST-3.** Accumulatore ed estrazione: vettori GEN dei Test Vectors.
+- **R-TEST-3.** Raccolta ed estrazione: vettori GEN dei Test Vectors.
 - **R-TEST-4.** Seconda implementazione indipendente (Node, con `node:crypto` e `@scure/bip39`) per i vettori propri (D17).
 - **R-TEST-5.** Programma di prova separato, non incluso nel pacchetto di produzione, che legge i record da file e stampa ogni stato intermedio. Il programma di produzione non ha alcun percorso per sostituire le fonti.
 - **R-TEST-6.** Ripristino della seed in una seconda implementazione offline, con confronto di fingerprint e primo indirizzo.
@@ -502,7 +509,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D27 Password nei comandi | Solo da `/dev/tty`, doppia digitazione in creazione | Decisa |
 | D28 Lettura del TPM | Implementazione propria su `/dev/tpmrm0` | Decisa |
 | D29 Lingua e ruolo di questo documento | Italiano; sostituisce `OLD_SPEC.md` | Decisa |
-| D30 Password dello strato interno | Dallo stesso accumulatore della seed con etichetta diversa; accumulatore ridotto se la seed esiste già (R-PWD-2, R-PWD-3) | Decisa |
+| D30 Password dello strato interno | Dalla stessa raccolta della seed, per uno scopo diverso; una raccolta più corta se la seed esiste già (R-PWD-2, R-PWD-3) | Decisa |
 | D31 Zip cifrato | `pyzipper`, solo AES-256; disponibile in nixpkgs | Decisa |
 | D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
 | D33 Testi per l'utente | Raccolti in un solo punto, un file per lingua (D74) | Decisa |
@@ -552,6 +559,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D77 Avanzamento verso il chip | Mai da solo: la barca aspetta un clic, e il chip si legge in quel momento (R-GEN-4, R-GUI-9) | Decisa |
 | D78 Porte del nascondiglio | Cripta, parete e botola già scelte tutte e tre; per cambiare idea basta tornare al bivio (R-GUI-12) | Decisa |
 | D79 Cartelle | `seed`, `layers`, `system`, `base`, più `cli` e `gui`: chi controlla la nascita di una seed legge una cartella sola (3.1) | Decisa |
+| D80 Somma delle fonti | Una fila che può solo allungarsi, ridotta una volta sola alla fine con HKDF, al posto di sette riduzioni in catena: si dimostra senza essere crittografi e si rifà con `openssl` (6.4). Tornando ai dadi si aggiunge, non si sostituisce (R-F3-3) | Decisa |
 
 ## 15. Storico delle versioni
 

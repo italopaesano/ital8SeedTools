@@ -6,7 +6,7 @@ from gi.repository import Gdk, GLib, Gtk
 
 from ..base.messages import LANGUAGES, speak, text
 from ..seed import sources
-from ..seed.accumulator import PRESSED, RELEASED
+from ..seed.records import PRESSED, RELEASED
 from ..system import envcheck, settings
 from . import flows, home
 from .flow import Path, Progress, Runner

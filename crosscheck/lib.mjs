@@ -8,7 +8,7 @@
 // for everything else. Only a recovered seed that fails its own checks is still returned.
 
 import { spawnSync } from 'node:child_process';
-import { argon2Sync, createCipheriv, createECDH, createHash, createHmac, scryptSync } from 'node:crypto';
+import { argon2Sync, createCipheriv, createECDH, createHash, createHmac, hkdfSync, scryptSync } from 'node:crypto';
 import { closeSync, mkdtempSync, openSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -24,15 +24,15 @@ export class WrongPasswordError extends Error {}
 // ---------------------------------------------------------------------------------------------
 
 /**
- * Labels of the generation. No file contains them, so they are numbered apart from the format: "v2"
- * does not mean a second version of the files (SPEC 2).
+ * Labels of the generation. No file contains them, so they are numbered apart from the format: "v4"
+ * does not mean a fourth version of the files (SPEC 2).
  */
 export const LABELS = {
-  seedInit: 'ital8-seed-tools/v3/init',
-  seedExpand: { 12: 'ital8-seed-tools/v3/bip39/12', 24: 'ital8-seed-tools/v3/bip39/24' },
-  passwordInit: 'ital8-seed-tools/v1/password-init',
-  wordsExpand: 'ital8-seed-tools/v1/password',
-  codeExpand: 'ital8-seed-tools/v1/password-code',
+  seedGathering: 'ital8-seed-tools/v4/seed',
+  passwordGathering: 'ital8-seed-tools/v4/password',
+  seedPurpose: { 12: 'ital8-seed-tools/v4/bip39/12', 24: 'ital8-seed-tools/v4/bip39/24' },
+  wordsPurpose: 'ital8-seed-tools/v4/password/words',
+  codePurpose: 'ital8-seed-tools/v4/password/code',
 };
 
 const CODE_CHARACTERS = '0123456789abcdefghjkmnpqrstvwxyz'; // SPEC 7.1.1: without i, l, o and u
@@ -81,7 +81,7 @@ export const sha256 = (bytes) => createHash('sha256').update(bytes).digest();
 const hmacSha256 = (key, message) => createHmac('sha256', key).update(message).digest();
 
 // ---------------------------------------------------------------------------------------------
-// Accumulator (SPEC 6.4)
+// Gathering of the sources (SPEC 6.4)
 // ---------------------------------------------------------------------------------------------
 
 /** Label length (1 byte), ASCII label, data length (8 bytes), data. */
@@ -91,41 +91,29 @@ export function encodeRecord(label, data) {
   return Buffer.concat([Buffer.from([labelBytes.length]), labelBytes, uint64(data.length), data]);
 }
 
-/**
- * Every state, acc0 included. `initMessage` is the message of acc0: empty in a generation session,
- * the byte 08 when only an inner password is needed (SPEC 7.1.1).
- */
-export function accumulatorStates(initLabel, initMessage, records) {
-  const states = [hmacSha256(initLabel, initMessage)];
-  for (const { label, data } of records) {
-    states.push(hmacSha256(states.at(-1), encodeRecord(label, data)));
-  }
-  return states;
+/** The records in a line, whole and in order. `label` is that of a session, or of the password alone (SPEC 7.1.1). */
+export function gather(label, records) {
+  const line = Buffer.concat(records.map((record) => encodeRecord(record.label, record.data)));
+  return { label, line };
 }
+
+/** What the line becomes. Only the vectors need it: the results below come from the line itself. */
+export const keyOf = ({ label, line }) => hmacSha256(label, line);
 
 // ---------------------------------------------------------------------------------------------
 // Extraction: seed words (SPEC 6.5) and inner password (SPEC 7.1.1)
 // ---------------------------------------------------------------------------------------------
 
-/** The Expand half of HKDF-SHA-256 (RFC 5869, section 2.3); node:crypto only offers both halves. */
-export function hkdfExpand(prk, info, length) {
-  if (length > 255 * 32) throw new Error('HKDF output too long');
-  let output = Buffer.alloc(0);
-  let block = Buffer.alloc(0);
-  for (let counter = 1; output.length < length; counter++) {
-    block = hmacSha256(prk, Buffer.concat([block, Buffer.from(info, 'ascii'), Buffer.from([counter])]));
-    output = Buffer.concat([output, block]);
-  }
-  return output.subarray(0, length);
-}
+/** HKDF-SHA-256 (RFC 5869), both halves together, as node:crypto offers it: nothing of it is written here. */
+const draw = ({ label, line }, purpose, length) => Buffer.from(hkdfSync('sha256', line, label, purpose, length));
 
 /**
- * Each length has its own label, so that knowing one seed says nothing about the other: this is why
+ * Each length has its own purpose, so that knowing one seed says nothing about the other: this is why
  * the number of words can be chosen last, and changed (SPEC 6.5, R-EST-0).
  */
-export function extractSeed(finalState, wordCount) {
+export function extractSeed(gathering, wordCount) {
   if (wordCount !== 12 && wordCount !== 24) throw new Error('a seed has 12 or 24 words');
-  const entropy = hkdfExpand(finalState, LABELS.seedExpand[wordCount], wordCount === 12 ? 16 : 32);
+  const entropy = draw(gathering, LABELS.seedPurpose[wordCount], wordCount === 12 ? 16 : 32);
   return { entropy, words: wordsFromEntropy(entropy) };
 }
 
@@ -135,15 +123,15 @@ export const wordsFromEntropy = (entropy) => entropyToMnemonic(entropy, wordlist
 const bitString = (bytes) => [...bytes].map((byte) => byte.toString(2).padStart(8, '0')).join('');
 
 /** Eight words: 11 bytes, read from the most significant bit as 8 word indexes of 11 bits. No checksum. */
-export function extractInnerWords(finalState) {
-  const okm = hkdfExpand(finalState, LABELS.wordsExpand, 11);
+export function extractInnerWords(gathering) {
+  const okm = draw(gathering, LABELS.wordsPurpose, 11);
   const words = bitString(okm).match(/.{11}/g).map((group) => wordlist[parseInt(group, 2)]);
   return { okm, words: words.join(' ') };
 }
 
 /** Code: 12 bytes, of which the first 90 bits are 18 characters of 5 bits; the last 6 bits are dropped. */
-export function extractInnerCode(finalState) {
-  const okm = hkdfExpand(finalState, LABELS.codeExpand, 12);
+export function extractInnerCode(gathering) {
+  const okm = draw(gathering, LABELS.codePurpose, 12);
   const groups = bitString(okm).slice(0, 90).match(/.{5}/g);
   return { okm, code: groups.map((group) => CODE_CHARACTERS[parseInt(group, 2)]).join('') };
 }

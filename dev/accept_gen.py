@@ -9,6 +9,7 @@ import json
 import re
 import sys
 import textwrap
+from datetime import date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -23,10 +24,11 @@ def main(node_output: str, commit: str) -> None:
 
     reduced = [{"label": label, "data": own.DATA} for label in own.PASSWORD_LABELS]
     cases = {"GEN-ACC-1": ("seed", own.played()), "GEN-ACC-2": ("seed", own.skipped()),
+             "GEN-ACC-3": ("seed", own.more_dice()),
              "GEN-PWD-1": ("seed", own.played()), "GEN-PWD-2": ("password", reduced),
              "GEN-PWD-3": ("seed", own.played()), "GEN-PWD-4": ("password", reduced)}
-    states = {"seed": ours["GEN-ACC-1"]["states"], "password": ours["GEN-PWD-2"]["states"]}
-    vectors = {name: {"kind": kind, "records": records, "states": states[kind], **ours[name]}
+    sums = {name: ours.get(name.replace("PWD-1", "ACC-1").replace("PWD-3", "ACC-1").replace("PWD-4", "PWD-2")) for name in cases}
+    vectors = {name: {"kind": kind, "records": records, "line": sums[name]["line"], "key": sums[name]["key"], **ours[name]}
                for name, (kind, records) in cases.items()}
     (own.VECTORS / "gen.json").write_text(json.dumps({"vectors": vectors}, indent=1, ensure_ascii=False) + "\n", "utf-8")
     assert own.accepted() == ours, "a vector of the file format has changed: nothing is accepted"
@@ -43,9 +45,8 @@ def fill_document(vectors: dict, commit: str) -> None:
         assert text.count(old) == 1, (text.count(old), old)
         text = text.replace(old, new)
 
-    def states(name: str) -> list[str]:
-        digits = str.maketrans("0123456789", "₀₁₂₃₄₅₆₇₈₉")
-        return [f"{'acc' + str(i).translate(digits):<5} = {state}" for i, state in enumerate(vectors[name]["states"])]
+    def gathered(name: str) -> list[str]:
+        return [*textwrap.wrap("line = " + vectors[name]["line"], 86, subsequent_indent=" " * 7), f"key  = {vectors[name]['key']}"]
 
     def words(label: str, value: str) -> list[str]:
         return textwrap.wrap(f"{label} = {value}", 86, subsequent_indent=" " * (len(label) + 3))
@@ -55,7 +56,7 @@ def fill_document(vectors: dict, commit: str) -> None:
 
     def seeds(name: str) -> list[str]:
         both = [[f"entropy, {n} words = {vectors[name][f'entropy{n}']}", *words("words", vectors[name][f"words{n}"])] for n in (12, 24)]
-        return [*states(name), *both[0], *both[1]]
+        return [*gathered(name), *both[0], *both[1]]
 
     def password(name: str) -> list[str]:
         value = vectors[name]
@@ -63,16 +64,13 @@ def fill_document(vectors: dict, commit: str) -> None:
 
     replace("for 12 words and for 24, all `PENDING`.", "for 12 words and for 24" + block(seeds("GEN-ACC-1")))
     replace("Expected: as for GEN-ACC-1, all `PENDING`.", "Expected: as for GEN-ACC-1" + block(seeds("GEN-ACC-2")))
+    replace("with ten records, all `PENDING`.", "with ten records" + block(seeds("GEN-ACC-3")))
     replace("of GEN-ACC-1 and the 8 words, all `PENDING`.", "of GEN-ACC-1 and the 8 words" + block(password("GEN-PWD-1")))
-    replace("Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words, all `PENDING`.",
-            "Expected: `acc₀` … `acc₃`, the 11-byte expansion and the 8 words" + block([*states("GEN-PWD-2"), *password("GEN-PWD-2")]))
-    replace("the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters, all `PENDING`.",
-            "the 12-byte expansion of `acc₇` of GEN-ACC-1 and the 18 characters" + block(password("GEN-PWD-3")))
-    replace("the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters, all `PENDING`.",
-            "the 12-byte expansion of `acc₃` of GEN-PWD-2 and the 18 characters" + block(password("GEN-PWD-4")))
-    text, found = re.subn(r"The generation vectors of section 4 were replaced and accepted again on [\d-]+, in the same way, at commit `\w+`\.",
-                          "The generation vectors of section 4 were replaced and accepted again on 2026-12-24, at commit "
-                          f"`{commit}`: B was updated from the documents by the same author as A.", text)
+    replace("the 11-byte expansion and the 8 words, all `PENDING`.", "the 11-byte expansion and the 8 words" + block([*gathered("GEN-PWD-2"), *password("GEN-PWD-2")]))
+    replace("of GEN-ACC-1 and the 18 characters, all `PENDING`.", "of GEN-ACC-1 and the 18 characters" + block(password("GEN-PWD-3")))
+    replace("of GEN-PWD-2 and the 18 characters, all `PENDING`.", "of GEN-PWD-2 and the 18 characters" + block(password("GEN-PWD-4")))
+    text, found = re.subn(r"(The generation vectors of section 4 were replaced and accepted again on )[\d-]+, at commit `\w+`: B was updated from the documents by the same author as A\.",
+                          lambda match: f"{match[1]}{date.today()}, at commit `{commit}`: B was updated from the documents by the same author as A.", text)
     assert found == 1
     document.write_text(text, "utf-8")
 

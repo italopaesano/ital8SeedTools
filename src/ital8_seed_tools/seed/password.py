@@ -3,13 +3,15 @@
 from dataclasses import dataclass
 
 from . import assurance, sources
-from .accumulator import Accumulator, dice_roll
-from .extract import hkdf_expand, wordlist
+from .extract import wordlist
+from .pool import Pool
+from .records import dice_roll
 
 WORDS, CODE, OWN = "words", "code", "own"
 KINDS = (WORDS, CODE, OWN)  # the first is the one suggested
-WORDS_INFO = b"ital8-seed-tools/v1/password"
-CODE_INFO = b"ital8-seed-tools/v1/password-code"
+LABEL = b"ital8-seed-tools/v4/password"  # of the pool, when there is no seed to generate
+PURPOSES = {WORDS: b"ital8-seed-tools/v4/password/words", CODE: b"ital8-seed-tools/v4/password/code"}
+BYTES = {WORDS: 11, CODE: 12}
 WORD_COUNT, CODE_LENGTH = 8, 18  # 88 and 90 bits
 OWN_LENGTH = 14  # at least
 ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # five bits each; i, l, o and u look like others on paper
@@ -23,13 +25,12 @@ def _groups(data: bytes, size: int, count: int) -> list[int]:
     return [bits >> total - size * place & (1 << size) - 1 for place in range(1, count + 1)]
 
 
-def from_state(state: bytes | bytearray, kind: str) -> str:
-    """The password that a state of the accumulator gives, in the form of `canonical` (R-PWD-2)."""
+def drawn(pool: Pool, kind: str) -> str:
+    """The password that a pool gives, in the form of `canonical` (R-PWD-2)."""
+    data = pool.draw(PURPOSES[kind], BYTES[kind])
     if kind == WORDS:
-        return " ".join(wordlist()[index] for index in _groups(hkdf_expand(state, WORDS_INFO, 11), 11, WORD_COUNT))
-    if kind == CODE:
-        return "".join(ALPHABET[index] for index in _groups(hkdf_expand(state, CODE_INFO, 12), 5, CODE_LENGTH))
-    raise ValueError("kind of password")
+        return " ".join(wordlist()[index] for index in _groups(data, 11, WORD_COUNT))
+    return "".join(ALPHABET[index] for index in _groups(data, 5, CODE_LENGTH))
 
 
 def grouped(code: str) -> list[str]:
@@ -65,12 +66,12 @@ def generate(kind: str = WORDS, real_rolls: list[tuple[int, int]] = ()) -> Gener
 
     `real_rolls` are pairs (value, time in ns).
     """
-    accumulator = Accumulator.for_password()
-    accumulator.absorb("G1-kernel", sources.read_kernel().record())
+    pool = Pool(LABEL)
+    pool.add("G1-kernel", sources.read_kernel().record())
     reading = sources.read_hardware(sources.detect())
-    accumulator.absorb(f"G2-{reading.source}", reading.record())
+    pool.add(f"G2-{reading.source}", reading.record())
     if real_rolls:
-        accumulator.absorb(REAL_DICE, b"".join(dice_roll(*roll) for roll in real_rolls))
-    value = from_state(accumulator.state, kind)
-    accumulator.wipe()
+        pool.add(REAL_DICE, b"".join(dice_roll(*roll) for roll in real_rolls))
+    value = drawn(pool, kind)
+    pool.wipe()
     return Generated(value, reading.source, assurance.assess(WORD_COUNT, [reading.source], len(real_rolls)))

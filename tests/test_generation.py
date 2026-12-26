@@ -7,8 +7,8 @@ import pytest
 from replay_records import replay
 
 from ital8_seed_tools.layers import fingerprint
-from ital8_seed_tools.seed import accumulator, assurance, extract, password
-from ital8_seed_tools.seed.accumulator import Accumulator, encode_record
+from ital8_seed_tools.seed import assurance, extract, password, records
+from ital8_seed_tools.seed.pool import Pool, encode_record
 
 DATA = bytes(range(32)).hex()
 LABELS = ["G1-kernel", "G2-hwrng", "F1-testo", "F1-tasti", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
@@ -31,15 +31,15 @@ def test_bad_labels_are_refused(label):
 
 def test_element_sizes():
     # Sizes written in the table of §6.4.
-    assert len(accumulator.key_event(1, 2, 3, 4)) == 1 + 4 + 8 + 4
-    assert len(accumulator.generator_reading(bytes(32), 1, 2)) == 32 + 8 + 8
-    assert accumulator.dice_roll(6, 1) == struct.pack(">BQ", 6, 1)
+    assert len(records.key_event(1, 2, 3, 4)) == 1 + 4 + 8 + 4
+    assert len(records.generator_reading(bytes(32), 1, 2)) == 32 + 8 + 8
+    assert records.dice_roll(6, 1) == struct.pack(">BQ", 6, 1)
 
 
 def test_dice_values_are_checked():
     for value in (0, 7):
         with pytest.raises(ValueError):
-            accumulator.dice_roll(value, 0)
+            records.dice_roll(value, 0)
 
 
 def test_every_record_changes_the_result():
@@ -59,19 +59,6 @@ def test_12_words_and_24_words_are_unrelated():
     assert (len(short), len(long)) == (16, 32)
     assert short not in (long[:16], long[16:])
     assert [len(result[f"words{count}"].split()) for count in (12, 24)] == [12, 24]
-
-
-def test_state_is_wiped():
-    acc = Accumulator.for_seed()
-    acc.absorb("F1-testo", b"x")
-    acc.wipe()
-    assert acc.state == bytearray(32)
-
-
-def test_hkdf_expand(ext):
-    for v in ext["hkdf_expand_sha256"]:
-        okm = extract.hkdf_expand(bytes.fromhex(v["prk"]), bytes.fromhex(v["info"]), v["length"])
-        assert okm.hex() == v["okm"], v["id"]
 
 
 def test_official_words():
@@ -97,24 +84,28 @@ def test_seedqr(ext):
 
 
 def test_password_words_cover_all_88_bits():
-    state = bytes(range(32))
-    words = password.from_state(state, password.WORDS).split()
+    pool = Pool(b"any")
+    pool.add("G1-kernel", bytes(range(32)))
+    words = password.drawn(pool, password.WORDS).split()
     bits = "".join(f"{index:011b}" for index in extract.word_indexes(words))
-    assert len(words) == 8 and int(bits, 2).to_bytes(11, "big") == extract.hkdf_expand(state, password.WORDS_INFO, 11)
+    assert len(words) == 8 and int(bits, 2).to_bytes(11, "big") == pool.draw(password.PURPOSES[password.WORDS], 11)
 
 
 def test_the_code_covers_90_bits():
-    state = bytes(range(32))
-    code = password.from_state(state, password.CODE)
+    pool = Pool(b"any")
+    pool.add("G1-kernel", bytes(range(32)))
+    code = password.drawn(pool, password.CODE)
     bits = "".join(f"{password.ALPHABET.index(letter):05b}" for letter in code)
-    expansion = int.from_bytes(extract.hkdf_expand(state, password.CODE_INFO, 12), "big")
+    expansion = int.from_bytes(pool.draw(password.PURPOSES[password.CODE], 12), "big")
     assert len(code) == 18 and int(bits, 2) == expansion >> 6
     assert len(set(password.ALPHABET)) == 32 and not set(password.ALPHABET) & set("ilou")
 
 
 def test_only_two_kinds_of_password_are_generated():
-    with pytest.raises(ValueError):
-        password.from_state(bytes(32), password.OWN)
+    pool = Pool(b"any")
+    pool.add("G1-kernel", bytes(32))
+    with pytest.raises(KeyError):
+        password.drawn(pool, password.OWN)
 
 
 @pytest.mark.parametrize("typed, form", [

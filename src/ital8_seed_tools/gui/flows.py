@@ -131,7 +131,6 @@ def crossroads(progress: Progress, session: Generation) -> Step:
         road = yield page
         count = page.count
         if road == "dice":
-            session.back_to_dice()
             yield from throw_dice(session, trip)
         elif road == "stay":
             seed = session.words(count)

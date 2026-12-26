@@ -255,7 +255,7 @@ def nothing_is_known(r: Robot) -> None:
         if isinstance(item, (chain.Builder, chain.Inner, chain.Hiding, chain.Container, Entry)):
             return True
         if isinstance(item, Generation):
-            return any(item._accumulator.state) or any(item._before_dice)
+            return any(item._pool._key) or bool(item._pool._line)
         if isinstance(item, games.Match):
             return bool(item.real or item.virtual)
         if isinstance(item, (words.WordsPage, words.CheckPage, words.EnterWordsPage)):
@@ -409,7 +409,7 @@ def by_hand(r: Robot) -> None:
     close_the_hatch(r)
     r.shot("botola-chiusa")
     save_files(r, "backup.7z")
-    assert not any(session._accumulator.state)  # nothing is left: from here on only files and paper (R-PROVA-1)
+    assert session._pool.closed and not session._pool._key and not session._pool._line  # nothing is left: from here on only files and paper (R-PROVA-1)
 
     known = recipe.parse((HOME / "chiavetta2/ricetta.md").read_bytes())
     assert [item["type"] for item in known.layers] == ["7z-outer", "png-lsb-perm", "envelope", "7z-inner", "seed-json"]
@@ -1409,7 +1409,7 @@ def leaving(r: Robot) -> None:
     session = on_screen(lambda: next(value for value in _locals(r) if isinstance(value, Generation)))
     r.click("Esci e cancella")
     wait_until_closed()
-    assert not any(session._accumulator.state) and [p for p in HOME.rglob("backup*")] == []
+    assert session._pool.closed and not session._pool._key and not session._pool._line and [p for p in HOME.rglob("backup*")] == []
 
 
 def _locals(r: Robot):

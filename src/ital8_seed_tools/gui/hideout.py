@@ -3,7 +3,7 @@
 import time
 
 from ..base.messages import text
-from ..seed.accumulator import PRESSED
+from ..seed.records import PRESSED
 from ..seed.extract import WORD_COUNTS
 from ..seed.password import WORDS
 from . import board

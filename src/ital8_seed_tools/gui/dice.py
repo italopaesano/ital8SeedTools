@@ -7,7 +7,7 @@ from gi.repository import Gdk
 
 from ..base.messages import text
 from ..seed import generation, sources
-from ..seed.accumulator import PRESSED
+from ..seed.records import PRESSED
 from . import board
 from .games import GamePage, Match, settle
 from .themes import Theme, piece

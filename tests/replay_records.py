@@ -1,4 +1,4 @@
-"""Repeats a generation from saved records and prints every intermediate state (R-TEST-5).
+"""Repeats a generation from saved records and prints every intermediate value (R-TEST-5).
 
 It lives with the tests, outside the package: the production program has no way
 to replace its sources. Input, as JSON: {"kind": "seed" or "password",
@@ -8,25 +8,24 @@ to replace its sources. Input, as JSON: {"kind": "seed" or "password",
 import json
 import sys
 
-from ital8_seed_tools.seed import password
-from ital8_seed_tools.seed.accumulator import Accumulator
-from ital8_seed_tools.seed.extract import entropy_from_state, hkdf_expand, words_from_state
+from ital8_seed_tools.seed import extract, generation, password, pool
 
 
 def replay(case: dict) -> dict:
     seed = case["kind"] == "seed"
-    accumulator = Accumulator.for_seed() if seed else Accumulator.for_password()
-    states = [accumulator.state.hex()]
+    label = generation.LABEL if seed else password.LABEL
+    gathered, line = pool.Pool(label), []
     for record in case["records"]:
-        accumulator.absorb(record["label"], bytes.fromhex(record["data"]))
-        states.append(accumulator.state.hex())
-    result = {"states": states}
+        data = bytes.fromhex(record["data"])
+        gathered.add(record["label"], data)
+        line.append(pool.encode_record(record["label"], data))
+    result = {"line": b"".join(line).hex(), "key": pool.extract(label, line).hex()}
     for count in (12, 24) if seed else ():
-        result[f"entropy{count}"] = entropy_from_state(accumulator.state, count).hex()
-        result[f"words{count}"] = " ".join(words_from_state(accumulator.state, count))
-    for kind, info, length in ((password.WORDS, password.WORDS_INFO, 11), (password.CODE, password.CODE_INFO, 12)):
-        result[f"okm_{kind}"] = hkdf_expand(accumulator.state, info, length).hex()
-        result[f"password_{kind}"] = password.from_state(accumulator.state, kind)
+        result[f"entropy{count}"] = extract.entropy(gathered, count).hex()
+        result[f"words{count}"] = " ".join(extract.words(gathered, count))
+    for kind in (password.WORDS, password.CODE):
+        result[f"okm_{kind}"] = gathered.draw(password.PURPOSES[kind], password.BYTES[kind]).hex()
+        result[f"password_{kind}"] = password.drawn(gathered, kind)
     return result
 
 

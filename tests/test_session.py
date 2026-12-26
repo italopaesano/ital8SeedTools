@@ -4,23 +4,24 @@ import time
 import pytest
 from replay_records import replay
 
-from ital8_seed_tools.seed import accumulator, assurance, password, sources
+from ital8_seed_tools.seed import assurance, password, pool, sources
 from ital8_seed_tools.seed.generation import Generation
+from ital8_seed_tools.seed.records import key_event
 
-KEYS = accumulator.key_event(1, 30, 1, 2) * 5
+KEYS = key_event(1, 30, 1, 2) * 5
 
 
 @pytest.fixture
 def records(monkeypatch):
-    """Every record that enters an accumulator, in order."""
+    """Every record that enters a pool, in order."""
     seen = []
-    original = accumulator.Accumulator.absorb
+    original = pool.Pool.add
 
-    def absorb(self, label, data):
+    def add(self, label, data):
         seen.append({"label": label, "data": bytes(data).hex()})
         original(self, label, data)
 
-    monkeypatch.setattr(accumulator.Accumulator, "absorb", absorb)
+    monkeypatch.setattr(pool.Pool, "add", add)
     return seen
 
 
@@ -138,12 +139,11 @@ def test_one_move_is_enough_to_be_the_player(records):
 
 def test_order_is_enforced():
     session = begun()
-    for step in (lambda: session.words(12), lambda: session.inner_password("words"), lambda: session.trust(12), session.back_to_dice,
-                 session.add_dice):
+    for step in (lambda: session.words(12), lambda: session.inner_password("words"), lambda: session.trust(12), session.add_dice):
         with pytest.raises(RuntimeError):
             step()
     session.add_keys()
-    for step in (session.add_keys, session.back_to_dice):  # nothing to undo yet
+    for step in (session.add_keys, session.add_chip, lambda: session.words(12)):
         with pytest.raises(RuntimeError):
             step()
 
@@ -154,21 +154,24 @@ def test_a_phase_that_failed_cannot_be_repeated(monkeypatch):
         broken.setattr(sources, "kernel_bytes", lambda: 1 / 0)
         with pytest.raises(ZeroDivisionError):
             session.add_keys(computer=True)
-        session._records += 1  # as if it had failed at the second record
     for step in (session.add_keys, session.add_dice):
         with pytest.raises(RuntimeError):
             step()
 
 
-def test_back_to_the_dice(records):
+def test_more_dice(records):
+    """Going back to the dice adds to what is already there: nothing that has entered goes out (R-F3-3)."""
     session = play(real=20)
     assert session.trust(24).missing_rolls == 80 and not session.settled
-    session.back_to_dice()
-    session.add_dice([(5, 1)] * 30, [(2, 1)])
-    assert session.trust(24).missing_rolls == 70 and session.used == ["tpm", "tpm"]
-    # The same as a session where the first attempt never happened.
-    kept = records[:4] + records[7:]
-    assert replay({"kind": "seed", "records": kept})["words24"].split() == session.words(24)
+    before = list(session._pool._line)
+    rolls = [(6, 1)] * 20 + [(5, 1)] * 10
+    session.add_dice(rolls, [(2, 1)] * 2)
+    assert session._pool._line[:7] == before and len(session._pool._line) == 10
+    assert labels(records)[7:] == ["F3-dadi", "F3-dadi-virtuali", "G3-tpm"] and len(records[7]["data"]) == 30 * 9 * 2
+    assert session.trust(24).missing_rolls == 70 and session.used == ["tpm"] * 3  # each roll counts once
+    session.add_dice()  # one changes one's mind: the rolls of before are still there, and still count
+    assert session.trust(24).missing_rolls == 70
+    assert replay({"kind": "seed", "records": list(records)})["words24"].split() == session.words(24)
 
 
 @pytest.mark.parametrize("reveal", [lambda s: s.words(12), lambda s: s.words(24), lambda s: s.inner_password("words"), lambda s: s.inner_password("code")])
@@ -177,7 +180,7 @@ def test_words_that_were_shown_cannot_change(reveal):
     first = reveal(session)
     assert session.settled
     with pytest.raises(RuntimeError):
-        session.back_to_dice()
+        session.add_dice([(6, 1)])
     assert reveal(session) == first
 
 
@@ -190,7 +193,7 @@ def test_changing_the_length_and_back_gives_the_same_words():
 def test_limits(records):
     session = begun()
     session.add_keys(b"x", bytearray(17 * 1_000_000))
-    assert len(records[3]["data"]) // 2 == 16 * 1024 * 1024 // 17 * 17
+    assert len(records[3]["data"]) // 2 == 17 * 1_000_000  # whole: nothing is ever cut
     for rolls in ({"real": [(1, 1)] * 1000}, {"virtual": [(1, 1)] * 100}):
         with pytest.raises(ValueError):
             session.add_dice(**rolls)
@@ -207,16 +210,14 @@ def test_moves_are_overwritten_once_they_have_entered(records):
 
 def test_wipe():
     session = play()
-    states = session._accumulator.state, session._before_dice
-    session.wipe()
-    assert [bytes(state) for state in states] == [bytes(32)] * 2
-
-
-def test_settling_wipes_the_copy_of_the_state():
-    session = play()
-    copy = session._before_dice
+    line = list(session._pool._line)
     session.words(12)
-    assert copy == bytearray(32)
+    assert len(line) == 7 and not any(any(record) for record in line)  # once the key is there, what made it is erased
+    session.wipe()
+    assert not session._pool._key
+    for step in (lambda: session.words(12), session.add_dice):  # and never a seed made of zeros
+        with pytest.raises(RuntimeError):
+            step()
 
 
 @pytest.mark.parametrize("kind", [password.WORDS, password.CODE])

@@ -7,7 +7,7 @@ from gi.repository import Gdk, GLib
 
 from ..base.messages import text
 from ..seed import sources
-from ..seed.accumulator import PRESSED, key_event
+from ..seed.records import PRESSED, key_event
 from . import board
 from .estimate import Estimate
 from .table import BoardPage

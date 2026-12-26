@@ -6,7 +6,7 @@ from collections.abc import MutableSequence
 from dataclasses import dataclass
 
 from . import tpm
-from .accumulator import generator_reading
+from .records import generator_reading
 
 HWRNG, TPM, KERNEL = "hwrng", "tpm", "kernel"
 HWRNG_DEVICE = "/dev/hwrng"

@@ -35,7 +35,7 @@ KDF = {
 }
 LABELS = ["G1-kernel", "G2-hwrng", "F1-testo", "F1-tasti", "F3-dadi", "F3-dadi-virtuali", "G3-hwrng"]
 PASSWORD_LABELS = ["G1-kernel", "G2-hwrng", "F3-dadi"]
-SEED_FIELDS = ["states", "entropy12", "words12", "entropy24", "words24"]
+SEED_FIELDS = ["line", "key", "entropy12", "words12", "entropy24", "words24"]
 
 
 def sha256(data: bytes) -> str:
@@ -51,14 +51,20 @@ def skipped() -> list[dict]:
             for label in LABELS]
 
 
+def more_dice() -> list[dict]:
+    """One has gone back to the dice: the last three records again, after all the others (R-F3-3)."""
+    return [*played(), *played()[-3:]]
+
+
 def generation() -> dict:
-    by_hand, nothing = (replay({"kind": "seed", "records": records}) for records in (played(), skipped()))
+    by_hand, nothing, twice = (replay({"kind": "seed", "records": records}) for records in (played(), skipped(), more_dice()))
     reduced = replay({"kind": "password", "records": [{"label": label, "data": DATA} for label in PASSWORD_LABELS]})
     return {
         "GEN-ACC-1": {field: by_hand[field] for field in SEED_FIELDS},
         "GEN-ACC-2": {field: nothing[field] for field in SEED_FIELDS},
+        "GEN-ACC-3": {field: twice[field] for field in SEED_FIELDS},
         "GEN-PWD-1": {"okm": by_hand["okm_words"], "words": by_hand["password_words"]},
-        "GEN-PWD-2": {"states": reduced["states"], "okm": reduced["okm_words"], "words": reduced["password_words"]},
+        "GEN-PWD-2": {"line": reduced["line"], "key": reduced["key"], "okm": reduced["okm_words"], "words": reduced["password_words"]},
         "GEN-PWD-3": {"okm": by_hand["okm_code"], "code": by_hand["password_code"]},
         "GEN-PWD-4": {"okm": reduced["okm_code"], "code": reduced["password_code"]},
     }
@@ -172,8 +178,8 @@ def accepted() -> dict:
 def everything_keys() -> dict:
     """The fields that both implementations print, vector by vector; None for a bare list."""
     layout = {
-        "GEN-ACC-1": " ".join(SEED_FIELDS), "GEN-ACC-2": " ".join(SEED_FIELDS), "GEN-PWD-1": "okm words",
-        "GEN-PWD-2": "states okm words", "GEN-PWD-3": "okm code", "GEN-PWD-4": "okm code", "KDF": " ".join([*KDF, "KDF-A-NFKD"]), "ENV-1": "header_length envelope sha256",
+        "GEN-ACC-1": " ".join(SEED_FIELDS), "GEN-ACC-2": " ".join(SEED_FIELDS), "GEN-ACC-3": " ".join(SEED_FIELDS), "GEN-PWD-1": "okm words",
+        "GEN-PWD-2": "line key okm words", "GEN-PWD-3": "okm code", "GEN-PWD-4": "okm code", "KDF": " ".join([*KDF, "KDF-A-NFKD"]), "ENV-1": "header_length envelope sha256",
         "SEEDJSON-1": "json sha256 fingerprint", "WRAP-1": "entry sha256", "PACK-1": "entry sha256 nfkd_rejected",
         "PACK-2": "entry sha256 nfkd_rejected", "PACK-3": "entry sha256 open", "RECIPE-1": "json sha256",
         "STEGO-1": "salt key keystream4 first_word order stego_sha256 payload wrong_password_rejected",

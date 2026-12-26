@@ -53,7 +53,8 @@ def test_self_test(test):
     ("gen.json", lambda data: data["vectors"]["GEN-ACC-1"].update(words24="abandon"), "generation"),
     ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"].update(words12="abandon"), "generation"),
     ("gen.json", lambda data: data["vectors"]["GEN-PWD-2"].update(words="abandon"), "generation"),
-    ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"]["states"].append("00"), "generation"),
+    ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"].update(line="00"), "generation"),
+    ("gen.json", lambda data: data["vectors"]["GEN-ACC-3"].update(key="00"), "generation"),
 ])
 def test_self_test_notices_a_wrong_value(monkeypatch, tmp_path, file, change, group):
     for source in own_vectors.VECTORS.iterdir():
