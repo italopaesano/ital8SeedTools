@@ -63,7 +63,7 @@ Fotografie libere di Nixpkgs, una seed nascosta, un falso allarme ogni venti. «
 | Chi guarda | Metodo fino alla 0.0.5 | Metodo nuovo |
 | --- | --- | --- |
 | I valori che un JPEG non può dare, in una foto di qualità 85 | 97 % | 5 % |
-| Gli stessi, in foto di qualità 90, 92 e 95 | 30, 22 e 13 % | 5 % |
+| Gli stessi, in foto di qualità 90, 92 e 95 | 30, 22 e 13 % | non misurato: dedotto uguale, perché nella copia rimpicciolita la griglia del JPEG non c'è più |
 | I punti che stonano in una zona uniforme, nelle fotografie | 20 % | 5 % |
 | Gli stessi, nelle schermate | 100 % | il programma le rifiuta, se sono piatte |
 | Due statistiche sui bit (coppie, vicini) | 7 e 8 % | 5 e 5 % |

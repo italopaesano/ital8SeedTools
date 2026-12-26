@@ -160,6 +160,15 @@ def test_how_many_coins_are_enough(monkeypatch):
         stego.prepare(picture(200, 200), len(SMALL))
 
 
+def test_a_bit_that_nothing_can_change():
+    """It cannot happen with an image that has been accepted; if it did, better an error than tossing for ever."""
+    canvas = stego.prepare(picture(200, 200), len(SMALL))
+    canvas.rounding.free.clear()
+    with pytest.raises(UsageError) as error:
+        stego.embed(canvas, SMALL, KEY)
+    assert error.value.key == "image-too-plain"
+
+
 # ---- The coins ------------------------------------------------------------------------------------------------------
 
 def test_keystream_is_big_endian():
@@ -288,6 +297,9 @@ def test_covers_refused_at_first_sight():
         with pytest.raises((UsageError, CorruptError)) as refusal:
             cover.look(bad, needed)
         assert refusal.value.key == key
+    with pytest.raises(UsageError) as refusal:
+        cover.look(raw_png(20000, 20000, 8, 2, b""))
+    assert refusal.value.key == "image-size" and " 100 milioni" in str(refusal.value)
     for cut in (whole[:-20000], jpeg[:-20000]):
         with pytest.raises(CorruptError):
             cover.reduced(cut, 1000)
