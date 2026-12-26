@@ -181,19 +181,22 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 
 | Prova | Cosa dimostra |
 | --- | --- |
-| `package` | Nucleo e comandi, contro i valori ufficiali di RFC, BIP39, BIP32 e SeedQR; la procedura manuale eseguita alla lettera |
+| `package` | Nucleo e comandi, contro i valori ufficiali di RFC, BIP39, BIP32 e SeedQR; i backup di ogni versione passata; file rovinati, dischi pieni e chiavette tolte; la procedura manuale eseguita alla lettera |
+| `lint` | Errori che si vedono leggendo il codice |
 | `crosscheck` | Una [seconda implementazione](crosscheck/) in Node, scritta a partire dai documenti, dà gli stessi valori e apre gli stessi backup |
-| `interface` | I percorsi dell'interfaccia con tasti e clic veri; su disco finiscono solo i file scelti |
+| `interface` | I percorsi dell'interfaccia con tasti e clic veri, e qualcuno che preme tutto a caso; su disco finiscono solo i file scelti |
 | `vm-hardware` | Generatori hardware, TPM simulato, controlli d'ambiente, chiavette |
 | `vm-printing` | La ricetta stampata davvero, con il sistema di stampa |
 | `vm-live` | L'immagine vera, dall'accensione allo spegnimento |
 | `documents` | Hash di specifiche e allegati |
 
+Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](tests/README.md).
+
 ## Documenti
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.8 (bozza): requisiti e decisioni D1–D82 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D84 | Italiano |
 | `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
@@ -202,7 +205,7 @@ sudo dd if=$(echo result/*.iso) of=/dev/sdX bs=4M conv=fsync status=progress
 | `docs/04 Procedura di recupero manuale v1 bozza.md` | Recupero senza il programma | Italiano |
 | `docs/05 Test Vectors v1.md` | Vettori di prova accettati | Inglese |
 | `docs/ROADMAP.md` | Fasi dell'implementazione e loro stato | Italiano |
-| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md`, `docs/PIANO-0.0.5.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
+| `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md`, `docs/PIANO-0.0.5.md`, `docs/PIANO-0.0.6.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
 | `docs/CHANGELOG.md` | Storia delle versioni del programma | Italiano |
 | `SHA256SUMS` | Hash SHA-256 di specifiche e allegati, verificabili con `sha256sum -c SHA256SUMS` | — |
 
@@ -223,6 +226,7 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80), due avvisi (D81, D82); vettori della generazione sostituiti, formato dei file invariato |
+| v1.9 | Licenza GPL versione 3, suite di prove estesa (D83, D84) |
 
 ## Licenza
 

@@ -98,6 +98,9 @@
 - [x] **Versione 0.0.5 — Un programma che si può controllare**
   Dalle richieste del maintainer: [piano 0.0.5](PIANO-0.0.5.md), decisioni D77–D82.
 
+- [ ] **Versione 0.0.6 — Prove**
+  Licenza e suite di prove estesa: [piano 0.0.6](PIANO-0.0.6.md), decisioni D83 e D84.
+
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
   Requisiti: R-TEST-6, 10.

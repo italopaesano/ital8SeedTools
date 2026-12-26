@@ -32,6 +32,7 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 | `test_properties.py` | Ciò che deve valere sempre: Hypothesis inventa contenuti, nomi e password, e riduce al minimo il caso che fallisce |
 | `test_hostile_data.py`, `test_damaged.py` | File rovinati o costruiti ad arte: sempre un errore del programma, in poco tempo, e niente che comandi il terminale |
 | `test_failures.py` | Disco pieno, chiavetta tolta, chip che smette: a ogni singola chiamata del sistema |
+| `test_surroundings.py`, `test_limits.py` | Altre lingue, orologi e variabili; troppo grande, troppo piccolo, senza memoria |
 | `test_commands.py` | I comandi con qualunque opzione, file e risposta |
 | `gui_monkey.py` | Qualcuno che preme tutto a caso, mentre chiavette e dischi spariscono |
 

@@ -28,8 +28,12 @@ _KEYS = {
 
 
 def paths() -> list[Path]:
-    user = os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config"
-    return [Path(folder) / NAME / "settings.toml" for folder in (user, "/etc/xdg")]
+    folders = ["/etc/xdg"]
+    try:
+        folders.insert(0, os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    except RuntimeError:  # a user without a folder
+        pass
+    return [Path(folder) / NAME / "settings.toml" for folder in folders]
 
 
 def load() -> tuple[Settings, list[str]]:

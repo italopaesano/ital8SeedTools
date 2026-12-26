@@ -3,7 +3,7 @@
 { pkgs, package }:
 
 let
-  python = pkgs.python3.withPackages (ps: [ (pkgs.python3Packages.toPythonModule package) ps.pytest ]);
+  python = pkgs.python3.withPackages (ps: [ (pkgs.python3Packages.toPythonModule package) ps.pytest ps.hypothesis ]);
 in
 pkgs.runCommand "ital8-seed-tools-interface" {
   nativeBuildInputs = [ python pkgs.gobject-introspection pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.strace pkgs.poppler-utils ];

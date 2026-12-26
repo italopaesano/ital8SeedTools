@@ -30,6 +30,7 @@ def check_name(name: str) -> str:
     valid = (
         name not in ("", ".", "..")
         and not any(c in "/\\" or not c.isprintable() for c in name)
+        and not (name[1:2] == ":" and name[0].isascii() and name[0].isalpha())  # the disk of another system, for who opens it
         and len(name.encode("utf-8", "replace")) <= 255
     )
     if not valid:

@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.8 (bozza) · 26/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.9 (bozza) · 26/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -468,6 +468,11 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-12.** Lettura del TPM: il parser si verifica su risposte registrate (successo, risposta corta, codici di riprova, errore, risposta troncata).
 - **R-TEST-13.** Nessuna scrittura su disco durante una sessione: verificato con una cartella temporanea vuota e il tracciamento delle chiamate di sistema (`strace -e trace=openat,creat`).
 - **R-TEST-14.** I fogli della ricetta si rileggono dal PDF, per ogni catena, stile e formato: ogni parola è al suo posto, dentro i margini e non coperta da altre. La stampa si prova in una macchina virtuale con il suo sistema di stampa.
+- **R-TEST-15.** I backup fatti da ogni versione pubblicata, con il programma di quella versione, stanno in `tests/backups` e si devono aprire sempre. Una versione senza i suoi non si pubblica.
+- **R-TEST-16.** Qualunque file, comunque rovinato, produce un errore previsto, in poco tempo, e mai un comando per il terminale. Lo provano dati inventati, sempre uguali nelle costruzioni e sempre nuovi nella caccia ai difetti.
+- **R-TEST-17.** Ogni chiamata del sistema può fallire mentre si salva: l'errore si mostra, la sessione resta aperta, e il file di prima è intero.
+- **R-TEST-18.** L'interfaccia si prova anche usandola a caso. Queste prove girano solo dove il computer vero non esiste: nel recinto di `dev/recinto.sh` o in una costruzione di Nix.
+- **R-TEST-19.** Le prove si controllano rompendo il codice, una cosa per volta: ciò che nessuna prova vede si guarda a mano (`dev/mutate_all.py`).
 
 ### 13.1 Tracciabilità
 
@@ -567,6 +572,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D80 Somma delle fonti | Una fila che può solo allungarsi, ridotta una volta sola alla fine con HKDF, al posto di sette riduzioni in catena: si dimostra senza essere crittografi e si rifà con `openssl` (6.4). Tornando ai dadi si aggiunge, non si sostituisce (R-F3-3) | Decisa |
 | D81 Password uguali | Solo un avviso, senza conservare password né firme: si prova quella nuova sugli strati già chiusi (R-PWD-6, R-PWD-7) | Decisa |
 | D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
+| D83 Licenza | GPL versione 3 | Decisa |
+| D84 Prove | Oltre agli esempi: dati inventati, guasti a ogni chiamata del sistema, uso a caso dell'interfaccia, backup di ogni versione, codice rotto in automatico per controllare le prove (`tests/README.md`) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -581,3 +588,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
+| 1.9 (bozza) | 26/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–19 |

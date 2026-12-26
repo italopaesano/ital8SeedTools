@@ -193,3 +193,28 @@ def test_seed_file():
                           ({"wordlist": "x"}, CorruptError), ({"format": 2}, I8stError)):
         with pytest.raises(error):
             seedfile.parse(json.dumps({**value, **change}).encode())
+
+
+def test_opening_does_not_depend_on_where_the_program_is_started(tmp_path, monkeypatch):
+    """In the current folder there can be anything, even with the name of what is in the backup: a link, a folder, a file."""
+    data = {kind: pack.pack(Entry("foto.png", b"contenuto"), "x", kind) for kind in ("7z", "zip")}
+    (tmp_path / "altrove").mkdir()
+    for number, prepare in enumerate((lambda path: path.symlink_to("/etc"), lambda path: path.symlink_to(path), lambda path: path.mkdir(), lambda path: path.write_bytes(b""),
+                                      lambda path: path.symlink_to(path.parent), lambda path: None)):
+        folder = tmp_path / str(number)
+        folder.mkdir()
+        prepare(folder / "foto.png")
+        monkeypatch.chdir(folder)
+        for kind in data:
+            assert pack.unpack(data[kind], "x") == Entry("foto.png", b"contenuto"), (number, kind)
+            assert pack.pack(Entry("foto.png", b"altro"), "x", kind)
+    monkeypatch.chdir(tmp_path / "altrove")
+    (tmp_path / "altrove").rmdir()  # not even the folder is there any more
+    for kind in data:
+        assert pack.unpack(data[kind], "x").content == b"contenuto" and pack.pack(Entry("a", b"b"), "x", kind)
+
+
+@pytest.mark.parametrize("name", ["A:foto.png", "z:", "C:\\x"])
+def test_names_that_are_a_disk_for_another_system(name):
+    with pytest.raises(UsageError, match="nome non valido"):
+        pack.pack(Entry(name, b"x"), "x")
