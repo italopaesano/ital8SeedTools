@@ -28,8 +28,11 @@ except ImportError:
 import mnemonic
 
 words = mnemonic.Mnemonic("english").to_mnemonic(hashlib.sha256(b"una seed di prova, pubblica").digest()).split()
-image = io.BytesIO()
-Image.merge("RGB", [Image.linear_gradient("L").resize((720, 640)).rotate(90 * turn, expand=False) for turn in range(3)]).save(image, "PNG", optimize=True)
+image, whole = io.BytesIO(), Image.new("RGB", (1700, 1600))
+tile = Image.merge("RGB", [Image.linear_gradient("L").resize((320, 320), Image.Resampling.BICUBIC).rotate(90 * turn) for turn in range(3)])  # full of shades, and yet small
+for place in range(30):
+    whole.paste(tile, (place % 6 * 320, place // 6 * 320))
+whole.save(image, "PNG", optimize=True)
 cover, fast = image.getvalue(), {"memory_kib": 8192, "passes": 1, "lanes": 1, "version": 19}
 seed, other = Entry("seed.json", seedfile.build(words)), Entry("però è un file.txt", "àèìòù\n".encode() * 40)
 cases = {
