@@ -7,7 +7,7 @@ import pytest
 from samples import FAST, WORDS_12, noise, picture
 
 from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
-from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, stego, wrap
+from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, wrap
 from ital8_seed_tools.layers.archive import Entry
 from ital8_seed_tools.layers.chain import Container, Hiding, Inner
 from ital8_seed_tools.system import outfile

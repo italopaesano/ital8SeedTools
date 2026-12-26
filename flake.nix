@@ -32,6 +32,10 @@
         documents = pkgs.runCommand "documents-sha256" { } ''
           cd ${self} && sha256sum --check --strict SHA256SUMS && touch $out
         '';
+        # Rules that find mistakes by reading the code (pyproject.toml).
+        lint = pkgs.runCommand "ital8-seed-tools-lint" { nativeBuildInputs = [ pkgs.ruff ]; } ''
+          cd ${self} && ruff check --no-cache src tests dev && touch $out
+        '';
         crosscheck = import ./nix/crosscheck.nix { inherit pkgs package; };
         interface = import ./nix/interface.nix { inherit pkgs package; };
         # Virtual machine tests: they need KVM.

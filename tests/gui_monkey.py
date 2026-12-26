@@ -32,7 +32,7 @@ from ital8_seed_tools.system import envcheck, outfile
 HOME = Path.home()
 REAL = ("/run/dbus", "/run/media", "/var/lib", "/srv")  # what neither the fence nor the Nix sandbox have
 PASSWORDS = ["nascosta", "una password tutta mia", "debole", "zoo zone"]  # few, so that sometimes they are the right ones
-TEXTS = [*PASSWORDS, "", "a", " ", "perché così", "x" * 300, "abandon", "../fuori", "nome.png", "ricetta.md", "backup", "​", "名前", "zoo " * 24, "a\tb"]
+TEXTS = [*PASSWORDS, "", "a", " ", "perché così", "x" * 300, "abandon", "../fuori", "nome.png", "ricetta.md", "backup", "\u200b", "名前", "zoo " * 24, "a\tb"]
 KEYS = [*map(ord, "123456abcXYZ "), Gdk.KEY_Return, Gdk.KEY_Tab, Gdk.KEY_BackSpace, Gdk.KEY_Escape, Gdk.KEY_dead_acute, Gdk.KEY_F1, Gdk.KEY_Shift_L]
 
 

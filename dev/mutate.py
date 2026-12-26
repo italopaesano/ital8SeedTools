@@ -3,7 +3,12 @@
 Usage: python dev/mutate.py LIST, a file with a Python list of tuples
 (file inside the package, original text, broken text, test files...).
 """
-import pathlib,subprocess,sys,shutil,tempfile,os
+import os
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 M=eval(open(sys.argv[1]).read())

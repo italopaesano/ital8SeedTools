@@ -58,7 +58,7 @@ def _ensure_memory(needed: int) -> None:
         with open("/proc/meminfo", encoding="ascii") as file:
             fields = dict(line.split(":", 1) for line in file)
         available = int(fields["MemAvailable"].split()[0]) * 1024
-    except (OSError, KeyError, ValueError):
+    except (OSError, KeyError, ValueError, IndexError):
         return
     if needed > available:
         raise I8stError("memory", needed=needed // 2**20, available=available // 2**20)

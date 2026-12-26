@@ -186,7 +186,7 @@ def protect_existing(progress: Progress) -> Path:
     made: dict[str, str] = {}
     while not (hidden := (yield from hide(progress, lambda: entry, None, made))):
         pass  # there is no crossroads: from half way one goes back to the plan
-    del entry
+    entry = None  # what was protected has nothing more to do here (R-AMB-5)
     return (yield from after_hiding(progress, hidden, COPY))
 
 

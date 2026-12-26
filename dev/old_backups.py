@@ -4,7 +4,6 @@ Usage, inside `nix develop`: python dev/old_backups.py COMMIT. Once for each rel
 """
 
 import hashlib
-import json
 import os
 import subprocess
 import sys

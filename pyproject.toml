@@ -37,3 +37,19 @@ artifacts = ["src/ital8_seed_tools/base/_build.json"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q -p no:cacheprovider"
+
+# Only the rules that find mistakes, not those about style.
+[tool.ruff]
+target-version = "py314"
+extend-exclude = ["crosscheck"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "B", "PLE", "PLW", "PLC0414", "PLR0124", "PLR0133", "RUF100", "ISC", "PIE794", "PIE796", "T10", "G", "ASYNC", "S102", "S301", "S324", "S506"]
+ignore = [
+    "E701", "E702", "E731", "E741",  # style
+    "B023",  # the work of a path always ends before its loop goes on
+    "B905", "PLW0108", "PLW0603", "PLW1510", "PLW2901",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/gui_scenarios.py" = ["F402"]

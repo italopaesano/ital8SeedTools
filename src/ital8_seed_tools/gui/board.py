@@ -135,8 +135,8 @@ def paragraph(c, value: str, x: float, y: float, width: float, size: float, colo
             lines.append(line)
             longer, room = word, width
         line = longer
-    for number, line in enumerate([*lines, line]):
-        write(c, line, x if number else x + start, y, size, colour, bold=bold, align=0)
+    for number, found in enumerate([*lines, line]):
+        write(c, found, x if number else x + start, y, size, colour, bold=bold, align=0)
         y += size * 1.45
     return y
 
