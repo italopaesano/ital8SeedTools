@@ -57,7 +57,7 @@ python3Packages.buildPythonApplication {
     makeWrapperArgs+=("''${gappsWrapperArgs[@]}" --set I8ST_FONTS ${fonts} --set I8ST_FONTS_CONF ${fontsConf})
   '';
 
-  nativeCheckInputs = [ python3Packages.pytestCheckHook python3Packages.hypothesis _7zz openssl strace bash ];
+  nativeCheckInputs = [ python3Packages.pytestCheckHook python3Packages.pytest-xdist python3Packages.hypothesis _7zz openssl strace bash ];
   # Official BIP39 vectors, taken from the source of the reference implementation.
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 
