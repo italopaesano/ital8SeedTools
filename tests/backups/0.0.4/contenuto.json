@@ -1,0 +1,137 @@
+{
+ "tutto.7z": {
+  "file": "12e2d751f7762afda5be5075d90cee01772672c5927f4425c195db19d5155414",
+  "entry": "seed.json",
+  "content": "6bf8a3dc6fbb6998dffbb47f21393cd1b219352b1a554fef4cab469709870fdc",
+  "words": [
+   "flush",
+   "repeat",
+   "ticket",
+   "verb",
+   "expose",
+   "bean",
+   "police",
+   "young",
+   "average",
+   "person",
+   "cargo",
+   "air",
+   "grunt",
+   "budget",
+   "antique",
+   "will",
+   "train",
+   "early",
+   "describe",
+   "icon",
+   "must",
+   "floor",
+   "omit",
+   "girl"
+  ],
+  "passwords": {
+   "envelope": "zoo zone zero youth young you yellow year",
+   "png": "nascosta",
+   "7z": "debole",
+   "zip": "debole"
+  }
+ },
+ "scrypt.zip": {
+  "file": "e3070a0da1949a858b956b843033b8e173a8bdea6b1ddfdc7bdd677f209c073c",
+  "entry": "però è un file.txt",
+  "content": "9a0c5c51083565e7eb698d026880fde183197a69db3c473aaf85bf923298049a",
+  "words": null,
+  "passwords": {
+   "envelope": "La mia nonna, nel 1962",
+   "png": null,
+   "7z": "perché così",
+   "zip": "perché così"
+  }
+ },
+ "immagine.png": {
+  "file": "3fe0ff958678c9ad5a957ffcd496b5839f33feabcb471dc188077d26b9568a3a",
+  "entry": "però è un file.txt",
+  "content": "9a0c5c51083565e7eb698d026880fde183197a69db3c473aaf85bf923298049a",
+  "words": null,
+  "passwords": {
+   "envelope": "caffè di prova lungo",
+   "png": "è nascosta",
+   "7z": null,
+   "zip": null
+  }
+ },
+ "vero.i8st": {
+  "file": "ab98913af679eae36e50d56473a6ff30bb348e3bf480b93a46d3eebb1bc36934",
+  "entry": "seed.json",
+  "content": "6bf8a3dc6fbb6998dffbb47f21393cd1b219352b1a554fef4cab469709870fdc",
+  "words": [
+   "flush",
+   "repeat",
+   "ticket",
+   "verb",
+   "expose",
+   "bean",
+   "police",
+   "young",
+   "average",
+   "person",
+   "cargo",
+   "air",
+   "grunt",
+   "budget",
+   "antique",
+   "will",
+   "train",
+   "early",
+   "describe",
+   "icon",
+   "must",
+   "floor",
+   "omit",
+   "girl"
+  ],
+  "passwords": {
+   "envelope": "zoo zone zero youth young you yellow year",
+   "png": null,
+   "7z": null,
+   "zip": null
+  }
+ },
+ "aperto.7z": {
+  "file": "6be041136fea7de4b5e48cc5238fddd122fe38c9eb80483d028849137f73c27c",
+  "entry": "seed.json",
+  "content": "6bf8a3dc6fbb6998dffbb47f21393cd1b219352b1a554fef4cab469709870fdc",
+  "words": [
+   "flush",
+   "repeat",
+   "ticket",
+   "verb",
+   "expose",
+   "bean",
+   "police",
+   "young",
+   "average",
+   "person",
+   "cargo",
+   "air",
+   "grunt",
+   "budget",
+   "antique",
+   "will",
+   "train",
+   "early",
+   "describe",
+   "icon",
+   "must",
+   "floor",
+   "omit",
+   "girl"
+  ],
+  "passwords": {
+   "envelope": null,
+   "png": null,
+   "7z": "debole",
+   "zip": "debole"
+  }
+ }
+}
