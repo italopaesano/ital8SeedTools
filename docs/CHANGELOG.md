@@ -2,7 +2,7 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
-## 0.0.5 — in corso
+## 0.0.5 — 26/12/2026
 
 **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono.
 

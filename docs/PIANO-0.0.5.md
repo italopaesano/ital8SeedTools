@@ -1,6 +1,6 @@
 # PIANO 0.0.5 — Un programma che si può controllare
 
-> Nata dalle richieste del maintainer del 26/12/2026. Ramo `controllo-0.0.5`. `main` non si tocca senza il suo ok.
+> Nata dalle richieste del maintainer del 26/12/2026. Ramo `controllo-0.0.5`. Unita a `main` il 26/12/2026, con il suo ok.
 
 ## Decisioni
 
@@ -31,7 +31,7 @@
 - [x] **2.5** Avviso sull'immagine senza archivio, nel progetto, alla fine e sulla mappa
 - [x] **2.6** Verifica completa: `nix flake check` per intero il 26/12/2026 sul commit `4b0a7a8`, con 34 percorsi dell'interfaccia, due implementazioni, hardware simulato, stampa e immagine live
 - [x] **2.7** File rovinati: niente più blocchi con i 7z, niente contenuti sbagliati con gli zip (trovato durante la verifica)
-- [ ] **2.8** Prova del maintainer
+- [x] **2.8** Unita a `main` con l'ok del maintainer, il 26/12/2026
 
 ## Rimandato
 

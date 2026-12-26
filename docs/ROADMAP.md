@@ -95,8 +95,8 @@
 - [x] **Versione 0.0.4 — Lingue e immagini**
   Dopo la prova del maintainer: [piano 0.0.4](PIANO-0.0.4.md), decisioni D74–D76.
 
-- [ ] **Versione 0.0.5 — Un programma che si può controllare**
-  Scritta e verificata, in attesa della prova del maintainer: [piano 0.0.5](PIANO-0.0.5.md), decisioni D77–D82.
+- [x] **Versione 0.0.5 — Un programma che si può controllare**
+  Dalle richieste del maintainer: [piano 0.0.5](PIANO-0.0.5.md), decisioni D77–D82.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
