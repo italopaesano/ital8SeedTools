@@ -5,14 +5,12 @@ import struct
 import zipfile
 from dataclasses import dataclass
 
-import py7zr
 import pyzipper
-from py7zr import archiveinfo
-from py7zr.compressor import SevenZipDecompressor
 from py7zr.io import Py7zIO, WriterFactory
 
 from ..base.errors import CorruptError, I8stError, UsageError
 from .detect import OPEN_MARK
+from .limits import py7zr
 
 MAX_CONTENT = 2**30
 _FILTERS = [
@@ -42,33 +40,6 @@ def check_name(name: str) -> str:
 def check_size(content: bytes) -> None:
     if len(content) > MAX_CONTENT:
         raise I8stError("too-large", limit=MAX_CONTENT // 2**20)
-
-
-# --- py7zr trusts what is written in the archive. In a damaged one, or with a wrong password, that can be anything:
-# --- then it could go on for ever, or fill the memory, instead of saying that something is wrong (R-REC-6).
-
-MANY = 100  # entries, folders and so on; ours has one of each
-
-
-def _limited(*bounds: int) -> range:
-    """Takes the place of `range` where the headers are read: every count written there goes through here."""
-    result = range(*bounds)
-    if len(result) > MANY and bounds != (archiveinfo.MAX_LENGTH,):  # the only other use: the length of a name
-        raise py7zr.Bad7zFile("too many items")
-    return result
-
-
-def _with_progress(self: SevenZipDecompressor, fp: io.BytesIO, max_length: int = -1) -> bytes:
-    """It is called again as long as something is missing: with nothing left to read, it has to stop."""
-    result = _decompress(self, fp, max_length)
-    self.idle = getattr(self, "idle", 0) + 1 if not result and self.consumed >= self.input_size else 0
-    if self.idle > MANY:
-        raise EOFError("the archive ends too early")
-    return result
-
-
-archiveinfo.range = _limited
-_decompress, SevenZipDecompressor.decompress = SevenZipDecompressor.decompress, _with_progress
 
 
 class _Memory(Py7zIO):
@@ -109,7 +80,16 @@ class _MemoryFactory(WriterFactory):
         return self.entries[-1]
 
 
+def _check_password(password: str) -> None:
+    """What the keyboard sent may not be text, if the terminal is not set to UTF-8: another program could never type it again."""
+    try:
+        password.encode("utf-8")
+    except UnicodeEncodeError:
+        raise UsageError("password-text") from None
+
+
 def write_7z(entry: Entry, password: str) -> bytes:
+    _check_password(password)
     buffer = io.BytesIO()
     with py7zr.SevenZipFile(
         buffer, "w", filters=_FILTERS, password=password, header_encryption=True
@@ -131,6 +111,7 @@ def _read_7z(data: bytes, password: str) -> Entry:
 
 
 def write_zip(entry: Entry, password: str) -> bytes:
+    _check_password(password)
     buffer = io.BytesIO()
     with pyzipper.AESZipFile(
         buffer, "w", compression=pyzipper.ZIP_DEFLATED, encryption=pyzipper.WZ_AES

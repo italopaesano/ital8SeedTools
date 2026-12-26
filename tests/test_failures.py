@@ -5,6 +5,7 @@ And what was there before is still there, whole.
 """
 
 import errno
+import io
 import os
 import resource
 import signal
@@ -203,3 +204,53 @@ def test_system_files_that_say_something_strange(tmp_path, mountinfo):
     (tmp_path / "proc/swaps").write_text(mountinfo)
     (tmp_path / "sys/class/net/eth0").mkdir(parents=True)
     assert len(envcheck.run(tmp_path)) == 4
+
+
+def test_details_are_said_as_they_are(tmp_path):
+    """More than one thing in the way: all of them, each with its name; and what is `notpresent` or `down` is not a network."""
+    for name, state in (("eth0", "up"), ("wlan0", "dormant"), ("lo", "unknown"), ("usb0", "notpresent"), ("br0", "down"), ("strano", "\udcff")):
+        folder = tmp_path / "sys/class/net" / name
+        folder.mkdir(parents=True)
+        (folder / "operstate").write_bytes(os.fsencode(state) + b"\n")
+    (tmp_path / "proc").mkdir()
+    (tmp_path / "proc/swaps").write_text("Filename Type Size\n/dev/sda2 partition 1\n/swap\\040file file 1\n")
+    for root in (tmp_path, str(tmp_path), f"{tmp_path}/"):
+        found = {check.name: check for check in envcheck.run(root)}
+        assert (found["network"].detail, found["swap"].detail) == ("eth0, strano, wlan0", "/dev/sda2, /swap\\040file")
+        assert found["disks"].ok and found["chip-missing"].ok is False
+    assert envcheck.run.__defaults__ == ("/",)
+    with pytest.raises(AttributeError):  # what has been checked is not changed afterwards
+        found["network"].ok = True
+
+
+# --- reading back, and folders that live in memory --------------------------------------------------------
+
+def test_a_device_that_gives_back_something_else(monkeypatch, tmp_path):
+    """A stick that lies about its size, or is worn out: writing succeeds, reading does not agree."""
+    real = os.read
+    monkeypatch.setattr(outfile.os, "read", lambda descriptor, count: real(descriptor, count).replace(b"nuova", b"nuovx"))
+    with pytest.raises(I8stError) as raised:
+        outfile.create(str(tmp_path / "file"), NEW)
+    assert raised.value.key == "read-back" and raised.value.exit_code == 5 and not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("filesystem, volatile", [("tmpfs", True), ("ramfs", True), ("overlay", True), ("vfat", False), ("ext4", False), ("btrfs", False)])
+def test_what_disappears_when_the_computer_is_turned_off(monkeypatch, tmp_path, filesystem, volatile):
+    device = os.makedev(0, 47)
+    table = f"21 1 8:1 / / rw - ext4 /dev/sda1 rw\n22 21 0:4 / /altro rw - tmpfs tmpfs rw\n23 21 0:47 / {tmp_path} rw,nosuid shared:1 - {filesystem} x rw\n"
+    monkeypatch.setattr(outfile, "open", lambda path, **_: io.StringIO(table) if path == "/proc/self/mountinfo" else None, raising=False)
+    real = os.stat
+    monkeypatch.setattr(outfile.os, "stat", lambda path: os.stat_result([0, 0, device, *[0] * 7]) if path == str(tmp_path) else real(path))
+    assert outfile.is_volatile(str(tmp_path / "file")) is volatile
+
+
+def test_a_folder_in_memory_for_real():
+    if not os.path.isdir("/dev/shm"):
+        pytest.skip("no folder in memory here")
+    assert outfile.is_volatile("/dev/shm/file") and not outfile.is_volatile("/proc/self/x")
+
+
+def test_an_error_without_a_text(monkeypatch, tmp_path):
+    monkeypatch.setattr(outfile, "_write_and_compare", lambda *_: (_ for _ in ()).throw(OSError("qualcosa")))
+    with pytest.raises(I8stError, match="qualcosa"):
+        outfile.create(str(tmp_path / "file"), b"x")

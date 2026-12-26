@@ -10,7 +10,7 @@ import tty
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from ..base.errors import I8stError
+from ..base.errors import I8stError, UsageError
 from ..base.messages import text
 
 SHOW_SECONDS = 120
@@ -37,7 +37,10 @@ class Terminal:
         return answer.strip().lower() in text("cli.yes").split()
 
     def password(self, prompt: str) -> str:
-        return getpass.getpass(f"{prompt}: ")
+        try:
+            return getpass.getpass(f"{prompt}: ")
+        except UnicodeDecodeError:
+            raise UsageError("password-text") from None
 
     def new_password(self, prompt: str, least: int = 1) -> str:
         """Typed twice, because a mistake would make the layer impossible to open."""

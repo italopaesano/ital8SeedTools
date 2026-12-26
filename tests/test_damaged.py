@@ -13,7 +13,7 @@ import pytest
 from py7zr import compressor
 
 from ital8_seed_tools.base.errors import CorruptError, I8stError
-from ital8_seed_tools.layers import archive
+from ital8_seed_tools.layers import archive, limits
 from ital8_seed_tools.layers.archive import Entry
 
 ENTRY = Entry("vacanze al mare.png", b'{"words": "' + b"abandon " * 23 + b'art"}')
@@ -87,6 +87,6 @@ def test_wrong_passwords(kind):
 
 def test_too_many_items_are_refused_and_not_counted():
     """What stopped the program: a number that says how many files there are, and can be anything."""
-    with pytest.raises(archive.py7zr.Bad7zFile):
-        archive.archiveinfo.range(2**40)
-    assert list(archive.archiveinfo.range(3)) == [0, 1, 2]
+    with pytest.raises(limits.py7zr.Bad7zFile):
+        limits.archiveinfo.range(2**40)
+    assert list(limits.archiveinfo.range(3)) == [0, 1, 2]

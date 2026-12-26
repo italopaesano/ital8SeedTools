@@ -79,6 +79,7 @@ Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge 
 | `layers/envelope` | Busta: firma, intestazione JSON canonica, contenuto (Format §4) |
 | `layers/wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
 | `layers/archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
+| `layers/limits` | `py7zr` con un limite ai numeri che trova negli archivi (R-REC-6) |
 | `layers/stego` | Metodo lsb-perm v1 su PNG (Format §7) |
 | `layers/cover` | L'immagine scelta come copertura: un PNG com'è, di un JPEG una copia PNG (R-STEGO-7) |
 | `layers/png` | Controllo delle immagini di copertura e copia dei metadati |
