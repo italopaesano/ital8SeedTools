@@ -1,6 +1,6 @@
 # Come controllare questo programma
 
-Un programma che crea chiavi segrete non va creduto sulla parola. Questa guida dice cosa leggere, in che ordine e cosa cercare. Chi sa leggere un po' di Python impiega circa un'ora.
+Un programma che crea chiavi segrete non va creduto sulla parola. Questa guida dice cosa leggere, in che ordine e cosa cercare. Serve saper leggere un po' di Python. Per rifare il conto, invece, basta copiare quattro comandi.
 
 ## Cosa promette
 

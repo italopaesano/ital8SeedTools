@@ -286,7 +286,7 @@ pkgs.testers.runNixOSTest {
         see("Si copre da solo")
         machine.screenshot("07-parole")
         shown = read_words(24)
-        click("code", top=BAR)
+        click("QR", "Mostra", top=BAR)  # the words are shown: the other button says « Copri »
         digits = scan_seedqr()
         assert re.fullmatch(r"\d{96}", digits), digits
         seed = json.loads(run("${python}/bin/python3", "${verify}", "-", "-", digits))
@@ -377,7 +377,7 @@ pkgs.testers.runNixOSTest {
         see("il forziere è davanti a te", timeout=180)
         go_on()
         see("Il ritorno è riuscito")
-        click("code", top=BAR)
+        click("QR", "Mostra", top=BAR)  # the words are shown: the other button says « Copri »
         assert scan_seedqr() == digits
         go_on()
         see("Fingerprint della seed, da annotare")
