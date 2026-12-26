@@ -7,6 +7,10 @@
 **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono, e ora una prova lo controlla a ogni modifica.
 
 - **Licenza:** GPL versione 3.
+- **L'immagine non dice più che nasconde qualcosa.** Il metodo di prima si riconosceva quasi sempre nelle schermate, che il programma consigliava, e nelle fotografie JPEG di qualità fino a 85; tre volte su dieci in quelle di qualità 90. Quello nuovo usa una copia ritagliata e rimpicciolita a caso, e cambia solo valori che potevano cadere da una parte o dall'altra anche da soli. Un riconoscitore addestrato apposta tira a indovinare. I backup di prima si aprono ancora.
+- **Quale immagine scegliere:** una fotografia a colori, tua, di almeno 1.840.000 pixel, cioè uno schermo da 1920 × 1080 o poco meno. Schermate piatte, disegni e foto in bianco e nero si rifiutano. In un'immagine ci stanno al massimo 10.000 byte; una seed ne occupa 741.
+- **La mappa salvata si vede:** l'ultima pagina dice dove sono finiti il file, la mappa e il foglio da stampare. Prima la mappa veniva scritta, ma il suo nome non compariva da nessuna parte.
+- **Computer lenti:** la pagina « un momento » poteva restare per sempre, perché il disegno toglieva il turno al risultato.
 - **Chiavetta tolta mentre si salva:** la sessione si chiudeva, e le parole non ancora trascritte andavano perse. Ora il programma dice che non è riuscito, e si sceglie un altro posto.
 - **Disco pieno con i comandi:** `i8st-hide` e `i8st-pack` potevano rovinare la ricetta di prima. Ora resta intera finché la nuova non è al sicuro.
 - **« Password sbagliata » con la password giusta:** bastava partire da una cartella con un collegamento chiamato come il file nel backup. Il difetto c'era dalla 0.0.1; ora la cartella non conta niente.
@@ -14,7 +18,7 @@
 - **Nomi di file lunghi senza spazi:** allargavano la finestra fino al doppio dello schermo.
 - **File costruiti ad arte:** ricette, seed, immagini e impostazioni con dentro qualunque cosa danno sempre un errore chiaro, e non possono mandare comandi al terminale.
 - **`i8st-show --qr`** con parole che non tornano mostra le parole, invece di fermarsi.
-- **Prove:** molte di più, e di tipo nuovo. Come sono fatte: [`tests/README.md`](../tests/README.md).
+- **Prove:** molte di più, e di tipo nuovo, comprese quelle che misurano se le fonti si mescolano davvero. Come sono fatte: [`tests/README.md`](../tests/README.md).
 
 ## 0.0.5 — 26/12/2026
 

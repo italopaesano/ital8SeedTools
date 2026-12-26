@@ -74,7 +74,7 @@ L’intestazione resta fuori dallo strato interno perché serve a toglierlo: con
 
 Si può anche rinunciare allo strato interno. Allora il backup è solo nascosto, e il suo credito è zero: il programma lo permette, lo sconsiglia e lo dice, perché chi sceglie deve sapere che cosa perde (C10).
 
-La steganografia nasconde un dato dentro un altro, qui nei pixel di un’immagine. Per il principio di Kerckhoffs il metodo si considera noto all’attaccante, e la sicurezza deve stare solo nelle password: il progetto deve reggere anche se l’attaccante conosce tutta la struttura.
+La steganografia nasconde un dato dentro un altro, qui nei pixel di un’immagine. Per il principio di Kerckhoffs il metodo si considera noto all’attaccante, e la sicurezza deve stare solo nelle password: il progetto deve reggere anche se l’attaccante conosce tutta la struttura. Per la steganografia vuol dire che nemmeno chi conosce il metodo deve poter dire, senza la password, se un’immagine nasconde qualcosa. Il credito resta zero: è un ostacolo in più, non una protezione.
 
 ## La password, anello debole
 

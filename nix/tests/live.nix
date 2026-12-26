@@ -15,7 +15,7 @@ let
     mkswap -L SWAPINTERNA swap.img
     mkfs.vfat -n BACKUP backup.img
     mkfs.vfat -n RICETTA recipe.img
-    cd ${../../tests} && python -c 'from samples import picture; import sys; sys.stdout.buffer.write(picture(700, 640))' > $TMPDIR/copertura.png
+    cd ${../../tests} && python -c 'from samples import photograph; import sys; sys.stdout.buffer.write(photograph())' > $TMPDIR/copertura.png
     mcopy -i $out/backup.img $TMPDIR/copertura.png ::/
   '';
 

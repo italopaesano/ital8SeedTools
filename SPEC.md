@@ -577,7 +577,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
 | D83 Licenza | GPL versione 3 | Decisa |
 | D84 Prove | Oltre agli esempi: dati inventati, guasti a ogni chiamata del sistema, uso a caso dell'interfaccia, backup di ogni versione, codice rotto in automatico per controllare le prove (`tests/README.md`) | Decisa |
-| D85 Steganografia | Metodo nuovo, versione 2: parità di gruppi di punti e arrotondamento con la moneta; la 1 si riconosceva sempre nelle foto nate JPEG e nelle schermate (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
+| D85 Steganografia | Metodo nuovo, versione 2: parità di gruppi di punti e arrotondamento con la moneta; la 1 si riconosceva quasi sempre nelle schermate e nelle foto JPEG di qualità fino a 85 (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 

@@ -157,7 +157,7 @@ A reader does not need this section. Any way of changing the parities gives an i
 
 ### 7.2 Version 1, only for reading
 
-The tools wrote this version until 0.0.5, on 2026-12-26. Writers MUST NOT use it any more: an image that comes from a JPEG photograph, or from a screenshot, gives it away. Readers MUST keep supporting it. The method replaces the least significant bits of a PNG at positions chosen by the password.
+The tools wrote this version until 0.0.5, on 2026-12-26. Writers MUST NOT use it any more: in an image that comes from a JPEG photograph, or from a screenshot, the changes can be found. Readers MUST keep supporting it. The method replaces the least significant bits of a PNG at positions chosen by the password.
 
 - **Image.** As in version 2.
 - **Carriers.** Every (pixel, channel) pair in raster order, with index `i = (y × width + x) × 3 + c` and c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.

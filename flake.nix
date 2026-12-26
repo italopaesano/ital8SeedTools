@@ -24,7 +24,10 @@
       # The program as one of the tools of another system: see the example in nix/module.nix.
       nixosModules.default = import ./nix/module.nix package;
 
-      devShells.${system}.default = import ./nix/shell.nix { inherit pkgs package; };
+      devShells.${system} = {
+        default = import ./nix/shell.nix { inherit pkgs package; };
+        steganalysis = import ./nix/steganalysis.nix { inherit pkgs package; };
+      };
 
       checks.${system} = {
         # Building the package runs the whole test suite.

@@ -10,6 +10,7 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 | Se tocca l'interfaccia | `dev/interfaccia.sh`, oppure `dev/interfaccia.sh NOME` per una sola | quattro minuti |
 | Prima di unire a `main` | `nix flake check` | venti minuti, con le macchine virtuali |
 | A caccia di difetti | `dev/caccia.sh MINUTI` | quanto si vuole |
+| Se cambia come si nasconde in un'immagine | `nix develop .#steganalysis --command python dev/steganalysis.py` | un quarto d'ora |
 
 **Le prove dell'interfaccia girano solo in un recinto** (`dev/recinto.sh`), dove il computer vero non esiste: niente casa, dischi, chiavette, servizi né rete. Una di loro apre ogni cartella, salva dove capita ed espelle dischi: fuori dal recinto si rifiuta di partire.
 
@@ -20,7 +21,8 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 | `test_old_backups.py`, `backups/` | I backup fatti da ogni versione, con il programma di allora: devono aprirsi per sempre. A ogni versione nuova si aggiungono con `dev/old_backups.py` |
 | `test_own_vectors.py`, `test_official_vectors.py` | I valori accettati da due implementazioni, e quelli pubblicati dagli standard |
 | `test_pool.py`, `test_generators.py`, `test_generation.py`, `test_session.py` | Come nasce una seed: la fila può solo allungarsi, ogni byte conta, il caso non ha preferenze |
-| `test_layers.py`, `test_chain.py`, `test_stego.py` | Come si nasconde e si riapre |
+| `test_layers.py`, `test_chain.py`, `test_stego.py`, `test_stego_old.py` | Come si nasconde e si riapre, e che l'immagine non tradisca il segreto |
+| `test_mixing.py` | Che le fonti si mescolino davvero: un bit che cambia in entrata ne cambia metà in uscita |
 | `test_cli.py`, `test_manual_procedure.py`, `test_checking_guide.py` | I comandi veri su un terminale, e i documenti eseguiti alla lettera |
 | `test_architecture.py` | Le regole che si controllano leggendo il codice |
 | `gui_scenarios.py`, `test_gui.py` | I percorsi dell'interfaccia, con tasti e clic veri |
@@ -37,6 +39,12 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 | `gui_monkey.py` | Qualcuno che preme tutto a caso, mentre chiavette e dischi spariscono |
 
 In una costruzione i casi inventati sono sempre gli stessi, perché non fallisca per sfortuna. `dev/caccia.sh` ne inventa ogni volta di nuovi, e molti di più.
+
+## Qualcuno può accorgersi che l'immagine nasconde qualcosa?
+
+`dev/steganalysis.py` fa la parte di chi cerca. Prende fotografie vere, ne fa copie con e senza un segreto, e le mostra a cinque « occhi » presi dalla letteratura: i punti che stonano in una zona uniforme, due statistiche sui bit, i valori che un JPEG non può dare, e un riconoscitore che prima studia altre fotografie. Li prova anche sul metodo usato fino alla 0.0.5: un occhio che non vede quello non dimostra niente quando non vede quello nuovo.
+
+Un riconoscitore più bravo di questi può esistere. Per questo il conto non si ferma qui: quanto al massimo si può indovinare è dimostrato nella [specifica del formato](../docs/03%20Format%20Specification%20v1.md), sezione 7.1.
 
 ## Chi controlla le prove
 

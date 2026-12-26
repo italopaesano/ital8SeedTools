@@ -41,7 +41,7 @@ Alla fine c'è un bivio, e il programma dice di chi ti stai fidando: dei tuoi da
 
 ## Come si nasconde
 
-È un secondo viaggio, sotto terra, su misura: cifratura, immagine e archivio sono già scelti, e si toglie ciò che non si vuole. Per l'immagine ne serve una tua, PNG o JPEG. Senza l'archivio intorno l'immagine va tenuta com'è: se una chat o un album in rete la converte, i dati si perdono. Si può togliere anche la cifratura, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
+È un secondo viaggio, sotto terra, su misura: cifratura, immagine e archivio sono già scelti, e si toglie ciò che non si vuole. Per l'immagine serve una fotografia tua a colori, PNG o JPEG, meglio se mai mandata a nessuno: il programma ne usa una copia ritagliata e rimpicciolita, dove chi cerca non trova niente. Senza l'archivio intorno l'immagine va tenuta com'è: se una chat o un album in rete la converte, i dati si perdono. Si può togliere anche la cifratura, ma allora il backup è solo nascosto: il programma lo sconsiglia e lo dice.
 
 Alla fine restano un file e la **mappa del tesoro**, che è la ricetta del backup: dice quali porte ci sono e in che ordine si aprono, ma non contiene password. Su carta può essere una mappa disegnata, una lettera scritta a macchina o un foglio semplice, in A4, A5, A6 o Letter. Si salva in PDF, si stampa dove c'è una stampante, e si può rifare in qualsiasi momento da « Stampa una mappa ».
 
