@@ -33,7 +33,7 @@
 - [x] **2.5** Prova del maintainer: « estremamente soddisfatto del risultato »
 - [x] **3.1** Avvisi di GTK sul terminale, tolti
 - [x] **3.2** Un secondo giro sulla steganografia
-- [ ] **3.3** Verifica completa
+- [x] **3.3** Verifica completa, immagine live compresa
 - [ ] **3.4** Ok del maintainer per `main`
 
 ## Difetti trovati e corretti

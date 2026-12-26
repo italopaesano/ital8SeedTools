@@ -80,7 +80,9 @@ def play_keys(r: Robot) -> None:
     r.click("Vai alla tastiera")
     r.wait("Batti i tasti a caso")
     r.type("gattoverde slfjwoeiqpz")
-    before = number(r, "stima:")
+    end = time.monotonic() + 20
+    while (before := number(r, "stima:")) <= 30 and time.monotonic() < end:
+        time.sleep(0.1)  # on a busy computer the last keys are still on their way
     assert 30 < before <= 50
     r.press("Return", "Tab", "BackSpace", "space")  # keys like the others: none of them leaves the page
     assert r.title() == "Batti i tasti a caso" and number(r, "stima:") > before
