@@ -25,12 +25,12 @@ def button(value: str, action: Callable[[], None], *classes: str) -> Gtk.Button:
     return result
 
 
-def bar_button(value: str, action: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
+def bar_button(value: str, action: Callable[[], None], kind: str = "quiet", note: str = "", picture: Gtk.Widget | None = None) -> Gtk.Button:
     """A thick button, like a piece of the game; `kind` is main, quiet or stop."""
     names = box(VERTICAL, Gtk.Label(label=value), spacing=0)
     if note:
         names.append(Gtk.Label(label=note, css_classes=["small"]))
-    result = Gtk.Button(child=names, css_classes=["piece", kind], valign=Gtk.Align.CENTER)
+    result = Gtk.Button(child=box(HORIZONTAL, picture, names, spacing=9) if picture else names, css_classes=["piece", kind], valign=Gtk.Align.CENTER)
     result.connect("clicked", lambda _: action())
     return result
 

@@ -294,7 +294,7 @@ def take_the_treasure(r: Robot) -> list[str]:
     r.click("Apri il forziere")
     r.wait("Il tesoro ritrovato")
     assert not r.is_active("Ho finito") and "Il ritorno è riuscito" in r.texts()
-    assert r.exists("Mostra parole") and r.exists("Mostra QR code") and not r.exists("Più tempo")  # both ways, from the start
+    assert r.exists("Mostra parole") and r.exists("Mostra QR") and not r.exists("Più tempo")  # both ways, from the start
     r.click("Mostra parole")
     found = r.words()
     assert 57 <= on_screen(lambda: r._page()._left) <= 60
@@ -363,8 +363,8 @@ def by_hand(r: Robot) -> None:
     r.click("Mostra parole")
     shown = r.words()
     r.shot("scoperte")
-    assert len(shown) == 24 and not r.exists("Al bivio")
-    r.click("Mostra QR code")
+    assert len(shown) == 24 and not r.exists("Torna al bivio")
+    r.click("Mostra QR")
     assert r.words() == [] and "Non fotografare" in r.texts() and r.exists("Mostra parole")
     r.shot("seedqr")
     r.click("Copri")
@@ -375,7 +375,7 @@ def by_hand(r: Robot) -> None:
     check_words(r, shown, "Tutte le parole")
     r.wait_text("La trascrizione è giusta.")
     r.shot("trascrizione")
-    r.click("Al bivio")
+    r.click("Torna al bivio")
     r.wait("Il bivio")
     assert "hai già guardate" in r.texts() and not r.exists("Torna ai dadi") and not r.exists("12 parole")  # R-F3-3
     r.shot("bivio-dopo")
@@ -1480,7 +1480,7 @@ def words_cover_by_themselves(r: Robot) -> None:
     r.wait_text(f"\n{first - 1}")  # the numbers go by
     time.sleep(3)
     assert r.words() == [] and "Coperto." in r.texts() and r.exists("Mostra parole") and not r.exists("Più tempo")
-    r.click("Mostra QR code")
+    r.click("Mostra QR")
     assert "Non fotografare" in r.texts() and left() in (3, 4)
     r.click("Più tempo")
     assert left() in (8, 9)
@@ -1661,9 +1661,9 @@ def every_page_in_every_theme(r: Robot) -> None:
         "progetto-senza-cripta": with_journey(lambda: digging(0, ground.WALL, ground.HATCH), lambda dig: hideout.Design(dig, True)),
         "progetto-vuoto": with_journey(lambda: digging(0), lambda dig: hideout.Design(dig, True)),
         "senza-cripta": flows.without_crypt,
-        "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, "Torna al progetto")),
-        "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, "Torna al progetto")),
-        "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, "Torna al bivio")),
+        "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, False)),
+        "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, False)),
+        "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, True)),
         "con-cosa": lambda: protection.KindPage(True, "memoria insufficiente: servono 2048 MiB liberi, ce ne sono 1000"),
         "password-mia": protection.OwnPasswordPage,
         "contenitore": lambda: protection.ContainerPage("contenuto.i8st"),

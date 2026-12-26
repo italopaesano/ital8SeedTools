@@ -211,7 +211,6 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
     in the meantime, may already be on paper.
     """
     made = {} if made is None else made
-    back = text("gui.crossroads.back" if session else "gui.design.back")
     dig = progress.journey = Dig()
     while True:
         if not (yield Design(dig, session is not None)):
@@ -224,7 +223,7 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
         yield Background(builder.carry, text("gui.carrying"))
         notes.append(text("gui.finish.bare"))
     for stage in dig.site.order:
-        if (yield GroundMap(dig, stage, back)) == "back":
+        if (yield GroundMap(dig, stage, session is not None)) == "back":
             return None
         dig.current = dig.site.index(stage)
         if stage == CRYPT:
@@ -232,7 +231,7 @@ def hide(progress: Progress, content: Callable[[], Entry], session: Generation |
         elif stage == WALL:
             while not (yield from paint_wall(builder, notes, dig.site.bare)):  # without an image, the map again
                 dig.place = dig.site.index(WALL) - 1
-                if (yield GroundMap(dig, WALL, back)) == "back":
+                if (yield GroundMap(dig, WALL, session is not None)) == "back":
                     return None
                 dig.current = dig.site.index(WALL)
         elif stage == HATCH:

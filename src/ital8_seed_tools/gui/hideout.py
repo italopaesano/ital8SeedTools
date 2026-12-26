@@ -8,6 +8,7 @@ from ..seed.extract import WORD_COUNTS
 from ..seed.password import WORDS
 from . import board
 from .board import mix
+from .crossroads import way_back
 from .figures import lock
 from .games import settle
 from .ground import CRYPT, HATCH, MAP, STAGES, WALL, Site, draw_ground, draw_return, room_at
@@ -150,7 +151,7 @@ class Design(BoardPage):
         super().__init__(text("gui.design.title"), text("gui.design.hint"))
         self._dig, self._before, self._since, self._hot = dig, dig.site, 0.0, None
         if can_go_back:
-            self.action(text("gui.crossroads.back"), lambda: self.finish(False))
+            way_back(self, False)
         self.next(lambda: self.finish(True), text("gui.design.go"))
         self._allow()
 
@@ -235,12 +236,14 @@ class GroundMap(MapPage):
 
     SECONDS = 1.7
 
-    def __init__(self, dig: Dig, stage: int, back: str) -> None:
+    def __init__(self, dig: Dig, stage: int, crossroads: bool) -> None:
         name = STAGES[stage]
         left = dig.site.bare and stage == dig.site.order[0]  # the chest is put down on the way there
         super().__init__(dig, dig.site.index(stage), text(f"gui.ground.first.{name}" if left else f"gui.ground.hint.{name}"))
-        if stage != MAP:
-            self.action(back, lambda: self.finish("back"))
+        if stage != MAP and crossroads:
+            way_back(self, "back")
+        elif stage != MAP:  # what is being hidden existed already
+            self.action(text("gui.design.back"), lambda: self.finish("back"))
         self.next(lambda: self.travel(self._target), text(f"gui.ground.go.{name}"))
 
     def draw(self, c, theme: Theme) -> None:

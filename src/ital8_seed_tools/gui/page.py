@@ -33,8 +33,8 @@ class Page(Gtk.Box):
     def theme(self) -> Theme:
         return self.get_root().theme
 
-    def action(self, value: str, run: Callable[[], None], kind: str = "quiet", note: str = "") -> Gtk.Button:
-        result = bar_button(value, run, kind, note)
+    def action(self, value: str, run: Callable[[], None], kind: str = "quiet", note: str = "", picture: Gtk.Widget | None = None) -> Gtk.Button:
+        result = bar_button(value, run, kind, note, picture)
         self.actions.append(result)
         return result
 

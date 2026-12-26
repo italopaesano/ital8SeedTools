@@ -9,6 +9,7 @@
 - **La barca non parte più da sola verso il chip:** aspetta un clic, e il chip pesca solo allora. Il momento scelto entra nel calcolo.
 - **Cripta, parete e botola già scelte tutte e tre:** si toglie quello che non si vuole.
 - **Senza un'immagine non si resta più bloccati:** dalla scelta dell'immagine si torna alla mappa, e da lì al bivio o al progetto.
+- **« Torna al bivio »** è lo stesso pulsante ovunque, con il cartello delle due vie.
 - **README:** cosa serve per mettere il programma in una ISO NixOS, e per portarlo su altre distribuzioni.
 
 ## 0.0.4 — 25/12/2026

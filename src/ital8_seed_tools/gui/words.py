@@ -15,6 +15,7 @@ from ..layers import fingerprint
 from ..seed import extract, sources
 from ..seed.password import CODE, grouped
 from . import board
+from .crossroads import way_back
 from .page import FormPage
 from .table import BoardPage
 from .themes import Theme
@@ -175,8 +176,8 @@ class SeedPage(WordsPage):
         super().__init__(title, seed, note, text("gui.words.done"), with_qr=not damaged, seen=seen, outcome=outcome)
         self._fingerprint = "" if damaged else fingerprint.of_words(seed)
         if can_go_back:
-            self._back = bar_button(text("gui.words.back"), lambda: self.finish("back"))
-            self.actions.prepend(self._back)
+            self._back = way_back(self, "back")
+            self.actions.reorder_child_after(self._back, None)
         if not damaged:
             self.offer_check(menu(text("gui.words.check"), [
                 (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),

@@ -1,6 +1,7 @@
 """Between the two journeys: the words are ready, and there are two roads (R-GUI-11)."""
 
 import cairo
+from gi.repository import Gtk
 
 from ..base.messages import text
 from ..seed import assurance, extract
@@ -9,6 +10,7 @@ from . import board
 from .board import disc, mix, polygon
 from .figures import BLACK, WHITE, WOOD, cactus, chest, cowboy
 from .ground import soils
+from .page import Page
 from .sea import DICE, KEYS, Trip
 from .table import BoardPage
 from .themes import Theme, rgb
@@ -91,6 +93,21 @@ def _signpost(c, theme: Theme, hot: str | None) -> None:
         board.write(c, text(f"gui.crossroads.{key}-sign"), centre, -8, 18, "#2a1c12", theme.title_font, theme.title_bold)
         board.write(c, text(f"gui.crossroads.{key}-note"), centre, 12, 12.5, "#2a1c12")
         c.restore()
+
+
+def _small_sign(_: Gtk.DrawingArea, c, width: int, height: int) -> None:
+    """The same post with its two ways, as small as a letter."""
+    middle = width / 2
+    board.panel(c, middle - 1.8, 0, 3.6, height, mix(WOOD[1], BLACK, 0.10), 1.5)
+    for side, top in ((-1, 2), (1, 13)):
+        polygon(c, WOOD[0], (middle - side * 8, top), (middle + side * 8, top), (middle + side * 15, top + 4.5), (middle + side * 8, top + 9), (middle - side * 8, top + 9))
+
+
+def way_back(page: Page, result: object) -> Gtk.Button:
+    """Every page that leads back to the crossroads has the same button, with the two roads on it (R-GUI-11)."""
+    picture = Gtk.DrawingArea(width_request=32, height_request=26, valign=Gtk.Align.CENTER)
+    picture.set_draw_func(_small_sign)
+    return page.action(text("gui.crossroads.back"), lambda: page.finish(result), picture=picture)
 
 
 class Crossroads(BoardPage):

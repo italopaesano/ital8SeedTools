@@ -133,7 +133,7 @@ class Robot:
             if not widget.get_mapped():
                 return False
             if isinstance(widget, (Gtk.Button, Gtk.CheckButton, Gtk.ListBoxRow)):
-                names = [w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)]
+                names = [w.get_label().replace("\n", " ") for w in descendants(widget) if isinstance(w, Gtk.Label)]
                 return value in names if whole else any(name.startswith(value) for name in names)
             if isinstance(widget, Gtk.Label) and widget.get_ancestor(Gtk.GridView):  # a file or a folder
                 return widget.get_label() == value if whole else widget.get_label().startswith(value)
