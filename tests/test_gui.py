@@ -9,6 +9,7 @@ import pytest
 from traces import CALLS, written
 
 TRACED = ["by_hand"]
+MONKEYS, SECONDS = range(int(os.environ.get("I8ST_MONKEYS") or 3)), float(os.environ.get("I8ST_MONKEY_SECONDS") or 40)
 CONFIGURED = ["theme_menu"]
 NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "same_password", "image_alone", "printed_page", "without_encryption", "on_paper", "names_already_taken", "choosing_an_image", "in_english", "second_thoughts", "no_image_at_hand", "wrong_paper", "protect_words", "protect_and_recover_file",
          "recover_seed", "unusual_chain", "damaged_seed", "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied",
@@ -35,6 +36,16 @@ def test_scenario(name, tmp_path):
     assert hidden == [] and not (home / ".local").exists() and (home / ".config").exists() == (name in CONFIGURED)
     if name in TRACED:
         check_writes((tmp_path / "trace").read_text(), home, shots)
+
+
+@pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ or os.path.exists("/run/dbus"), reason="only on a virtual screen, and never on a real computer: see dev/recinto.sh")
+@pytest.mark.parametrize("seed", MONKEYS)
+def test_monkey(seed, tmp_path):
+    """Somebody who presses everything, while sticks disappear and disks fill up: nothing breaks, whatever the order."""
+    env = {**os.environ, "HOME": str(tmp_path), "CUPS_SERVER": "localhost:1"}
+    env.pop("XDG_CONFIG_HOME", None)
+    run = subprocess.run([sys.executable, Path(__file__).with_name("gui_monkey.py"), str(seed), str(SECONDS)], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=SECONDS + 120)
+    assert run.returncode == 0, run.stdout[-6000:] + run.stderr[-2500:]
 
 
 def check_writes(trace: str, home: Path, shots: Path) -> None:

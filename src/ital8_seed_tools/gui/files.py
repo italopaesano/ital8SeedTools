@@ -113,6 +113,8 @@ class LookPage(OpenPage):
     def tell(self, path: str | None) -> None:
         self._path, self._surface = path, None
         name = printable(os.path.basename(path)) if path else ""
+        if len(name) > 48:  # the preview must not take the room of the folder
+            name = f"{name[:26]}…{name[-20:]}"
         self._choice.set_label(f"{name}\n{self._selected}" if self._selected else name or text("gui.files.none"))
         if path:
             self._miniatures.ask(path, LARGE, lambda surface: self._received(path, surface))

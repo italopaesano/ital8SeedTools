@@ -45,6 +45,11 @@ class Page(Gtk.Box):
     def finish(self, result: object = None) -> None:
         if not self.finished and self.on_done:
             self.finished = True
+            for part in (self, self.actions):  # it can stay in sight for a moment more, but it has nothing left to say
+                part.set_can_target(False)
+            if window := self.get_root():
+                window.set_focus(None)
+                window.set_default_widget(None)
             self.closed()
             self.on_done(result)
 

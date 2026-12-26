@@ -6,6 +6,7 @@ pkgs.mkShell {
     (pkgs.python3.withPackages (ps: package.dependencies ++ [ ps.pytest ps.pytest-xdist ps.pytest-timeout ps.pytest-randomly ps.hypothesis ps.coverage ]))
     pkgs._7zz
     pkgs.ruff
+    pkgs.bubblewrap
     pkgs.pyright
     pkgs.nodejs
     pkgs.openssl

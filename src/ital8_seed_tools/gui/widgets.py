@@ -9,8 +9,8 @@ LINE_LENGTH = 92  # characters: longer lines are hard to read
 
 
 def label(value: str, *classes: str) -> Gtk.Label:
-    """Never selectable: what is shown cannot be copied (R-GUI-3)."""
-    return Gtk.Label(label=value, wrap=True, xalign=0, max_width_chars=LINE_LENGTH, css_classes=list(classes))
+    """Never selectable: what is shown cannot be copied (R-GUI-3). A name without spaces is divided too, or it would widen the window."""
+    return Gtk.Label(label=value, wrap=True, wrap_mode=Pango.WrapMode.WORD_CHAR, xalign=0, max_width_chars=LINE_LENGTH, css_classes=list(classes))
 
 
 def caption(value: str, *classes: str, width: int = -1, shrinks: bool = False) -> Gtk.Label:
@@ -29,7 +29,7 @@ def bar_button(value: str, action: Callable[[], None], kind: str = "quiet", note
     """A thick button, like a piece of the game; `kind` is main, quiet or stop."""
     names = box(VERTICAL, Gtk.Label(label=value), spacing=0)
     if note:
-        names.append(Gtk.Label(label=note, css_classes=["small"]))
+        names.append(Gtk.Label(label=note, css_classes=["small"], ellipsize=Pango.EllipsizeMode.MIDDLE, max_width_chars=34))  # it can be the name of a file
     result = Gtk.Button(child=box(HORIZONTAL, picture, names, spacing=9) if picture else names, css_classes=["piece", kind], valign=Gtk.Align.CENTER)
     result.connect("clicked", lambda _: action())
     return result

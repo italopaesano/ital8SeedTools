@@ -114,7 +114,7 @@ class MapPage(BoardPage):
 
     def travel(self, target: int, ending: object = "go", pause: float = 0) -> None:
         """Move to a stop, after a pause in seconds; `landed` receives the ending."""
-        if self._timer:
+        if self._timer or self.finished:
             return
         self._from, self._to, self._ending = float(self.journey.place), float(target), ending
         self._left_at = time.monotonic() + pause
