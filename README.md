@@ -60,16 +60,61 @@ theme = "scacchi"
 
 ## Dentro un'altra ISO o un altro sistema NixOS
 
-Un modulo porta il programma con la sua voce di menu, i permessi per leggere TPM e generatore hardware, e il montaggio delle chiavette. Nel `flake.nix` del sistema:
+Un modulo porta il programma con la sua voce di menu, i permessi per leggere TPM e generatore hardware, e il montaggio delle chiavette. Un `flake.nix` completo, da cui prendere ciò che serve:
 
 ```nix
-inputs.ital8-seed-tools.url = "git+ssh://git@github.com/italopaesano/ital8SeedTools";
-# …poi, tra i moduli del sistema:
-imports = [ inputs.ital8-seed-tools.nixosModules.default ];
-programs.ital8-seed-tools = { enable = true; users = [ "nome-utente" ]; };
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs.ital8-seed-tools.url = "git+https://github.com/italopaesano/ital8SeedTools";
+  inputs.ital8-seed-tools.inputs.nixpkgs.follows = "nixpkgs";
+
+  outputs = { nixpkgs, ital8-seed-tools, ... }: {
+    nixosConfigurations.iso = nixpkgs.lib.nixosSystem {
+      system = "x86_64-linux";
+      modules = [
+        "${nixpkgs}/nixos/modules/installer/cd-dvd/installation-cd-graphical-gnome.nix"
+        ital8-seed-tools.nixosModules.default
+        ({ lib, ... }: {
+          # Il programma, e il permesso di leggere il chip per l'utente della ISO.
+          programs.ital8-seed-tools = { enable = true; users = [ "nixos" ]; };
+          # Niente memoria copiata sul disco.
+          swapDevices = lib.mkForce [ ];
+          boot.kernelParams = [ "systemd.gpt_auto=0" ];
+        })
+      ];
+    };
+  };
+}
 ```
 
-Senza il modulo il programma funziona lo stesso, ma si affida al solo generatore del kernel.
+In `users` va il nome dell'utente che apre il programma: nelle immagini d'installazione di NixOS è `nixos`. Se è sbagliato il programma parte lo stesso, ma il chip resta chiuso e lavora il solo generatore del kernel.
+
+L'esempio è stato valutato da Nix senza errori (26/12/2026), ma quell'immagine non è stata costruita né avviata. Il modulo è provato in macchina virtuale, con un TPM simulato.
+
+### Cosa fa il modulo
+
+Lo stesso, scritto a mano:
+
+```nix
+security.tpm2.enable = true;                  # apre /dev/tpmrm0 al gruppo tss
+users.groups.tss.members = [ "nixos" ];
+users.groups.i8st-rng.members = [ "nixos" ];  # per leggere /dev/hwrng
+services.udev.extraRules = ''
+  KERNEL=="hw_random", SUBSYSTEM=="misc", GROUP="i8st-rng", MODE="0440"
+'';
+services.udisks2.enable = true;               # monta le chiavette senza essere root
+```
+
+### Cosa deve avere la macchina
+
+| Requisito | Perché |
+| --- | --- |
+| TPM acceso nel BIOS (di solito `fTPM` su AMD, `PTT` su Intel) | Se è spento, nessuna configurazione lo fa comparire |
+| Almeno 3 GB di memoria | La cifratura ne usa 2 |
+| Secure Boot spento | Un'immagine fatta in casa non è firmata |
+| Per una seed vera: niente rete, niente swap, dischi interni non montati | Il programma li controlla all'avvio e lo dice. L'esempio toglie solo la swap: [`nix/live.nix`](nix/live.nix) mostra come fare il resto |
+
+Per controllare, dentro la ISO: `id` deve elencare `tss`, e `ls -l /dev/tpmrm0` deve mostrare quel gruppo.
 
 ### Su un PC già installato: il permesso per il chip
 
@@ -79,6 +124,22 @@ Quasi tutti i PC recenti hanno un generatore nel TPM, ma di norma lo legge solo 
 - **Per sempre, su NixOS:** il modulo qui sopra, oppure `security.tpm2.enable = true;` e il gruppo `tss` tra quelli dell'utente. Poi si riavvia.
 
 Il permesso vale per tutto il TPM, non solo per i numeri casuali.
+
+## Su altre distribuzioni
+
+Per ora il programma è preparato e provato solo con Nix. **Chi vuole impegnarsi a portarlo su un'altra distribuzione è il benvenuto**: niente nel codice Python dipende da NixOS. Ecco cosa serve:
+
+| Cosa | Dettagli |
+| --- | --- |
+| Linux e Python 3.11 o successivo | Le librerie Python sono in [`pyproject.toml`](pyproject.toml); le versioni provate sono quelle di `flake.lock` |
+| GTK 4 con i suoi file di introspezione | Solo per l'interfaccia: i comandi `i8st-*` ne fanno a meno, tranne `i8st-gen` |
+| Lettura di `/dev/tpmrm0` | Di solito basta mettere l'utente nel gruppo che la distribuzione riserva al TPM, spesso `tss` |
+| Lettura di `/dev/hwrng` | La regola udev scritta qui sopra e il gruppo `i8st-rng` |
+| `udisks2` | Per montare le chiavette senza essere root |
+| Caratteri Rubik, Libre Baskerville e TT2020 Style E | Facoltativi: senza, si usano quelli del sistema |
+| Voce di menu e icona | Nella cartella [`share/`](share/) |
+
+[`nix/package.nix`](nix/package.nix) è l'esempio da seguire: mostra ogni passo della preparazione. Un adattamento si considera riuscito quando passano `pytest` e `i8st-check --vettori`.
 
 ## Immagine live
 
