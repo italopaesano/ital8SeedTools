@@ -33,7 +33,7 @@ def memory_needed(kdf: str, params: dict) -> int:
 
 def check(kdf: object, params: object) -> dict:
     """Return only the known parameters, refusing the ones outside the format bounds."""
-    if kdf not in DEFAULTS or not isinstance(params, dict):
+    if not isinstance(kdf, str) or kdf not in DEFAULTS or not isinstance(params, dict):
         raise CorruptError("kdf")
     known = {name: params.get(name) for name in DEFAULTS[kdf]}
     if not all(type(value) is int and value > 0 for value in known.values()):

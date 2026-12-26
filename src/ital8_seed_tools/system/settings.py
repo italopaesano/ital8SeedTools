@@ -8,6 +8,7 @@ from pathlib import Path
 from ..base.buildinfo import NAME
 from ..base.messages import LANGUAGES, text
 
+MAX_PIXELS = 100_000_000  # more than any image that can be used
 THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first is the one to start from
 
 
@@ -20,7 +21,7 @@ class Settings:
 
 # Key in the file -> field, and which values are valid (R-SET-4).
 _KEYS = {
-    "stego.min_pixels": ("min_pixels", lambda value: type(value) is int and value >= 0),
+    "stego.min_pixels": ("min_pixels", lambda value: type(value) is int and 0 <= value <= MAX_PIXELS),
     "gui.theme": ("theme", lambda value: value in THEMES),
     "language": ("language", lambda value: value in LANGUAGES),
 }

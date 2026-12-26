@@ -121,11 +121,12 @@ def parse(data: bytes) -> Recipe:
     valid = (
         isinstance(layers, list)
         and all(isinstance(item, dict) and item.get("type") in TYPES for item in layers)
-        and all(isinstance(item["params"], dict) for item in layers if "kdf" in item)
+        and all(isinstance(item.get("params"), dict) for item in layers if "kdf" in item)
         and not any(item["type"] in CONTENTS for item in layers[:-1])
         and isinstance(value.get("program"), dict)
+        and all(isinstance(value.get(name, ""), str) for name in ("fingerprint", "location"))
     )
     if not valid:
         raise CorruptError("no-recipe")
     canonical_json.parse_timestamp(value.get("created"))
-    return Recipe(layers, value["created"], value["program"], value.get("fingerprint"), value.get("location"))
+    return Recipe(layers, value["created"], value["program"], value.get("fingerprint") or None, value.get("location") or None)

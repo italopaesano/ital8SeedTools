@@ -351,7 +351,10 @@ def test_nothing_else_is_written(shell):
                  " | i8st-hide --copertura copertura.png --ricetta r.md | i8st-pack --nome v.png -o backup.7z'",
                  [*GENERATED, *NEW_STEGO, *NEW_CONTAINER])
     assert made.code == 0, made.screen[-800:]
-    assert written((shell.folder / "traccia").read_text()) == {"r.md", "backup.7z"}
+    found = {os.path.relpath(path, shell.folder) if os.path.isabs(path) else path for path in written((shell.folder / "traccia").read_text())}
+    # A new version of the recipe is first written beside the old one, then takes its place.
+    assert {re.sub(r"^\.i8st-\d+-0$", "beside", path) for path in found} == {"r.md", "backup.7z", "beside"}
+    assert not list(shell.folder.glob(".i8st*"))
 
 
 def test_a_trace_is_read_correctly():

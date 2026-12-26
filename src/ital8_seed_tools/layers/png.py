@@ -64,7 +64,7 @@ def read(data: bytes) -> Picture:
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
             image.load()
             info, actual, pixels = dict(image.info), image.mode, bytearray(image.tobytes())
-    except (OSError, SyntaxError, ValueError, zlib.error, struct.error):
+    except Exception:  # on a damaged file Pillow raises errors of any type
         raise CorruptError("image") from None
     if actual != mode or len(pixels) != width * height * channels:
         raise CorruptError("image")

@@ -3,7 +3,8 @@
 import hashlib
 import itertools
 import os
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager, suppress
 
 from ..base.errors import I8stError, UsageError, VerifyError
 
@@ -33,22 +34,38 @@ def _write_and_compare(descriptor: int, data: bytes) -> None:
         raise VerifyError("read-back")
 
 
-def create(path: str, data: bytes) -> None:
+@contextmanager
+def _reported(path: str) -> Iterator[None]:
+    """Every failure of the system becomes an error that can be shown: any other one would close the session, and take the words with it."""
     try:
-        descriptor = os.open(path, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
-    except FileExistsError:
-        raise UsageError("file-exists", path=path) from None
+        yield
     except OSError as error:
-        raise I8stError("write", path=path, reason=error.strerror) from None
-    try:
-        _write_and_compare(descriptor, data)
-    except BaseException as error:
-        os.unlink(path)  # nothing half-written is left behind
-        if isinstance(error, OSError):
-            raise I8stError("write", path=path, reason=error.strerror) from None
-        raise
-    finally:
-        os.close(descriptor)
+        raise I8stError("write", path=path, reason=error.strerror or str(error)) from None
+
+
+def _remove(paths: Iterable[str]) -> None:
+    """What was left half done goes away, if the device is still there."""
+    for path in paths:
+        with suppress(OSError):
+            os.unlink(path)
+
+
+def create(path: str, data: bytes, place: str | None = None) -> None:
+    """`place` is where it is written for now, if not at `path`: the errors name the file that was asked for."""
+    place = place or path
+    with _reported(path):
+        try:
+            descriptor = os.open(place, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC, 0o600)
+        except FileExistsError:
+            raise UsageError("file-exists", path=path) from None
+        try:
+            try:
+                _write_and_compare(descriptor, data)
+            finally:
+                os.close(descriptor)
+        except BaseException:
+            _remove([place])
+            raise
 
 
 def create_together(files: dict[str, bytes], overwrite: bool = False) -> None:
@@ -56,38 +73,23 @@ def create_together(files: dict[str, bytes], overwrite: bool = False) -> None:
 
     To `overwrite`, the new files are first written and read back beside the old ones: until then nothing is lost.
     """
-    if overwrite:
-        beside = {path: os.path.join(os.path.dirname(path), f".{os.path.basename(path)}.{os.getpid()}") for path in files}
-        create_together({beside[path]: data for path, data in files.items()})
-        try:
-            for path, new in beside.items():
-                os.replace(new, path)
-        except OSError as error:
-            for new in filter(os.path.lexists, beside.values()):
-                os.unlink(new)
-            raise I8stError("write", path=path, reason=error.strerror) from None
-        return
+    places = {path: os.path.join(os.path.dirname(path), f".i8st-{os.getpid()}-{number}") if overwrite else path for number, path in enumerate(files)}
     written = []
     try:
         for path, data in files.items():
-            create(path, data)
-            written.append(path)
+            create(path, data, places[path])
+            written.append(places[path])
+        for path in files if overwrite else ():
+            with _reported(path):
+                os.replace(places[path], path)
     except BaseException:
-        for path in written:
-            os.unlink(path)
+        _remove(written)
         raise
 
 
 def update(path: str, data: bytes) -> None:
-    """Rewrite in place an existing recipe, the only file the program changes."""
-    try:
-        descriptor = os.open(path, os.O_RDWR | os.O_CLOEXEC)
-        try:
-            _write_and_compare(descriptor, data)
-        finally:
-            os.close(descriptor)
-    except OSError as error:
-        raise I8stError("write", path=path, reason=error.strerror) from None
+    """A new version of an existing recipe, the only file the program changes: the old one stays until the new one is safe."""
+    create_together({os.path.realpath(path): data}, overwrite=True)
 
 
 def same_device(first: str, second: str) -> bool:
@@ -101,7 +103,10 @@ def same_device(first: str, second: str) -> bool:
 
 def is_volatile(path: str) -> bool:
     """Whether the folder lives in memory, and disappears when the computer is turned off."""
-    device = os.stat(os.path.dirname(os.path.abspath(path))).st_dev
+    try:
+        device = os.stat(os.path.dirname(os.path.abspath(path))).st_dev
+    except OSError:  # it is not there any more: writing will say it
+        return False
     number = f"{os.major(device)}:{os.minor(device)}"
     with open("/proc/self/mountinfo", encoding="utf-8", errors="replace") as file:
         for line in file:

@@ -23,7 +23,7 @@ def command(args) -> None:
     seed = seedfile.read(read_input(args.file))
     terminal = Terminal()
     confirm_environment(terminal)
-    if args.qr:
+    if args.qr and not seed.problem:  # a code would only hide what is wrong with the words
         content = f"{seedqr(seed.words)}\n{text('cli.no-photos')}"
     else:
         content = numbered(seed.words)

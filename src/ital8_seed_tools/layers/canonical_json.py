@@ -21,6 +21,7 @@ def load_object(data: bytes) -> dict:
 
     try:
         value = json.loads(bytes(data).decode("utf-8"), parse_constant=refuse)
+        dump(value)  # neither half characters, written as escapes, nor numbers too large to be written again
     except (ValueError, RecursionError):
         raise CorruptError("json") from None
     if not isinstance(value, dict):

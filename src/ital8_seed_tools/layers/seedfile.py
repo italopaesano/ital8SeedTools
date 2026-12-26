@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from ..base.buildinfo import program
 from ..base.errors import CorruptError, VerifyError
+from ..base.messages import printable
 from ..seed import extract
 from . import canonical_json, fingerprint
 from .envelope import check_format
@@ -57,9 +58,10 @@ def read(data: bytes) -> SeedFile:
     )
     if not valid:
         raise CorruptError("seed-file")
+    words = [printable(word) for word in words]  # they will be shown: a damaged file must not command the terminal
     computed = fingerprint.of_words(words)
     if not extract.is_valid(words):
         problem = "checksum"
     else:
         problem = "fingerprint" if value.get("fingerprint", computed) != computed else ""
-    return SeedFile(words, computed, value["created"], problem)
+    return SeedFile(words, computed, printable(value["created"]), problem)

@@ -356,7 +356,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 - **R-CLI-4.** `--ricetta FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10). `i8st-wrap` inizia sempre una ricetta nuova, con `envelope`, `7z-inner` e `seed-json` o `file`, e rifiuta un file già esistente; gli altri comandi controllano che l'ingresso abbia l'hash dello strato in testa.
 - **R-CLI-5.** Ogni comando accetta `--help` e `--version`; quest'ultimo stampa versione, commit e versione del formato.
 - **R-CLI-8.** Ogni comando legge tutto l'ingresso prima di chiedere qualcosa sul terminale: così, in una catena, le domande arrivano una alla volta (D37).
-- **R-CLI-9.** Nessun comando sovrascrive un file esistente, tranne la ricetta che aggiorna (D43).
+- **R-CLI-9.** Nessun comando sovrascrive un file esistente, tranne la ricetta che aggiorna (D43). Anche lei si scrive prima accanto alla vecchia: se il disco è pieno, o la chiavetta sparisce, quella di prima resta intera.
 - **R-CLI-6.** Codici d'uscita:
 
 | Codice | Significato |

@@ -36,7 +36,7 @@ def words(pool: Pool, word_count: int) -> list[str]:
 
 def is_valid(words: list[str]) -> bool:
     """12 or 24 words of the English list, with a matching checksum."""
-    return len(words) in WORD_COUNTS and _codec().check(" ".join(words))
+    return len(words) in WORD_COUNTS and set(words) <= set(wordlist()) and _codec().check(" ".join(words))
 
 
 def word_indexes(words: list[str]) -> list[int]:

@@ -4,6 +4,8 @@ A JPEG cannot carry anything itself: when it is saved again, its compression cha
 """
 
 import io
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from PIL import Image, ImageOps
@@ -25,16 +27,23 @@ class Look:
 
 
 def _open(data: bytes) -> Image.Image:
-    try:
+    with _damaged():
         return Image.open(io.BytesIO(data), formats=["JPEG"])
-    except (OSError, SyntaxError, ValueError):
+
+
+@contextmanager
+def _damaged() -> Iterator[None]:
+    """On a damaged file Pillow raises errors of any type, even while it reads the metadata."""
+    try:
+        yield
+    except Exception:
         raise CorruptError("image") from None
 
 
 def look(data: bytes, needed: int = 0) -> Look:
     """Refuse at once what cannot be used, or is smaller than `needed` pixels."""
     if data.startswith(_JPEG):
-        with _open(data) as image:
+        with _open(data) as image, _damaged():
             width, height = image.size
             if image.getexif().get(_ORIENTATION) in _LYING:
                 width, height = height, width
@@ -60,10 +69,8 @@ def prepare(data: bytes) -> bytes:
     output = io.BytesIO()
     with _open(data) as image:
         profile = image.info.get("icc_profile") if image.mode == "RGB" else None
-        try:
+        with _damaged():
             upright = ImageOps.exif_transpose(image).convert("RGB")
-        except (OSError, SyntaxError, ValueError):
-            raise CorruptError("image") from None
         # A new image, that has never known the metadata: what `save` copies by itself changes with the version of Pillow.
         clean = Image.frombytes("RGB", upright.size, upright.tobytes())
         clean.save(output, "PNG", **({"icc_profile": profile} if profile else {}))

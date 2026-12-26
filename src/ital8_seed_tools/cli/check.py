@@ -18,7 +18,11 @@ def renewal_reasons(created: str, kdf_name: str | None = None, params: dict | No
     reasons = []
     if datetime.now(UTC) - canonical_json.parse_timestamp(created) > HORIZON:
         reasons.append(text("check.old"))
-    if kdf_name in kdf.DEFAULTS and params:
+    try:
+        params = kdf.check(kdf_name, params)
+    except I8stError:  # nothing to say about what this program does not know
+        pass
+    else:
         default = kdf.DEFAULTS[kdf_name]
         weak = kdf.memory_needed(kdf_name, params) < kdf.memory_needed(kdf_name, default)
         if weak or params.get("passes", 1) < default.get("passes", 1):
