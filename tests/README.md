@@ -6,9 +6,9 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 
 | Quando | Comando, dentro `nix develop` | Quanto dura |
 | --- | --- | --- |
-| A ogni modifica | `pytest -n 12` | un minuto |
-| Se tocca l'interfaccia | `dev/interfaccia.sh`, oppure `dev/interfaccia.sh NOME` per una sola | quattro minuti |
-| Prima di unire a `main` | `nix flake check` | venti minuti, con le macchine virtuali |
+| A ogni modifica | `pytest -n 12` | tre minuti |
+| Se tocca l'interfaccia | `dev/interfaccia.sh`, oppure `dev/interfaccia.sh NOME` per una sola | meno di dieci minuti |
+| Prima di unire a `main` | `nix flake check` | mezz'ora, con le macchine virtuali |
 | A caccia di difetti | `dev/caccia.sh MINUTI` | quanto si vuole |
 | Se cambia come si nasconde in un'immagine | `nix develop .#steganalysis --command python dev/steganalysis.py` | un quarto d'ora |
 

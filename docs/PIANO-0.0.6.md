@@ -27,7 +27,7 @@
 - [x] **2.1** La mappa si salva davvero? Sì, ma non si diceva dove: ora si vede
 - [x] **2.2** Il mescolamento, misurato
 - [x] **2.3** Quanto si vede il segreto in un'immagine, misurato, e un metodo che non si vede
-- [ ] **2.4** Verifica completa
+- [x] **2.4** Verifica completa, immagine live compresa
 - [ ] **2.5** Prova del maintainer
 
 ## Difetti trovati e corretti
