@@ -106,4 +106,5 @@ class Runner:
             result, error = work(), None
         except Exception as failure:
             result, error = None, failure
-        GLib.idle_add(self._advance, result, error)
+        # Before any drawing: on a slow computer the page that says « wait » would always have something to draw, and wait for ever.
+        GLib.idle_add(self._advance, result, error, priority=GLib.PRIORITY_DEFAULT)

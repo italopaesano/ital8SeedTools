@@ -1664,6 +1664,21 @@ def words_cover_by_themselves(r: Robot) -> None:
     assert left() in (2, 3)  # what was asked for the code is over
 
 
+def slow_computer(r: Robot) -> None:
+    """Every drawing takes longer than the time between two of them, as on an old computer without a graphics card: results arrive all the same."""
+    for kind in (page.BusyPage, sea.SeaMap, hideout.GroundMap):
+        name = "_draw" if kind is page.BusyPage else "draw"
+        setattr(kind, name, lambda self, *arguments, real=getattr(kind, name): (time.sleep(0.05), real(self, *arguments))[1])
+    working, protection.STRENGTHS[0] = kdf.derive, ("argon2id", QUICK)
+    kdf.derive = lambda *arguments: (time.sleep(1), working(*arguments))[1]  # long enough for the page that says « wait »
+    straight_to_the_chest(r)
+    r.click("La nascondo")
+    plan(r)
+    note_secret(r)
+    r.wait("Il nascondiglio", 40)
+    assert journey(r).closed == {ground.CRYPT}
+
+
 def environment_changes(r: Robot) -> None:
     """One question, at the first action; the line at the bottom follows the cable (R-AMB-2)."""
     good = [envcheck.Check(name, True) for name in ("network", "swap", "disks", "chip")]
@@ -1941,7 +1956,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, slow_computer, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

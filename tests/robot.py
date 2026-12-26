@@ -56,7 +56,7 @@ def on_screen(work, patience=30):
             result.append((None, error))
         done.set()
 
-    GLib.idle_add(run)
+    GLib.idle_add(run, priority=GLib.PRIORITY_DEFAULT)  # before the drawings, like the clicks of a person
     if not done.wait(patience):
         raise TimeoutError("the interface does not answer")
     value, error = result[0]

@@ -82,7 +82,7 @@ class Miniatures:
     def _work(self) -> None:
         while (wanted := self._asked.get()) is not None:
             path, side, ready = wanted
-            GLib.idle_add(self._deliver, path, side, ready, _shrink(path, side))
+            GLib.idle_add(self._deliver, path, side, ready, _shrink(path, side), priority=GLib.PRIORITY_DEFAULT)
 
     def _deliver(self, path: str, side: int, ready: Callable, surface: cairo.ImageSurface | None) -> None:
         if self._working:
