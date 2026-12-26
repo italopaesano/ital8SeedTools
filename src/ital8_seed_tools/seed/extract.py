@@ -47,3 +47,6 @@ def word_indexes(words: list[str]) -> list[int]:
 def seedqr_digits(words: list[str]) -> str:
     """Standard SeedQR: the index of each word, from 0, on four digits (R-EST-1)."""
     return "".join(f"{index:04d}" for index in word_indexes(words))
+
+
+CODES = {"numbers": seedqr_digits, "words": " ".join}  # what a QR code can hold

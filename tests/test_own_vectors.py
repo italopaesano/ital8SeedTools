@@ -37,7 +37,6 @@ def test_the_document_shows_the_same_values():
     accepted = own_vectors.accepted()
     for name in ("SEEDJSON-1", "RECIPE-1"):
         del accepted[name]["json"]  # the document gives their inputs and their hash
-    del accepted["STEGO-3"]  # by definition the same values as STEGO-1
     for name in ("WRAP-1", "PACK-1", "PACK-2", "PACK-3"):
         del accepted[name]["sha256"]  # the document describes the content
     for value in values(accepted):
@@ -50,7 +49,6 @@ def test_self_test(test):
 
 
 @pytest.mark.parametrize("file, change, group", [
-    ("stego.json", lambda data: data["ORDER-2"].append(0), "old_steganography"),
     ("stego.json", lambda data: data["STEGO-5"]["changed"].pop(), "steganography"),
     ("files.json", lambda data: data["SEEDJSON-1"].update(sha256="00"), "file_formats"),
     ("gen.json", lambda data: data["vectors"]["GEN-ACC-1"].update(words24="abandon"), "generation"),

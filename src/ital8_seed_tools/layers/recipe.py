@@ -5,7 +5,7 @@ import re
 from dataclasses import dataclass, field
 
 from ..base.buildinfo import FLAKE_LOCK_SHA256, program
-from ..base.errors import CorruptError, UsageError
+from ..base.errors import CorruptError, I8stError, UsageError
 from ..base.messages import text
 from ..seed.password import KINDS
 from . import canonical_json, stego
@@ -123,13 +123,14 @@ def parse(data: bytes) -> Recipe:
         and all(isinstance(item, dict) and item.get("type") in TYPES for item in layers)
         and all(isinstance(item.get("params"), dict) for item in layers if "kdf" in item)
         and not any(item["type"] in CONTENTS for item in layers[:-1])
+        and all(type(item.get("method_version")) is int for item in layers if item["type"] == PNG)
         and isinstance(value.get("program"), dict)
         and all(isinstance(value.get(name, ""), str) for name in ("fingerprint", "location"))
     )
     if not valid:
         raise CorruptError("no-recipe")
     for item in layers:
-        if item["type"] == PNG:
-            check_format(item.get("method_version"), stego.METHOD_VERSION)
+        if item["type"] == PNG and item["method_version"] != stego.METHOD_VERSION:
+            raise I8stError("image-method", version=item["method_version"])
     canonical_json.parse_timestamp(value.get("created"))
     return Recipe(layers, value["created"], value["program"], value.get("fingerprint") or None, value.get("location") or None)

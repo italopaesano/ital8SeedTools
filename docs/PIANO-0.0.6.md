@@ -11,11 +11,15 @@
 | 3 | Le prove dell'interfaccia girano solo in un recinto | Presa dopo un errore: vedi sotto |
 | 4 | Un controllo statico entra nella verifica completa: solo le regole che trovano errori, non quelle di stile | Da rivedere |
 | 5 | Chiavetta tolta e disco pieno: bene i controlli fatti, non si va oltre | Maintainer |
-| 6 | Steganografia nuova, versione 2, con la 1 solo in lettura | Da rivedere |
+| 6 | Steganografia nuova, versione 2; la 1 non si legge più | Maintainer |
 | 7 | Le immagini piatte o senza colore si rifiutano, invece di avvisare soltanto | Da rivedere |
 | 8 | Al massimo 18.000 byte in un'immagine, dove prima una foto da 12 milioni di pixel ne teneva 45.000 | Da rivedere |
 | 9 | La password dell'immagine passa da 64 MiB a 1 GiB: chi non ha tanta memoria libera deve rinunciare alla parete | Da rivedere |
 | 10 | La prima stesura della versione 2, mai arrivata su `main`, è stata sostituita e non si legge più | Da rivedere |
+| 11 | Le parole si possono copiare negli appunti, anche senza vederle | Maintainer |
+| 12 | Restano negli appunti 60 secondi, e chi le ha copiate può premere « Ho finito » senza averle viste | Da rivedere |
+| 13 | Due codici QR: i numeri e le parole | Maintainer |
+| 14 | Nelle cartelle si sceglie l'ordine; le cartelle restano sempre prima dei file | Maintainer; la seconda parte da rivedere |
 
 ## Fatto
 
@@ -34,7 +38,12 @@
 - [x] **3.1** Avvisi di GTK sul terminale, tolti
 - [x] **3.2** Un secondo giro sulla steganografia
 - [x] **3.3** Verifica completa, immagine live compresa
-- [ ] **3.4** Ok del maintainer per `main`
+- [x] **4.1** Tolto il metodo vecchio delle immagini
+- [x] **4.2** « Copia » negli appunti, provato anche sul vero GNOME
+- [x] **4.3** Due codici QR, letti da un vero lettore
+- [x] **4.4** Ordine nelle cartelle
+- [ ] **4.5** Verifica completa
+- [ ] **4.6** Ok del maintainer per `main`
 
 ## Difetti trovati e corretti
 

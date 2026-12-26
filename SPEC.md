@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.9 (bozza) · 26/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 1.9 (bozza) · 27/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -81,10 +81,8 @@ Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge 
 | `layers/archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
 | `layers/limits` | `py7zr` con un limite ai numeri che trova negli archivi (R-REC-6) |
 | `layers/stego` | Steganografia: metodo lsb-perm versione 2 su PNG (Format §7) |
-| `layers/stego_old` | La versione 1, solo in lettura, per le immagini fatte fino alla 0.0.5 (Format §7.2) |
 | `layers/cover` | L'immagine scelta, e la sua copia ritagliata e rimpicciolita a caso (R-STEGO-7) |
 | `layers/coins` | Arrotondamento con la moneta: dove si nasconde un bit senza lasciare tracce (R-STEGO-3) |
-| `layers/keystream` | Il flusso di ChaCha20, a pezzi: dove stanno le cose in un'immagine |
 | `layers/png` | Lettura e scrittura delle immagini che nascondono qualcosa, con controlli severi |
 | `layers/pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
 | `layers/chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
@@ -125,7 +123,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 
 ### 4.2 Regole su disco, memoria e segreti
 
-- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti. Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK, Mesa e fontconfig scrivono da soli cache in `~/.cache`: prima di avviare l'interfaccia si indicano cartelle che non possono esistere (verificato il 23/12/2026). Il catalogo dei caratteri del programma è già pronto nel pacchetto, così fontconfig non deve scriverlo e non protesta sul terminale. Anche il salvataggio della memoria dopo un errore (core dump) è disattivato. L'unica eccezione la chiede l'utente: chi stampa la ricetta la affida al sistema di stampa, che ne conserva una copia (verificato il 25/12/2026), e la pagina lo dice. Parole e password non si stampano mai.
+- **R-AMB-3.** Il programma scrive su disco solo i file d'uscita scelti dall'utente (backup e ricetta). Nessun file temporaneo, nessun log, nessun uso degli appunti per i segreti, tranne le parole della seed quando lo chiede l'utente (R-EST-6). Tutti i passaggi intermedi, 7z compreso, avvengono in memoria (`io.BytesIO`). GTK, Mesa e fontconfig scrivono da soli cache in `~/.cache`: prima di avviare l'interfaccia si indicano cartelle che non possono esistere (verificato il 23/12/2026). Il catalogo dei caratteri del programma è già pronto nel pacchetto, così fontconfig non deve scriverlo e non protesta sul terminale. Anche il salvataggio della memoria dopo un errore (core dump) è disattivato. L'unica eccezione la chiede l'utente: chi stampa la ricetta la affida al sistema di stampa, che ne conserva una copia (verificato il 25/12/2026), e la pagina lo dice. Parole e password non si stampano mai.
 - **R-AMB-5.** I segreti propri del programma stanno in `bytearray` e vengono sovrascritti a fine sessione.
 - **R-AMB-5a.** Limite dichiarato: oggetti immutabili di Python e testi dei widget GTK non si possono sovrascrivere. La protezione reale è lo spegnimento del sistema live; per questo, a fine sessione, l'interfaccia invita a spegnere.
 
@@ -281,11 +279,12 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 
 ### 6.7 Presentazione e controllo
 
-- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un SeedQR Standard: QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner. Parole e QR hanno ciascuno il suo pulsante, presenti da subito. Si ricoprono da soli alla fine di un conto alla rovescia, scritto in un angolo e senza suoni: 60 secondi per le parole e per le password, 10 per il QR. Un pulsante porta il conto a 120 secondi; un altro ricopre subito. Si possono rivedere finché non si finisce (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
+- **R-EST-1.** Le parole, numerate e in caratteri grandi, sono coperte finché non si chiede di scoprirle; al loro posto si può vedere un codice QR, di due tipi a scelta: un SeedQR Standard, cioè un QR numerico con gli indici BIP39 delle parole (da 0) scritti su 4 cifre ciascuno, come nella specifica SeedSigner; oppure le parole stesse, separate da spazi. Accanto al codice c'è scritto che cosa contiene. Parole e QR hanno ciascuno il suo pulsante, presenti da subito. Si ricoprono da soli alla fine di un conto alla rovescia, scritto in un angolo e senza suoni: 60 secondi per le parole e per le password, 10 per il QR. Un pulsante porta il conto a 120 secondi; un altro ricopre subito. Si possono rivedere finché non si finisce (D7). Lo schermo avvisa di non fotografare il QR con un dispositivo connesso.
 - **R-EST-2.** Il controllo della trascrizione è facoltativo (D50): tre parole in posizioni scelte con byte del kernel, oppure tutte. L'esito dice quali parole non coincidono.
 - **R-EST-3.** Dal controllo si torna sempre alle parole, che si possono rivedere e ricontrollare quante volte si vuole.
 - **R-EST-4.** Quando si esce o si finisce si sovrascrivono i `bytearray` dei segreti. La pagina finale ricorda che solo lo spegnimento cancella tutta la memoria; il programma non spegne il computer (D51).
 - **R-EST-5.** Insieme alle parole, e nella pagina finale, compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato senza passphrase (D3, D35).
+- **R-EST-6.** Un pulsante copia le parole della seed negli appunti, anche senza mostrarle, per 60 secondi (D87). Gli appunti sono di tutti i programmi, e GNOME ne tiene una copia che rimette a posto quando il programma da cui venivano si chiude (misurato il 27/12/2026). Per questo le parole non si consegnano: si danno ogni volta a chi incolla. Chi le chiede nel primo mezzo secondo è un programma, non una persona, e riceve il vuoto; scaduto il tempo, premuto il pulsante o chiusa la finestra, riceve il vuoto chiunque. Chi copia ha avuto le parole, quindi può andare avanti come chi le ha viste. Le password non si copiano.
 
 ## 7. Strati di protezione
 
@@ -317,7 +316,7 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
 ### 7.2 Steganografia: lsb-perm versione 2
 
-Formato: Format Specification §7, con le precisazioni seguenti. La versione 1 si legge soltanto.
+Formato: Format Specification §7, con le precisazioni seguenti. La versione 1, usata fino alla 0.0.5, è stata tolta: nessuno l'aveva usata per una seed (D86).
 
 - **R-STEGO-1.** Chi ha l'immagine in mano, e non la password, non deve poter dire se nasconde qualcosa: né con una statistica, né rifacendo il JPEG da cui veniva, né confrontandola con l'originale. Un'immagine col segreto e una senza escono con la stessa probabilità, esattamente (Format §7.1).
 - **R-STEGO-2.** Per nascondere si accetta qualunque PNG o JPEG a colori. Per leggere, solo PNG a 8 bit per canale, RGB o RGBA; tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita è RGB, non interlacciata, senza metadati tranne il profilo colore.
@@ -377,7 +376,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 | Comando | Ingresso | Uscita | Opzioni principali |
 | --- | --- | --- | --- |
 | `i8st-gen` | Interfaccia GTK per i giochi | `seed.json` (solo verso un altro comando), senza mostrare le parole | `--parole 12/24`; se manca, si sceglie alla fine |
-| `i8st-show` | `seed.json` | Parole o SeedQR sul terminale | `--qr` |
+| `i8st-show` | `seed.json` | Parole o codice QR sul terminale | `--qr` (i numeri, SeedQR), `--qr-parole` (le parole) |
 | `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, `--parametro NOME=VALORE` per la KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta`, `--fingerprint` e `--luogo` per i campi facoltativi della ricetta |
 | `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
 | `i8st-reveal` | PNG | Busta | — |
@@ -393,7 +392,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 
 - **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio quattro percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup», «Stampa una mappa».
 - **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti e chiude il programma (D34, D51).
-- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
+- **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. L'unica via verso gli appunti è il pulsante di R-EST-6. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
 | --- | --- |
@@ -408,7 +407,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 
 - **R-GUI-4.** La pagina Fine mostra fingerprint e file scritti, ricorda di spegnere il computer (R-EST-4) e offre «Esci» o un'altra operazione.
 - **R-GUI-5.** Se il contenuto recuperato non è una seed, una schermata ne mostra nome e dimensione e chiede dove salvarlo.
-- **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Le cartelle si vedono a icone, con le miniature delle immagini, i posti abituali in alto e il percorso, di cui si può toccare ogni passo; un clic apre una cartella, due non ne aprono due. Un file si può anche trascinare sulla pagina. Per l'immagine di copertura c'è un riquadro con l'anteprima grande, che dice subito se va bene. Miniature e anteprime stanno solo in memoria, e si decodificano solo PNG e JPEG. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
+- **R-GUI-6.** I file si scelgono dentro la finestra, con le chiavette in primo piano: il selettore di GTK registrerebbe i nomi dei file recenti. Le cartelle si vedono a icone, con le miniature delle immagini, i posti abituali in alto e il percorso, di cui si può toccare ogni passo; un clic apre una cartella, due non ne aprono due. Si possono ordinare per nome, ultima modifica, tipo o dimensione, nei due versi; le cartelle vengono sempre prima, e la scelta vale fino alla chiusura del programma (D88). Un file si può anche trascinare sulla pagina. Per l'immagine di copertura c'è un riquadro con l'anteprima grande, che dice subito se va bene. Miniature e anteprime stanno solo in memoria, e si decodificano solo PNG e JPEG. Una destinazione in memoria, che sparirebbe allo spegnimento, produce un avviso.
 - **R-GUI-7.** Quattro temi, Tavolo e Scacchi, ciascuno scuro e chiaro (D55). Quello iniziale è nelle impostazioni; dal menu si cambia per la sola sessione, perché il programma non scrive le impostazioni (R-SET-1). Giochi e mappe si muovono; le pagine delle parole e delle password stanno ferme.
 - **R-GUI-8.** Prima di partire due pagine, che si possono saltare (D56). La prima dice in parole semplici cosa fa il programma, la regola (ogni fonte rafforza la chiave o la lascia com'era, mai più debole), da dove nasce la chiave e come si può nascondere; in alto delle luci si accendono a caso. La seconda ripete le stesse tappe sulle due mappe. «Perché?» le riapre dai giochi e dalle mappe, con in più una terza pagina: quattro lucchetti da rompere, e il forziere resta chiuso finché ne tiene uno.
 - **R-GUI-9.** I percorsi sono viaggi a tappe (D65). Tra una tappa e l'altra una mappa a tutta pagina dice dove si è e cosa si è fatto; in alto resta sempre una striscia con le tappe. Solo la prima tappa è automatica: il computer ha già pescato quando la barca ci arriva. Da lì in poi la barca si muove solo a un clic, anche verso il chip, che pesca quando lei arriva (R-GEN-4). Se il chip non si può leggere la barca salta la sua isola; se fallisce in quel momento, la mappa dice che al suo posto ha pescato il computer.
@@ -448,7 +447,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | --- | --- |
 | Nessun segreto su riga di comando, ambiente o file | R-CLI-2, R-DEP-4 |
 | Nessuna scrittura su disco oltre ai file d'uscita scelti e, se si stampa, al foglio della ricetta | R-AMB-3, R-RIC-8 |
-| Nessun segreto negli appunti o su un terminale non voluto | R-GUI-3, R-CLI-3, R-EST-1 |
+| Nessun segreto negli appunti senza che lo si chieda, o su un terminale non voluto | R-GUI-3, R-EST-6, R-CLI-3, R-EST-1 |
 | Segreti sovrascritti, e invito a spegnere | R-AMB-5, R-AMB-5a, R-EST-4 |
 | Una seed già vista non può cambiare | R-F3-3 |
 | La stima incoraggia, non garantisce | R-STIMA-1 |
@@ -471,7 +470,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-12.** Lettura del TPM: il parser si verifica su risposte registrate (successo, risposta corta, codici di riprova, errore, risposta troncata).
 - **R-TEST-13.** Nessuna scrittura su disco durante una sessione: verificato con una cartella temporanea vuota e il tracciamento delle chiamate di sistema (`strace -e trace=openat,creat`).
 - **R-TEST-14.** I fogli della ricetta si rileggono dal PDF, per ogni catena, stile e formato: ogni parola è al suo posto, dentro i margini e non coperta da altre. La stampa si prova in una macchina virtuale con il suo sistema di stampa.
-- **R-TEST-15.** I backup fatti da ogni versione pubblicata, con il programma di quella versione, stanno in `tests/backups` e si devono aprire sempre. Una versione senza i suoi non si pubblica.
+- **R-TEST-15.** I backup fatti da ogni versione pubblicata, con il programma di quella versione, stanno in `tests/backups` e si devono aprire sempre. Una versione senza i suoi non si pubblica. Unica eccezione, decisa quando nessuno ne aveva: le immagini fatte fino alla 0.0.5 (D86).
 - **R-TEST-16.** Qualunque file, comunque rovinato, produce un errore previsto, in poco tempo, e mai un comando per il terminale. Lo provano dati inventati, sempre uguali nelle costruzioni e sempre nuovi nella caccia ai difetti.
 - **R-TEST-17.** Ogni chiamata del sistema può fallire mentre si salva: l'errore si mostra, la sessione resta aperta, e il file di prima è intero.
 - **R-TEST-18.** L'interfaccia si prova anche usandola a caso. Queste prove girano solo dove il computer vero non esiste: nel recinto di `dev/recinto.sh` o in una costruzione di Nix.
@@ -503,8 +502,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D7 Scomparsa della visualizzazione | Conto alla rovescia silenzioso, in numeri: 60 secondi per le parole, 10 per il QR; 120 solo se si chiede più tempo (R-EST-1) | Decisa |
 | D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
 | D9 Lingua della specifica del formato | Inglese | Decisa |
-| D10 KDF della steganografia | Argon2id a 1 GiB, una passata; 64 MiB nella versione 1 | Decisa, da rivedere |
-| D11 Soglia del carico nascosto | Un blocco di 64 byte ogni 24.000 pixel, al massimo 18.000 byte (Format §7.1); nella versione 1 era l'1 % dei bit | Decisa, da rivedere |
+| D10 KDF della steganografia | Argon2id a 1 GiB, una passata | Decisa, da rivedere |
+| D11 Soglia del carico nascosto | Un blocco di 64 byte ogni 24.000 pixel, al massimo 18.000 byte (Format §7.1) | Decisa, da rivedere |
 | D12 Ricetta | Generata dal programma, custodita separata dal backup | Decisa |
 | D13 Steganografia nella procedura manuale | Solo dalla specifica, senza decodificatore distribuito | Decisa |
 | D14 Supporto della procedura | Carta e copia digitale nel kit | Decisa |
@@ -578,7 +577,11 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
 | D83 Licenza | GPL versione 3 | Decisa |
 | D84 Prove | Oltre agli esempi: dati inventati, guasti a ogni chiamata del sistema, uso a caso dell'interfaccia, backup di ogni versione, codice rotto in automatico per controllare le prove (`tests/README.md`) | Decisa |
-| D85 Steganografia | Metodo nuovo, versione 2: somma di pezzi e arrotondamento con la moneta; la 1 si riconosceva quasi sempre nelle schermate e nelle foto JPEG di qualità fino a 85 (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
+| D85 Steganografia | Metodo nuovo, versione 2: somma di pezzi e arrotondamento con la moneta; la 1 si riconosceva quasi sempre nelle schermate e nelle foto JPEG di qualità fino a 85 (misurato) (R-STEGO-1–7) | Decisa, da rivedere |
+| D86 Immagini fatte fino alla 0.0.5 | Non si leggono più: nessuna seed era stata salvata così | Decisa |
+| D87 Parole negli appunti | Un pulsante, anche senza mostrarle; per 60 secondi, e date solo a chi incolla (R-EST-6) | Decisa; i modi e la durata da rivedere |
+| D88 Ordine nelle cartelle | Nome, ultima modifica, tipo, dimensione, nei due versi (R-GUI-6) | Decisa |
+| D89 Due codici QR | Uno con i numeri (SeedQR), uno con le parole separate da spazi (R-EST-1) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -593,4 +596,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
-| 1.9 (bozza) | 26/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85) |
+| 1.9 (bozza) | 27/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89) |

@@ -8,7 +8,7 @@ from ..base.messages import LANGUAGES, speak, text
 from ..seed import sources
 from ..seed.records import PRESSED, RELEASED
 from ..system import envcheck, settings
-from . import flows, home
+from . import clipboard, flows, home
 from .flow import Path, Progress, Runner
 from .intro import Intro
 from .journey import Strip
@@ -219,6 +219,7 @@ class Window(Gtk.ApplicationWindow):
         if self._leaving or not self._page.asks:
             GLib.source_remove(self._timer)
             self._runner.cancel()
+            clipboard.take_back()
             return False
         self._page.pause()
         saved = text("gui.leave.saved" if self._progress.saved else "gui.leave.unsaved")

@@ -10,6 +10,7 @@ file-exists = "the file already exists and is not overwritten: {path}"
 fingerprint = "the recorded fingerprint does not match the words"
 header = "damaged header"
 image = "damaged image"
+image-method = "the image uses version {version} of the method for hiding, that this program does not read"
 image-size = "unusable image: the limit is {limit} million pixels"
 image-too-plain = "an image with too many flat areas, or without colours: here the changes would show. A colour photograph is needed"
 image-too-small = "the image is too small: at least {pixels} pixels are needed"
@@ -44,6 +45,7 @@ reserved-name = "the name {name} is reserved for seeds: rename the file"
 seed-on-disk = "a seed in the clear is never written to a file: connect the output to another command, for example i8st-show"
 seed-file = "the seed file is damaged"
 terminal-output = "the output cannot be read on a terminal: give a file with -o or connect another command"
+terminal-small = "the terminal window is too small for the code: it takes at least {rows} rows and {columns} columns"
 too-large = "content too large: the limit is {limit} MiB"
 too-many-attempts = "too many attempts"
 too-much-to-hide = "the content is too large for an image: at most {limit} bytes fit"
@@ -184,7 +186,6 @@ generation = "Generation"
 key_derivation = "Key derivation"
 file_formats = "File formats"
 steganography = "Steganography"
-old_steganography = "Steganography, the method up to 0.0.5"
 round_trip = "There and back"
 
 [help]
@@ -201,7 +202,8 @@ words = "number of words; if missing, the interface asks"
 
 [help.show]
 description = "Shows the words of a seed on the terminal, for a limited time."
-qr = "show a SeedQR instead of the words"
+qr = "shows a SeedQR in place of the words: the number of each word in the BIP39 list"
+qr-words = "shows a QR code with the words, separated by spaces"
 
 [help.wrap]
 description = "Inner layer: encrypts a seed or a file."
@@ -590,11 +592,27 @@ no-photos = "Do not photograph the code with a connected device."
 uncover = "Uncover"
 cover = "Cover"
 qr = "Show QR"
+copy = "Copy"
+copy-note = "the words"
+copied = "The words are in the clipboard, for {seconds} seconds."
+copied-detail = "Meanwhile any open program can read them. Then they go away by themselves, even if you close this program."
+take-back = "Remove"
+take-back-note = "the copy"
+returned = "The words are no longer in the clipboard."
+returned-detail = "If you still need them, copy them again."
 plain = "Show words"
 check = "Check"
 check-some = "Three random words"
 check-all = "All the words"
 done = "Finished"
+
+[gui.words.codes]
+numbers = "With the numbers (SeedQR)"
+words = "With the words"
+
+[gui.words.code]
+numbers = "It is a SeedQR: in place of each word there is its number in the BIP39 list, on four digits. A wallet that reads SeedQR finds the {count} words again; an ordinary reader only shows the number."
+words = "These are the {count} words, separated by spaces. Any reader of QR codes shows them in full."
 
 [gui.secret]
 title = "The password of the crypt"
@@ -849,6 +867,17 @@ eject = "Eject"
 ejected = "{name}: you can now remove the stick."
 mount-failed = "USB stick not available: {reason}"
 unreadable = "Not readable: {reason}"
+
+[gui.files.order]
+title = "In which order"
+name-up = "Name, A–Z"
+name-down = "Name, Z–A"
+changed-down = "Newest first"
+changed-up = "Oldest first"
+kind-up = "Kind, A–Z"
+kind-down = "Kind, Z–A"
+size-down = "Largest first"
+size-up = "Smallest first"
 
 [gui.recover]
 title = "Choose the backup"

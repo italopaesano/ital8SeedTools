@@ -4,12 +4,15 @@
 
 ## 0.0.6 — in corso
 
-**Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono, e ora una prova lo controlla a ogni modifica.
+**Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono, tranne le immagini, e ora una prova lo controlla a ogni modifica.
 
 - **Licenza:** GPL versione 3.
-- **L'immagine non dice più che nasconde qualcosa.** Il metodo di prima si riconosceva quasi sempre nelle schermate, che il programma consigliava, e nelle fotografie JPEG di qualità fino a 85; tre volte su dieci in quelle di qualità 90. Quello nuovo usa una copia ritagliata e rimpicciolita a caso, e sceglie solo come arrotondare i valori che stanno quasi a metà fra due numeri. Un'immagine col segreto e una senza escono con la stessa probabilità: un riconoscitore addestrato apposta tira a indovinare, e non distingue nemmeno la copia da quella di un altro programma. I backup di prima si aprono ancora.
+- **L'immagine non dice più che nasconde qualcosa.** Il metodo di prima si riconosceva quasi sempre nelle schermate, che il programma consigliava, e nelle fotografie JPEG di qualità fino a 85; tre volte su dieci in quelle di qualità 90. Quello nuovo usa una copia ritagliata e rimpicciolita a caso, e sceglie solo come arrotondare i valori che stanno quasi a metà fra due numeri. Un'immagine col segreto e una senza escono con la stessa probabilità: un riconoscitore addestrato apposta tira a indovinare, e non distingue nemmeno la copia da quella di un altro programma. **Le immagini fatte fino alla 0.0.5 non si leggono più:** nessuna seed era stata salvata così.
 - **Quale immagine scegliere:** una fotografia a colori, tua, di almeno 480.000 pixel: quelle di qualunque telefono. Disegni piatti e foto in bianco e nero si rifiutano. In un'immagine ci stanno al massimo 18.000 byte; una seed ne occupa 741.
 - **Provare password su un'immagine** costa a chi attacca circa 85 volte di più: ogni tentativo chiede 1 GiB di memoria, prima 64 MiB. A te costa meno di un secondo.
+- **« Copia »:** mette le parole negli appunti per 60 secondi, anche senza mostrarle. Poi si tolgono da sole, anche se chiudi il programma: GNOME ne terrebbe una copia, e il programma non gliela dà.
+- **Due codici QR:** uno con i numeri delle parole (SeedQR, per i portafogli che lo leggono), uno con le parole separate da spazi. Accanto c'è scritto che cosa contengono. Nel terminale: `i8st-show --qr` e `i8st-show --qr-parole`.
+- **File in ordine:** nelle cartelle si sceglie l'ordine per nome, ultima modifica, tipo o dimensione, nei due versi. « foto2 » viene prima di « foto10 ».
 - **La mappa salvata si vede:** l'ultima pagina dice dove sono finiti il file, la mappa e il foglio da stampare. Prima la mappa veniva scritta, ma il suo nome non compariva da nessuna parte.
 - **Terminale pulito:** niente più avvisi di GTK. Uno era un difetto nostro, nei pulsanti che vanno a capo; altri due sono frasi di GTK senza effetti, e si zittiscono solo quelle. Se ne compare uno nuovo, le prove falliscono.
 - **Computer lenti:** la pagina « un momento » poteva restare per sempre, perché il disegno toglieva il turno al risultato.

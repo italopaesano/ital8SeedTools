@@ -196,7 +196,7 @@ Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](test
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D84 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D89 | Italiano |
 | `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |

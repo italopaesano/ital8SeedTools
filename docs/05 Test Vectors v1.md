@@ -1,6 +1,6 @@
 # ital8 seed tools — Test Vectors v1
 
-Dec 19, 2026, revised Dec 26, 2026 · @Italo
+Dec 19, 2026, revised Dec 27, 2026 · @Italo
 
 Known inputs and expected outputs for every part of the [format specification](03%20Format%20Specification%20v1.md) and of the generator, so that any implementation can check itself.
 
@@ -8,7 +8,7 @@ Known inputs and expected outputs for every part of the [format specification](0
 
 Each vector pairs fixed inputs with expected outputs, so that any implementation, including one written by hand during manual recovery, can check itself.
 
-**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-26, at commit `e50470331aa9942b943e0df878ff65dfba3881d7`: B was updated from the documents by the same author as A. STEGO-5 was accepted on the same day in the same way. External vectors (section 2) come from their standards and are never recomputed.
+**Acceptance rule.** An expected output of our own vectors is recorded only when two independent implementations produce it: implementation A, the program itself, and implementation B, written separately, for example in Node. Until then the value reads `PENDING`. All the values below, except the first four of section 5, were accepted on 2026-12-23 with both implementations at commit `de9cbcf45da7aafa67d61cd0b22a2a746cb57740`: A in `src/`, B in `crosscheck/`, written from the documents alone. The generation vectors of section 4 were replaced and accepted again on 2026-12-26, at commit `e50470331aa9942b943e0df878ff65dfba3881d7`: B was updated from the documents by the same author as A. STEGO-5 was accepted on the same day in the same way, and RECIPE-1 again on 2026-12-27, when the method of its image changed. External vectors (section 2) come from their standards and are never recomputed.
 
 **Variants.** Every KDF-dependent group has a fast variant, with small parameters for quick development cycles, and a default variant, with the real parameters, for conformance.
 
@@ -182,13 +182,9 @@ Envelope, `seed.json` and recipe are deterministic and get byte-exact vectors; t
 - **WRAP-1.** A fixed file `wrap-1.7z` kept with the vectors: written by implementation A with the KDF-A-FAST key as password, containing SEEDJSON-1. Check: implementation B derives the key on its own and passes it to `7zz`, which extracts the entry; the result equals SEEDJSON-1 byte for byte. Implementation B does not reimplement the 7z format, exactly like the manual procedure.
 - **PACK-1, PACK-2.** Two fixed files kept with the vectors, `pack-1.7z` and `pack-2.zip` (AES-256), whose password is `PW_ACCENTS` exactly as typed, without normalization. Each contains the entry `prova.txt` with the 16 ASCII bytes `ital8-seed-tools`. Check: both implementations open them with the password as typed, and neither file opens with the NFKD form.
 - **PACK-3.** Open ZIP (format specification, section 8.1): a fixed file kept with the vectors, `open-1.zip`, without password, with the same entry and content as PACK-1. Check: both implementations recognize it as an open ZIP, and not as an outer container, and read its entry. Added on 2026-12-25.
-- **RECIPE-1.** The JSON block of a recipe for the full chain: `recipe` 1, `created` `TIME_1`, `program` `PROGRAM_1` plus `flake_lock_sha256` equal to 64 zeros, no `fingerprint` and no `location`. Layers, in order: `7z-outer` with `file` `backup.7z`; `png-lsb-perm` with `file` `foto.png`, the method, in its version 1, and the KDF of section 7.2 of the format specification; `envelope` with `file` `busta.i8st` and the KDF of KDF-A-FAST; `7z-inner`; `seed-json`. Every `sha256` is the SHA-256 of the ASCII layer type, for example of `7z-outer`. Expected: SHA-256 of the canonical bytes `69cf5b7e68401f631d861d1d88b686fff5e14873c4d27bc3149473c522631da3`. Check: from a Markdown file containing the block, the parser yields the same layer types in the same order.
+- **RECIPE-1.** The JSON block of a recipe for the full chain: `recipe` 1, `created` `TIME_1`, `program` `PROGRAM_1` plus `flake_lock_sha256` equal to 64 zeros, no `fingerprint` and no `location`. Layers, in order: `7z-outer` with `file` `backup.7z`; `png-lsb-perm` with `file` `foto.png`, the method and the KDF of section 7 of the format specification; `envelope` with `file` `busta.i8st` and the KDF of KDF-A-FAST; `7z-inner`; `seed-json`. Every `sha256` is the SHA-256 of the ASCII layer type, for example of `7z-outer`. Expected: SHA-256 of the canonical bytes `d164b4a24644bf18579d5d5bd093aa0f4449dd59d0888027d101d85dd9ac5426`. Check: from a Markdown file containing the block, the parser yields the same layer types in the same order.
 
 ## 7. Steganography vectors (printable)
-
-STEGO-5 is for version 2 of the method, the one in use; the others are for version 1 (format specification, section 7.2), that readers still support.
-
-### 7.1 Version 2
 
 STEGO-5 can be rebuilt from this page alone, without any file: it is the vector printed in the recovery kit for the manual procedure.
 
@@ -238,45 +234,7 @@ This image hides nothing: the first four bytes are a length above 124. To hide t
 | Decoded length | 8 |
 | Decoded payload | `I8STtest` |
 
-With the password `wrong password` the decoded data MUST fail the success check. The values are changed here in the simplest way, that can be done by hand: it is good for testing a reader, not for hiding (format specification, section 7.1). Added on 2026-12-26.
-
-### 7.2 Version 1
-
-STEGO-1 can also be rebuilt from this page alone.
-
-```text
-cover: 80 pixels wide, 50 high, RGB, 8 bits per channel
-for y in 0…49, x in 0…79:
-    R = (7·x + 13·y) mod 256
-    G = (11·x + 3·y) mod 256
-    B = (x·y) mod 256
-N = 12000 carriers; capacity 1 % → at most 120 bits
-password: photo hidden layer test     (PW_STEGO: 23 ASCII characters)
-payload:  ASCII "I8STtest" (8 bytes) → M = 32 + 64 = 96 bits
-```
-
-| Value | Expected |
-| --- | --- |
-| Salt, defined in section 7.2 of the format specification | `f0f11236f03c540e4194ca1cf7ee70fc556110bf0ce9d959aa8be1868c5e0c4c` |
-| Key K | `cbc51f646734894db4e9ed9dd9523fcbd30e197f25c25575657e03072b473ebb` |
-| First 4 keystream bytes, and the big-endian uint32 they form | `959e8b6c`, 2510195564 |
-| `order[0]` … `order[15]` | 11564, 4293, 11618, 7806, 3774, 3318, 3476, 8725, 1946, 8213, 7602, 8529, 9779, 7183, 10609, 9134 |
-| SHA-256 of the stego carrier values, in carrier order | `e1efab948f5dfa4748b05050d25c3bfe6ca92d8f7eb2d229de14773e452c94ca` |
-| Decoded length | 8 |
-| Decoded payload | `I8STtest` |
-
-Two more vectors check the shuffle alone: STEGO-1 is too small to notice a decoder that skips the rejection of unfair words or the swap. Both use the key K = `00 01 … 1f` (32 bytes) directly, without password or salt.
-
-| ID | N | Expected |
-| --- | --- | --- |
-| ORDER-1 | 40 | all of `order`, 40 entries: 13, 9, 1, 11, 39, 5, 28, 15, 7, 20, 3, 4, 34, 33, 6, 2, 0, 36, 10, 21, 16, 14, 32, 38, 37, 25, 23, 12, 26, 29, 31, 22, 17, 18, 35, 30, 19, 24, 27, 8 |
-| ORDER-2 | 3000000000 | `order[0]` … `order[7]`: 972893053, 2377974648, 2318784625, 2999745871, 723766507, 2724209584, 1057943407, 986218347 |
-
-**STEGO-2.** The same stego image read with the password `wrong password`: the decoded data MUST fail the success check, either through a length above the capacity or through unknown leading bytes.
-
-**STEGO-3.** The cover of STEGO-1 with an alpha channel, A = (5·x + 9·y) mod 256, colour type RGBA. Alpha is not a carrier: every value in the table above MUST be the same, and the alpha values MUST be unchanged after embedding.
-
-**STEGO-4.** The key K for the cover of STEGO-1 with the password `perché così` (`PW_ACCENTS`: é and ì typed as single characters, normalized to NFKD before the KDF): `fafca0424fae02a8b9d3d8ecc3d9c6ff4bba3896e5fd6e3c37fcfbd9d1fc3c95`. The steganography password is chosen by the user, so it can contain accents.
+With the password `wrong password` the decoded data MUST fail the success check. The values are changed here in the simplest way, that can be done by hand: it is good for testing a reader, not for hiding (format specification, section 7.1). Added on 2026-12-26. STEGO-1 to STEGO-4, ORDER-1 and ORDER-2 belonged to version 1 of the method, and were withdrawn with it on 2026-12-27.
 
 ## 8. Storage and versioning
 

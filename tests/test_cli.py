@@ -194,6 +194,15 @@ def test_seedqr(shell):
     assert result.code == 0 and "abandon" not in result.screen and "▄" in result.screen
 
 
+def test_a_code_with_the_words(shell):
+    """Larger than the other one: in a small window it would lose its beginning, and the command says so before drawing it."""
+    small = shell("stty rows 24 cols 80; i8st-show --qr-parole seed.json", [])
+    assert small.code == 2 and "troppo piccola" in small.screen and "▄" not in small.screen
+    large = shell("stty rows 60 cols 80; i8st-show --qr-parole seed.json", [(r"Non fotografare[\s\S]*Premi un tasto", " ")])
+    assert large.code == 0 and "abandon" not in large.screen and "▄" in large.screen
+    assert shell("i8st-show --qr --qr-parole seed.json", []).code == 2
+
+
 def test_wrong_passwords(shell):
     (shell.folder / "b").write_bytes(wrap.wrap(Entry("seed.json", SEED), "giusta", params=FAST))
     wrong = [(r"Password dello strato interno.*: $", "sbagliata\n")] * 3

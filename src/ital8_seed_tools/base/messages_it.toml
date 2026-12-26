@@ -10,6 +10,7 @@ file-exists = "il file esiste già e non viene sovrascritto: {path}"
 fingerprint = "il fingerprint registrato non corrisponde alle parole"
 header = "intestazione danneggiata"
 image = "immagine danneggiata"
+image-method = "l'immagine usa la versione {version} del metodo per nascondere, che questo programma non legge"
 image-size = "immagine non utilizzabile: il limite è {limit} milioni di pixel"
 image-too-plain = "immagine con troppe zone uniformi o senza colore: qui i ritocchi si noterebbero. Serve una fotografia a colori"
 image-too-small = "immagine troppo piccola: servono almeno {pixels} pixel"
@@ -44,6 +45,7 @@ reserved-name = "il nome {name} è riservato alle seed: rinomina il file"
 seed-on-disk = "una seed in chiaro non si scrive su file: collega l'uscita a un altro comando, per esempio i8st-show"
 seed-file = "il file della seed è danneggiato"
 terminal-output = "l'uscita non è leggibile su un terminale: indica un file con -o o collega un altro comando"
+terminal-small = "finestra del terminale troppo piccola per il codice: servono almeno {rows} righe e {columns} colonne"
 too-large = "contenuto troppo grande: il limite è {limit} MiB"
 too-many-attempts = "troppi tentativi"
 too-much-to-hide = "contenuto troppo grande per un'immagine: ci stanno al massimo {limit} byte"
@@ -184,7 +186,6 @@ generation = "Generazione"
 key_derivation = "Derivazione delle chiavi"
 file_formats = "Formati dei file"
 steganography = "Steganografia"
-old_steganography = "Steganografia, il metodo fino alla 0.0.5"
 round_trip = "Andata e ritorno"
 
 [help]
@@ -201,7 +202,8 @@ words = "numero di parole; se manca, lo chiede l'interfaccia"
 
 [help.show]
 description = "Mostra le parole di una seed sul terminale, per un tempo limitato."
-qr = "mostra un SeedQR al posto delle parole"
+qr = "mostra un SeedQR al posto delle parole: il numero di ogni parola nell'elenco BIP39"
+qr-words = "mostra un codice QR con le parole, separate da spazi"
 
 [help.wrap]
 description = "Strato interno: cifra una seed o un file."
@@ -590,11 +592,27 @@ no-photos = "Non fotografare il codice con un dispositivo connesso."
 uncover = "Scopri"
 cover = "Copri"
 qr = "Mostra QR"
+copy = "Copia"
+copy-note = "negli appunti"
+copied = "Le parole sono negli appunti, per {seconds} secondi."
+copied-detail = "Intanto ogni programma aperto può leggerle. Poi si tolgono da sole, anche se chiudi questo programma."
+take-back = "Togli"
+take-back-note = "la copia"
+returned = "Le parole non sono più negli appunti."
+returned-detail = "Se ti servono ancora, copiale di nuovo."
 plain = "Mostra parole"
 check = "Controlla"
 check-some = "Tre parole a caso"
 check-all = "Tutte le parole"
 done = "Ho finito"
+
+[gui.words.codes]
+numbers = "Con i numeri (SeedQR)"
+words = "Con le parole"
+
+[gui.words.code]
+numbers = "È un SeedQR: al posto di ogni parola c'è il suo numero nell'elenco BIP39, su quattro cifre. Un portafoglio che legge i SeedQR ritrova le {count} parole; un lettore comune mostra solo il numero."
+words = "Sono le {count} parole, separate da spazi. Qualunque lettore di codici QR le mostra per intero."
 
 [gui.secret]
 title = "La password della cripta"
@@ -849,6 +867,17 @@ eject = "Espelli"
 ejected = "{name}: ora puoi togliere la chiavetta."
 mount-failed = "Chiavetta non disponibile: {reason}"
 unreadable = "Non leggibile: {reason}"
+
+[gui.files.order]
+title = "In che ordine"
+name-up = "Nome, A–Z"
+name-down = "Nome, Z–A"
+changed-down = "Prima i più recenti"
+changed-up = "Prima i più vecchi"
+kind-up = "Tipo, A–Z"
+kind-down = "Tipo, Z–A"
+size-down = "Prima i più grandi"
+size-up = "Prima i più piccoli"
 
 [gui.recover]
 title = "Scegli il backup"

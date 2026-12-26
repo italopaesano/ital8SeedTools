@@ -1,6 +1,7 @@
 """Backups made by every released version, with that version's own program: they must open for ever (Format §10).
 
 They are made by `dev/old_backups.py` and never touched again. If one of these tests fails, somebody's backup would no longer open.
+One exception, decided when nobody had any: the images made up to 0.0.5 are no longer read, and are not here (R-TEST-15).
 """
 
 import contextlib

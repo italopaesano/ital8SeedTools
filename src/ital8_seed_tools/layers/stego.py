@@ -4,12 +4,14 @@ The key gives a piece of 64 bytes to each value of the image. The hidden bytes a
 the odd values: no single value says anything, and `coins` finds which ones to make odd.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
+
 from ..base.errors import CorruptError, UsageError, VerifyError
-from . import coins, cover, kdf, png, stego_old
+from . import coins, cover, kdf, png
 from .detect import layer_of
-from .keystream import pieces
 
 METHOD, METHOD_VERSION = "lsb-perm", 2
 PARAMS = {"memory_kib": 1048576, "passes": 1, "lanes": 4, "version": 19}  # to try passwords on an image must be slow
@@ -52,13 +54,22 @@ def key_of(picture: png.Picture, password: str) -> bytes:
     return kdf.derive(kdf.ARGON2ID, PARAMS, password, salt_of(picture))
 
 
+def pieces(key: bytes) -> Iterator[bytes]:
+    """ChaCha20 from counter 0 and a zero nonce, a block at a time: what it makes of zeros is the keystream."""
+    source, zeros = Cipher(algorithms.ChaCha20(key, bytes(16)), mode=None).encryptor(), bytes(1024 * BLOCK)
+    while True:
+        chunk = source.update(zeros)
+        for start in range(0, len(chunk), BLOCK):
+            yield chunk[start : start + BLOCK]
+
+
 def sums(picture: png.Picture, key: bytes, kept: dict[int, int]) -> list[int]:
     """The hidden blocks. The values in `kept` are left out: for them it receives their piece."""
     blocks = picture.width * picture.height // PIXELS_PER_BLOCK
     if not blocks:
         raise CorruptError("nothing-hidden")
     carriers = b"".join(picture.values[start + coins.SKIPPED : start + coins.PERIOD] for start in range(0, len(picture.values), coins.PERIOD))
-    source = pieces(key, BLOCK)
+    source = pieces(key)
     result = [int.from_bytes(next(source), "big") for _ in range(blocks)]
     for number, (value, piece) in enumerate(zip(carriers, source)):
         if number in kept:
@@ -102,9 +113,5 @@ def hide(canvas: Canvas, payload: bytes, password: str) -> bytes:
 
 
 def reveal(image: bytes, password: str) -> bytes:
-    """The image does not say how it was made: first the method of today, then the old one."""
     picture = png.read(image)
-    try:
-        return extract(picture, key_of(picture, password))
-    except CorruptError:
-        return stego_old.extract(picture, password)
+    return extract(picture, key_of(picture, password))

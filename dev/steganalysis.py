@@ -2,8 +2,8 @@
 
 Usage: nix develop .#steganalysis --command python dev/steganalysis.py [COPIES_OF_EACH_PHOTOGRAPH]
 
-Every eye is shown the same images twice, with and without a secret, first with the method used until 0.0.5 and then with the
-one of today. If an eye does not see the old one, what it says of the new one is worth nothing. It takes a quarter of an hour.
+Every eye is shown the same images twice, with and without a secret: first with the method of the textbooks, that the program
+used until 0.0.5, and then with ours. If an eye does not see the first one, what it says of ours is worth nothing. It takes a quarter of an hour.
 """
 
 import glob
@@ -15,7 +15,6 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from own_vectors import hidden_by_version_1
 from PIL import Image
 from scipy.fft import dctn, idctn
 from scipy.signal import convolve2d
@@ -64,14 +63,18 @@ def of_today(photo: bytes) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     return before, np.frombuffer(bytes(pixels), np.uint8).astype(np.int16).reshape(size), ordinary
 
 
-def of_before(photo: bytes) -> tuple[np.ndarray, np.ndarray]:
-    """The photograph as it comes from a phone, small as the program used to accept it, and its PNG copy."""
+def of_the_textbooks(photo: bytes) -> tuple[np.ndarray, np.ndarray]:
+    """A PNG copy of a photograph as it comes from a phone, and the secret in the least significant bits of values taken at random."""
     small = cover.reduced(photo, 270_000)
     jpeg, plain = io.BytesIO(), io.BytesIO()
     rounded = np.clip(np.round(np.array(small.values)), 0, 255).astype(np.uint8).reshape(small.height, small.width, 3)
     Image.fromarray(rounded).save(jpeg, "JPEG", quality=QUALITY)
     Image.open(jpeg).save(plain, "PNG")
-    return values(plain.getvalue()), values(hidden_by_version_1(plain.getvalue(), b"I8ST" + os.urandom(PAYLOAD_SIZE - 4), os.urandom(32)))
+    before = values(plain.getvalue())
+    after, rng = before.copy().reshape(-1), np.random.default_rng()
+    places = rng.choice(after.size, 32 + 8 * PAYLOAD_SIZE, replace=False)
+    after[places] = after[places] & ~1 | rng.integers(0, 2, places.size)
+    return before, after.reshape(before.shape)
 
 
 # --- the eyes: each one gives a number, that grows with the suspicion ------------------------------------------------
@@ -161,7 +164,7 @@ def examine(job: tuple[str, int]) -> tuple | None:
     path, _ = job
     photo = as_png(path)
     try:
-        shown = [method(photo) for method in (of_before, of_today)]
+        shown = [method(photo) for method in (of_the_textbooks, of_today)]
     except I8stError:  # too small, or without enough colours: the program refuses it
         return None
     return os.path.basename(path), [[([eye(x) for eye in EYES], texture(x)) for x in images] for images in shown]
@@ -173,7 +176,7 @@ def main() -> None:
         seen = [one for one in workers.map(examine, [(path, k) for path in photographs() for k in range(copies)]) if one]
     names = np.array([name for name, _ in seen])
     print(f"{len(seen)} copies of {len(set(names))} photographs. How many images with a secret are recognized, with {FALSE_ALARMS:.0%} of false alarms:")
-    for number, method in enumerate(("until 0.0.5", "today")):
+    for number, method in enumerate(("textbook", "ours")):
         suspicion = np.array([[side[0] for side in shown[number]] for _, shown in seen])
         print(f"  {method:12}", "  ".join(f"{eye.__name__} {np.mean(suspicion[:, 1, i] > np.quantile(suspicion[:, 0, i], 1 - FALSE_ALARMS)):.0%}" for i, eye in enumerate(EYES)))
         looked = [np.array([shown[number][side][1] for _, shown in seen]) for side in range(2 + number)]

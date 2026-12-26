@@ -8,6 +8,7 @@ import io
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -20,11 +21,11 @@ from ital8_seed_tools.base import messages
 from ital8_seed_tools.base.errors import I8stError
 from ital8_seed_tools.base.messages import text
 from ital8_seed_tools.cli import gen
-from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing,
+from ital8_seed_tools.gui import (app, clipboard, crossroads, dice, files, flows, gallery, games, ground, hideout, home, intro, page, paper, printing,
                                   protection, sea, themes, treasure, window, words)
 from ital8_seed_tools.layers import archive, chain, envelope, kdf, opening, recipe, seedfile, stego, wrap
 from ital8_seed_tools.layers.archive import Entry
-from ital8_seed_tools.seed import sources
+from ital8_seed_tools.seed import extract, sources
 from ital8_seed_tools.seed.generation import Generation
 from ital8_seed_tools.system import envcheck
 
@@ -258,6 +259,8 @@ def nothing_is_known(r: Robot) -> None:
             return True
         if isinstance(item, Generation):
             return any(item._pool._key) or bool(item._pool._line)
+        if isinstance(item, clipboard.Loan):
+            return bool(item.value)
         if isinstance(item, games.Match):
             return bool(item.real or item.virtual)
         if isinstance(item, (words.WordsPage, words.CheckPage, words.EnterWordsPage)):
@@ -367,6 +370,7 @@ def by_hand(r: Robot) -> None:
     r.shot("scoperte")
     assert len(shown) == 24 and not r.exists("Torna al bivio")
     r.click("Mostra QR")
+    r.click("Con i numeri")
     assert r.words() == [] and "Non fotografare" in r.texts() and r.exists("Mostra parole")
     r.shot("seedqr")
     r.click("Copri")
@@ -1739,6 +1743,7 @@ def words_cover_by_themselves(r: Robot) -> None:
     time.sleep(3)
     assert r.words() == [] and "Coperto." in r.texts() and r.exists("Mostra parole") and not r.exists("Più tempo")
     r.click("Mostra QR")
+    r.click("Con le parole")
     assert "Non fotografare" in r.texts() and left() in (3, 4)
     r.click("Più tempo")
     assert left() in (8, 9)
@@ -1749,6 +1754,127 @@ def words_cover_by_themselves(r: Robot) -> None:
     assert "Non fotografare" not in r.texts() and "Coperto." in r.texts()
     r.click("Mostra parole")
     assert left() in (2, 3)  # what was asked for the code is over
+
+
+def on_the_screen(r: Robot) -> str:
+    """What a real reader of QR codes finds on the screen."""
+    seen = HOME / "schermo.png"
+    subprocess.run(["import", "-window", "root", seen], check=True)
+    return subprocess.run(["zbarimg", "--quiet", "--raw", seen], check=True, capture_output=True, text=True).stdout.strip()
+
+
+def two_codes(r: Robot) -> None:
+    """One holds the numbers of the words, the other the words: both say the same seed to a real reader (R-EST-1)."""
+    straight_to_the_chest(r)
+    r.click("Finisco qui")
+    r.wait("Le tue parole")
+    r.click("Mostra parole")
+    seed = r.words()
+    r.click("Mostra QR")
+    r.click("Con i numeri")
+    r.shot("numeri")
+    assert "su quattro cifre" in r.texts() and r.words() == []
+    digits = on_the_screen(r)
+    assert re.fullmatch(r"\d{96}", digits) and [extract.wordlist()[int(digits[place : place + 4])] for place in range(0, 96, 4)] == seed
+    r.click("Copri")
+    assert "Non fotografare" not in r.texts() and r.exists("Mostra QR")
+    r.click("Mostra QR")
+    r.click("Con le parole")
+    r.shot("parole")
+    assert "separate da spazi" in r.texts() and r.words() == []
+    assert on_the_screen(r) == " ".join(seed)
+    r.click("Mostra parole")
+    assert r.words() == seed
+
+
+def paste() -> str:
+    """What another program gets."""
+    return subprocess.run([sys.executable, "-W", "ignore", Path(__file__).with_name("paste.py")], check=True, capture_output=True, text=True, timeout=30).stdout
+
+
+def words_in_the_clipboard(r: Robot) -> None:
+    """Copied without being shown, given to whoever pastes, and gone by themselves (R-EST-6)."""
+    assert (clipboard.SECONDS, clipboard.HURRY) == (60, 0.5)
+    straight_to_the_chest(r)
+    r.click("Finisco qui")
+    r.wait("Le tue parole")
+    seed = on_screen(lambda: " ".join(r._page()._words))
+    assert not r.is_active("Ho finito") and paste() == ""
+
+    clipboard.HURRY = 6  # time for the robot to be the program that reads at once, as GNOME does
+    r.click("Copia")
+    assert paste() == ""
+    assert r.words() == [] and "negli appunti, per 60 secondi" in r.texts() and r.is_active("Ho finito") and r.exists("Controlla")
+    r.shot("copiate")
+    time.sleep(6)
+    assert paste() == seed == paste()
+    clipboard.HURRY = 0.5
+    r.click("Togli")
+    assert paste() == "" and "non sono più negli appunti" in r.texts() and r.exists("Copia")
+
+    clipboard.SECONDS = 8
+    r.click("Copia")
+    time.sleep(1)
+    assert paste() == seed
+    r.click("Mostra parole")  # the time of the copy is not the one of the words
+    r.wait_text("non sono più negli appunti")
+    assert paste() == "" and " ".join(r.words()) == seed
+    r.click("Copri")
+
+    clipboard.SECONDS = 60
+    r.click("Copia")
+    r.click("Controlla")
+    r.click("Tre parole a caso")
+    r.wait("Controllo della trascrizione")
+    assert paste() == seed  # it is needed in another window: another page does not take it away
+    r.click("Torna alle parole")
+    r.wait("Le tue parole")
+    assert r.exists("Togli")
+    r.click("Ho finito")
+    r.wait("Fatto")
+    assert paste() == seed
+    on_screen(lambda: r.main._close_requested(None))  # the X of the window
+    assert paste() == "" and not clipboard.lent()
+
+
+def folders_in_order(r: Robot) -> None:
+    """By name, by date, by kind or by size, in both directions; folders first, and what was chosen stays chosen (R-GUI-6)."""
+    place = HOME / "Varie"
+    for name, days in (("cartella10", 3), ("Cartella2", 1), ("album", 2)):
+        (place / name).mkdir(parents=True)
+        os.utime(place / name, (0, 1_800_000_000 - days * 86400))
+    for name, size, days in (("foto10.png", 30, 5), ("Foto2.png", 2000, 1), ("èlite.txt", 500, 9), ("diario.txt", 7, 2), ("zeta", 100, 4)):
+        (place / name).write_bytes(b"x" * size)
+        os.utime(place / name, (0, 1_800_000_000 - days * 86400))
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("Varie")
+    names = lambda: on_screen(lambda: [item.name for item in r._page()._browser._items])
+    files = ["diario.txt", "èlite.txt", "Foto2.png", "foto10.png", "zeta"]
+    folders = ["album", "Cartella2", "cartella10"]
+    assert names() == folders + files
+    r.click("diario.txt")
+    r.wait_text("Scelto: diario.txt")
+    shown = "Nome, A–Z"
+    for order, expected in (("Nome, Z–A", folders[::-1] + files[::-1]),
+                            ("Prima i più recenti", ["Cartella2", "album", "cartella10", "Foto2.png", "diario.txt", "zeta", "foto10.png", "èlite.txt"]),
+                            ("Prima i più vecchi", ["cartella10", "album", "Cartella2", "èlite.txt", "foto10.png", "zeta", "diario.txt", "Foto2.png"]),
+                            ("Tipo, A–Z", [*folders, "zeta", "Foto2.png", "foto10.png", "diario.txt", "èlite.txt"]),
+                            ("Tipo, Z–A", [*folders, "diario.txt", "èlite.txt", "Foto2.png", "foto10.png", "zeta"]),
+                            ("Prima i più grandi", [*folders, "Foto2.png", "èlite.txt", "zeta", "foto10.png", "diario.txt"]),
+                            ("Prima i più piccoli", [*folders, "diario.txt", "foto10.png", "zeta", "èlite.txt", "Foto2.png"])):
+        r.click(shown)
+        r.shot("menu")
+        r.click(order)
+        shown = order
+        assert names() == expected, (order, names())
+        assert "Scelto: diario.txt" in r.texts() and r.is_active("Avanti")
+    r.shot("ordinata")
+    r.click("Cartella personale")
+    assert r.exists("Prima i più piccoli")  # the same in every folder
+    assert on_screen(lambda: gallery.Item("/x", "a.png", False, 1536, 0).description).startswith("a.png · 1.5 KiB · 19")
 
 
 def slow_computer(r: Robot) -> None:
@@ -1881,8 +2007,15 @@ def every_page_in_every_theme(r: Robot) -> None:
         result._turn(0)
         return result
 
-    def uncovered(result, as_qr=False):
-        result.uncover(as_qr)
+    def copied(result):
+        """As it is while the words are in the clipboard, without really putting them there."""
+        clipboard._loan = clipboard.Loan("")
+        result._arrange()
+        clipboard._loan = None
+        return result
+
+    def uncovered(result, code=""):
+        result.uncover(code)
         return result
 
     def with_journey(make, build):
@@ -1923,7 +2056,9 @@ def every_page_in_every_theme(r: Robot) -> None:
         "bivio": with_journey(lambda: at_sea(5, current=5), lambda trip: crossroads.Crossroads(session, trip, 24)),
         "parole-coperte": lambda: words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True),
         "parole": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True)),
-        "seedqr": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True), as_qr=True),
+        "seedqr": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True), "numbers"),
+        "parole-copiate": lambda: copied(words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True)),
+        "qr-parole": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True), "words"),
         "password": lambda: uncovered(words.SecretPage("words", " ".join(seed[:8]))),
         "codice": lambda: uncovered(words.SecretPage("code", "mwmwmwmwmwmwmwmwmw")),
         "controllo-3": lambda: words.CheckPage(["zoo"] * 24, 3),
@@ -2044,7 +2179,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

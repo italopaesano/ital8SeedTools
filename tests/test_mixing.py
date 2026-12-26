@@ -11,7 +11,7 @@ from collections import Counter
 import pytest
 from samples import picture
 
-from ital8_seed_tools.layers import keystream, png, stego
+from ital8_seed_tools.layers import png, stego
 from ital8_seed_tools.seed import extract, password, pool
 from ital8_seed_tools.seed.generation import LABEL, Generation
 
@@ -100,7 +100,7 @@ def test_no_word_is_preferred():
 def shares(password: str, side: int = 240) -> tuple[png.Picture, list[int]]:
     """For each value of an image that carries something, the hidden bits it takes part in: 512, one for each bit of a number."""
     image = png.read(picture(side, side))
-    source = keystream.pieces(stego.key_of(image, password), stego.BLOCK)
+    source = stego.pieces(stego.key_of(image, password))
     blocks = side * side // stego.PIXELS_PER_BLOCK
     return image, [int.from_bytes(piece, "big") for piece, _ in zip(source, range(blocks + side * side * 21 // 8))][blocks:]
 

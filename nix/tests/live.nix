@@ -146,12 +146,12 @@ pkgs.testers.runNixOSTest {
         event("btn", button="left", down=False)
         time.sleep(0.5)
 
-    def click(*words, timeout=30, top=70):
-        """Click any of these words, of the page or of the bar, never of the header or of the line at the bottom; `top` leaves out what is above."""
+    def click(*words, timeout=30, top=70, bottom=HEIGHT - 35):
+        """Click any of these words, of the page or of the bar, never of the header or of the line at the bottom; `top` and `bottom` leave out the rest."""
         end = time.monotonic() + timeout
         while True:
             for text, x, y in tokens():
-                if re.sub(r"[^\w.]", "", text) in words and top < y < HEIGHT - 35:
+                if re.sub(r"[^\w.]", "", text) in words and top < y < bottom:
                     return click_at(x, y)
             if time.monotonic() > end:
                 machine.screenshot("not-clickable")
@@ -213,7 +213,7 @@ pkgs.testers.runNixOSTest {
         assert len(found) == count, found
         return [word for _, _, word in found]
 
-    def scan_seedqr():
+    def scan_code():
         with machine._managed_screenshot() as shot:
             return run("zbarimg", "--quiet", "--raw", shot).decode().strip()
 
@@ -287,10 +287,17 @@ pkgs.testers.runNixOSTest {
         machine.screenshot("07-parole")
         shown = read_words(24)
         click("QR", "OR", top=BAR)
-        digits = scan_seedqr()
+        click("numeri", top=BAR - 150, bottom=BAR)
+        see("su quattro cifre")
+        digits = scan_code()
         assert re.fullmatch(r"\d{96}", digits), digits
         seed = json.loads(run("${python}/bin/python3", "${verify}", "-", "-", digits))
         assert shown == seed["words"], (shown, seed["words"])
+        see("Coperto")  # by itself, after a few seconds
+        click("QR", "OR", top=BAR)
+        click("parole", top=BAR - 150, bottom=BAR)
+        see("separate da spazi")
+        assert scan_code() == " ".join(seed["words"])
         see("Coperto")  # by itself, after a few seconds
         click("Controlla")
         click("Tutte")
@@ -378,7 +385,9 @@ pkgs.testers.runNixOSTest {
         go_on()
         see("Il ritorno è riuscito")
         click("QR", "OR", top=BAR)
-        assert scan_seedqr() == digits
+        click("numeri", top=BAR - 150, bottom=BAR)
+        see("su quattro cifre")
+        assert scan_code() == digits
         go_on()
         see("Fingerprint della seed, da annotare")
 

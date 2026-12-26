@@ -4,13 +4,27 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 
 ## Come si lanciano
 
+Nel terminale, dalla cartella del progetto. Serve solo Nix: il resto arriva da solo.
+
+```sh
+nix develop                      # apre l'ambiente con tutti gli attrezzi; si esce con « exit »
+pytest -n 12                     # le prove del programma: circa tre minuti
+dev/interfaccia.sh               # le prove della finestra: meno di dieci minuti
+dev/interfaccia.sh two_codes     # una sola prova della finestra, per nome
+```
+
+Alla fine `pytest` mostra una fila di puntini e `[100%]`; `dev/interfaccia.sh` scrive « passate 45 su 45 ». Se qualcosa non va compare `FAILED` con il nome della prova e il motivo.
+
 | Quando | Comando, dentro `nix develop` | Quanto dura |
 | --- | --- | --- |
 | A ogni modifica | `pytest -n 12` | tre minuti |
-| Se tocca l'interfaccia | `dev/interfaccia.sh`, oppure `dev/interfaccia.sh NOME` per una sola | meno di dieci minuti |
-| Prima di unire a `main` | `nix flake check` | mezz'ora, con le macchine virtuali |
+| Una prova sola, o un gruppo | `pytest tests/test_stego.py`, oppure `pytest -k mixing` | secondi |
+| Se tocca l'interfaccia | `dev/interfaccia.sh` | meno di dieci minuti |
+| Prima di unire a `main` | `nix flake check` | quaranta minuti, con le macchine virtuali |
 | A caccia di difetti | `dev/caccia.sh MINUTI` | quanto si vuole |
 | Se cambia come si nasconde in un'immagine | `nix develop .#steganalysis --command python dev/steganalysis.py` | un quarto d'ora |
+
+Il programma installato ha anche un controllo suo, che non chiede niente di tutto questo: `i8st-check` rifà i valori ufficiali e quelli del progetto.
 
 **Le prove dell'interfaccia girano solo in un recinto** (`dev/recinto.sh`), dove il computer vero non esiste: niente casa, dischi, chiavette, servizi né rete. Una di loro apre ogni cartella, salva dove capita ed espelle dischi: fuori dal recinto si rifiuta di partire.
 
@@ -18,10 +32,10 @@ Servono a due cose: accorgersi subito se una modifica rompe qualcosa che funzion
 
 | File | Cosa protegge |
 | --- | --- |
-| `test_old_backups.py`, `backups/` | I backup fatti da ogni versione, con il programma di allora: devono aprirsi per sempre. A ogni versione nuova si aggiungono con `dev/old_backups.py` |
+| `test_old_backups.py`, `backups/` | I backup fatti da ogni versione, con il programma di allora: devono aprirsi per sempre (tranne le immagini fino alla 0.0.5, tolte per scelta). A ogni versione nuova si aggiungono con `dev/old_backups.py` |
 | `test_own_vectors.py`, `test_official_vectors.py` | I valori accettati da due implementazioni, e quelli pubblicati dagli standard |
 | `test_pool.py`, `test_generators.py`, `test_generation.py`, `test_session.py` | Come nasce una seed: la fila può solo allungarsi, ogni byte conta, il caso non ha preferenze |
-| `test_layers.py`, `test_chain.py`, `test_stego.py`, `test_stego_old.py` | Come si nasconde e si riapre, e che l'immagine non tradisca il segreto |
+| `test_layers.py`, `test_chain.py`, `test_stego.py` | Come si nasconde e si riapre, e che l'immagine non tradisca il segreto |
 | `test_mixing.py` | Che le fonti si mescolino davvero: un bit che cambia in entrata ne cambia metà in uscita |
 | `test_cli.py`, `test_manual_procedure.py`, `test_checking_guide.py` | I comandi veri su un terminale, e i documenti eseguiti alla lettera |
 | `test_architecture.py` | Le regole che si controllano leggendo il codice |
@@ -42,7 +56,7 @@ In una costruzione i casi inventati sono sempre gli stessi, perché non fallisca
 
 ## Qualcuno può accorgersi che l'immagine nasconde qualcosa?
 
-`dev/steganalysis.py` fa la parte di chi cerca. Prende fotografie vere, ne fa copie con e senza un segreto, e le mostra a cinque « occhi » presi dalla letteratura: i punti che stonano in una zona uniforme, due statistiche sui bit, i valori che un JPEG non può dare, e un riconoscitore che prima studia altre fotografie. Li prova anche sul metodo usato fino alla 0.0.5: un occhio che non vede quello non dimostra niente quando non vede quello nuovo.
+`dev/steganalysis.py` fa la parte di chi cerca. Prende fotografie vere, ne fa copie con e senza un segreto, e le mostra a cinque « occhi » presi dalla letteratura: i punti che stonano in una zona uniforme, due statistiche sui bit, i valori che un JPEG non può dare, e un riconoscitore che prima studia altre fotografie. Li prova anche sul metodo dei manuali, usato fino alla 0.0.5: un occhio che non vede quello non dimostra niente quando non vede quello nuovo.
 
 Un riconoscitore più bravo di questi può esistere. Per questo non basta provare: che un'immagine col segreto e una senza escano con la stessa probabilità è dimostrato nella [specifica del formato](../docs/03%20Format%20Specification%20v1.md), sezione 7.1.
 

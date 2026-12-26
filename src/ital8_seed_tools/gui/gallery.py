@@ -3,9 +3,11 @@
 import math
 import os
 import queue
+import re
 import stat
 import threading
 import time
+import unicodedata
 from collections.abc import Callable
 
 import cairo
@@ -17,7 +19,7 @@ from ..layers.png import MAX_PIXELS
 from . import board, removable
 from .figures import PAPER, PAPER_EDGE
 from .themes import Theme
-from .widgets import HORIZONTAL, VERTICAL, box, button, caption, clear, label, wrap
+from .widgets import HORIZONTAL, VERTICAL, box, button, caption, clear, label, menu, wrap
 
 REFRESH_SECONDS = 2
 PICTURES = (".png", ".jpg", ".jpeg")
@@ -138,13 +140,44 @@ def _draw_sheet(c, x: float, y: float, name: str) -> None:
 class Item(GObject.Object):
     """A file or a folder. The miniature arrives later, if there is one."""
 
-    def __init__(self, folder: str, name: str, is_folder: bool, size: int = 0) -> None:
+    def __init__(self, folder: str, name: str, is_folder: bool, size: int = 0, changed: float = 0) -> None:
         super().__init__()
-        self.path, self.name, self.is_folder, self.size = os.path.join(folder, name), name, is_folder, size
+        self.path, self.name, self.is_folder, self.size, self.changed = os.path.join(folder, name), name, is_folder, size, changed
 
     @property
     def is_picture(self) -> bool:
         return not self.is_folder and self.name.lower().endswith(PICTURES)
+
+    @property
+    def description(self) -> str:
+        """What the name alone does not say: how large it is, and when it was last changed."""
+        when = time.strftime("%Y-%m-%d %H:%M", time.localtime(self.changed))
+        return " · ".join([printable(self.name), *([] if self.is_folder else [human_size(self.size)]), when])
+
+
+# --- in which order ------------------------------------------------------------------
+
+def by_name(item: Item) -> list[tuple[int, int, str]]:
+    """Capitals and accents do not count, and foto2 comes before foto10."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", item.name.casefold()) if not unicodedata.combining(c))
+    return [(0, int(part), "") if part.isdecimal() else (1, 0, part) for part in re.split(r"(\d+)", plain) if part]
+
+
+# A folder has neither a kind nor a size: there the order is by name.
+MEASURES = {
+    "name": by_name,
+    "changed": lambda item: item.changed,
+    "kind": lambda item: "" if item.is_folder else os.path.splitext(item.name)[1].casefold(),
+    "size": lambda item: 0 if item.is_folder else item.size,
+}
+ORDERS = [("name", False), ("name", True), ("changed", True), ("changed", False), ("kind", False), ("kind", True), ("size", True), ("size", False)]
+
+
+def in_order(items: list[Item], measure: str, reverse: bool) -> list[Item]:
+    """Folders always come first; what is equal follows the name, from A to Z."""
+    items = sorted(items, key=by_name)
+    items.sort(key=MEASURES[measure], reverse=reverse)
+    return sorted(items, key=lambda item: not item.is_folder)
 
 
 class Tile(Gtk.Box):
@@ -168,7 +201,7 @@ class Tile(Gtk.Box):
     def show_item(self, item: Item, miniatures: Miniatures) -> None:
         self.item, self._surface = item, None
         self._name.set_label(printable(item.name))
-        self.set_tooltip_text(printable(item.name) if item.is_folder else f"{printable(item.name)} · {human_size(item.size)}")
+        self.set_tooltip_text(item.description)
         if item.is_picture:
             miniatures.ask(item.path, SMALL, lambda surface: self._received(item, surface))
         self._area.queue_draw()
@@ -199,6 +232,7 @@ class Browser(Gtk.Box):
     A click opens a folder and chooses a file; `confirmed` is for a double click on a file, or Enter.
     """
 
+    order = ORDERS[0]  # the same for every folder, until the program is closed
     DOUBLE, NEAR = 0.6, 6  # seconds and pixels: the second click of who is used to two must not touch what has just appeared
 
     def __init__(self, picked: Callable[[str], None], moved: Callable[[str], None] = lambda _: None, suffixes: tuple[str, ...] = (),
@@ -214,6 +248,9 @@ class Browser(Gtk.Box):
         self._places = wrap(spacing=7)
         self._way = box(HORIZONTAL, spacing=2)
         self._eject = button(text("gui.files.eject"), self._eject_stick, "small")
+        self._sorting = menu("", [(order_name(order), lambda order=order: self._sort(order)) for order in ORDERS], "small")
+        self._sorting.set_label(order_name(self.order))
+        self._sorting.set_tooltip_text(text("gui.files.order.title"))
         self._items = Gio.ListStore(item_type=Item)
         self._chosen = Gtk.SingleSelection(model=self._items, autoselect=False, can_unselect=True)
         self._chosen.connect("notify::selected-item", lambda *_: self._highlighted())
@@ -231,7 +268,7 @@ class Browser(Gtk.Box):
                                     hscrollbar_policy=Gtk.PolicyType.NEVER)
         self._way.set_hexpand(True)
         self.append(self._places)
-        self.append(box(HORIZONTAL, self._way, self._eject))
+        self.append(box(HORIZONTAL, self._way, self._eject, self._sorting))
         self.append(scroll)
         self.append(self.message)
 
@@ -320,29 +357,41 @@ class Browser(Gtk.Box):
         try:
             with os.scandir(folder) as found:
                 visible = [entry for entry in found if not entry.name.startswith(".")]
-            folders = sorted((e.name for e in visible if e.is_dir()), key=str.lower)
-            files = sorted(((e.name, e.stat().st_size) for e in visible if e.is_file()), key=lambda f: f[0].lower())
+            items = [Item(os.path.abspath(folder), e.name, e.is_dir(), e.stat().st_size, e.stat().st_mtime) for e in visible if e.is_dir() or e.is_file()]
         except OSError as error:
             self._say(text("gui.files.unreadable", reason=error.strerror))
             return
         if self._suffixes:
-            files = [file for file in files if file[0].lower().endswith(self._suffixes)]
+            items = [item for item in items if item.is_folder or item.name.lower().endswith(self._suffixes)]
         self.folder = os.path.abspath(folder)
         self._miniatures.forget()
-        self._items.splice(0, self._items.get_n_items(), [*(Item(self.folder, name, True) for name in folders), *(Item(self.folder, *file) for file in ((n, False, s) for n, s in files))])
-        self._say("" if folders or files else text("gui.files.empty-pictures" if self._suffixes else "gui.files.empty"))
+        self._items.splice(0, self._items.get_n_items(), in_order(items, *self.order))
+        self._say("" if items else text("gui.files.empty-pictures" if self._suffixes else "gui.files.empty"))
         self._show_way()
         self._moved(self.folder)
 
-    def find(self, path: str) -> None:
-        """Go where a file is, and choose it."""
-        self.go(os.path.dirname(path))
+    def _sort(self, order: tuple[str, bool]) -> None:
+        """What had been chosen is still chosen, wherever it has gone."""
+        type(self).order = order
+        self._sorting.set_label(order_name(order))
+        chosen = self._chosen.get_selected_item()
+        self._items.splice(0, self._items.get_n_items(), in_order(list(self._items), *order))
+        if chosen:
+            self._choose(chosen.path)
+
+    def _choose(self, path: str) -> bool:
         for position in range(self._items.get_n_items()):
             if self._items.get_item(position).path == path:
                 self._chosen.set_selected(position)
                 self._grid.scroll_to(position, Gtk.ListScrollFlags.NONE, None)
-                return
-        self._picked(path)  # hidden, or not of the kind that is listed: whoever checks it will tell
+                return True
+        return False
+
+    def find(self, path: str) -> None:
+        """Go where a file is, and choose it."""
+        self.go(os.path.dirname(path))
+        if not self._choose(path):
+            self._picked(path)  # hidden, or not of the kind that is listed: whoever checks it will tell
 
     def _pressed(self, gesture: Gtk.GestureClick, _: int, x: float, y: float) -> None:
         self._clicked = x, y
@@ -366,6 +415,10 @@ class Browser(Gtk.Box):
         item = self._chosen.get_selected_item()
         if item and not item.is_folder:
             self._picked(item.path)
+
+
+def order_name(order: tuple[str, bool]) -> str:
+    return text(f"gui.files.order.{order[0]}-{'down' if order[1] else 'up'}")
 
 
 def is_plain_file(path: str) -> bool:

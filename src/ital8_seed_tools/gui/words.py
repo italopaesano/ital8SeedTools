@@ -14,7 +14,7 @@ from ..base.messages import printable, text
 from ..layers import fingerprint
 from ..seed import extract, sources
 from ..seed.password import CODE, grouped
-from . import board
+from . import board, clipboard
 from .crossroads import way_back
 from .page import FormPage
 from .table import BoardPage
@@ -54,9 +54,9 @@ def draw_words(c, theme: Theme, count: int, words: list[str] | None) -> None:
             board.panel(c, x + 48, middle - 4, min(width - 72, 200), 8, theme.edge, 4)
 
 
-def draw_seedqr(c, theme: Theme, words: list[str]) -> None:
-    """Standard SeedQR: numeric mode, error correction L, as in the SeedSigner specification (R-EST-1)."""
-    code = segno.make(extract.seedqr_digits(words), error="l", mode="numeric", boost_error=False, micro=False)
+def draw_code(c, theme: Theme, words: list[str], kind: str) -> None:
+    """The numbers of the words, as a standard SeedQR (numeric mode, error correction L), or the words themselves (R-EST-1)."""
+    code = segno.make(extract.CODES[kind](words), error="l", boost_error=False, micro=False)
     matrix = [bytes(row) for row in code.matrix_iter(scale=1, border=4)]
     side = 336 / len(matrix)
     board.panel(c, 48, 158, 336, 336, "#ffffff", 6)
@@ -68,13 +68,14 @@ def draw_seedqr(c, theme: Theme, words: list[str]) -> None:
     c.set_antialias(cairo.ANTIALIAS_NONE)
     board.fill(c, "#000000")
     c.set_antialias(cairo.ANTIALIAS_DEFAULT)
-    board.paragraph(c, text("gui.words.no-photos"), 420, 180, 480, 16, theme.text)
+    below = board.paragraph(c, text(f"gui.words.code.{kind}", count=len(words)), 420, 180, 480, 16, theme.text)
+    board.paragraph(c, text("gui.words.no-photos"), 420, below + 14, 480, 16, theme.text, bold=True)
 
 
 class WordsPage(BoardPage):
     """Covered until asked, then covered again at the end of a silent countdown, or on request (R-EST-1).
 
-    With a code there are two ways of looking, both offered from the start, each with its own time.
+    With a code there are other ways of looking, all offered from the start, each with its own time.
 
     If the copy on paper is checked, the outcome takes the place of the note: it matters more.
     """
@@ -85,24 +86,26 @@ class WordsPage(BoardPage):
         self.seen = seen  # at least once: only then one can go on
         self._words, self._note, self._outcome, self._with_qr = words, note, outcome, with_qr
         self._count = len(words)
-        self._shown = self._as_qr = False
+        self._shown, self._code = False, ""  # which code takes the place of the words, if any
         self._timer = self._left = 0
         self._check: Gtk.Widget | None = None
         self._more = self.action(text("gui.words.more"), self._stay, note=text("gui.words.more-note", seconds=MORE_SECONDS))
-        self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown and not self._as_qr else self.uncover())
-        self._qr = self.action(text("gui.words.qr"), lambda: self.cover() if self._as_qr else self.uncover(as_qr=True))
+        self._cover = self.action(text("gui.words.uncover"), lambda: self.cover() if self._shown and not self._code else self.uncover())
+        self._codes = menu(text("gui.words.qr"), [(text(f"gui.words.codes.{kind}"), lambda kind=kind: self.uncover(kind)) for kind in extract.CODES], "piece")
+        self.actions.append(self._codes)
+        self._hide = self.action(text("gui.words.cover"), self.cover)
         self.next(self.finish, next_label)
         self._arrange()
 
     def offer_check(self, control: Gtk.Widget) -> None:
         self._check = control
-        self.actions.insert_child_after(control, self._qr)
+        self.actions.insert_child_after(control, self._hide)
         self._arrange()
 
-    def uncover(self, as_qr: bool = False) -> None:
+    def uncover(self, code: str = "") -> None:
         self.seen = self._shown = True
-        self._as_qr, self._outcome = as_qr, None
-        self._count_from(QR_SECONDS if as_qr else SHOW_SECONDS)
+        self._code, self._outcome = code, None
+        self._count_from(QR_SECONDS if code else SHOW_SECONDS)
         self._arrange()
 
     def _stay(self) -> None:
@@ -116,7 +119,7 @@ class WordsPage(BoardPage):
         self._left, self._timer = seconds, GLib.timeout_add(1000, self._second)
 
     def cover(self) -> None:
-        self._shown = self._as_qr = False
+        self._shown, self._code = False, ""
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
@@ -128,10 +131,10 @@ class WordsPage(BoardPage):
 
     def _arrange(self) -> None:
         self.default.set_sensitive(self.seen)
-        words, code = self._shown and not self._as_qr, self._as_qr
+        words = self._shown and not self._code
         rename(self._cover, text("gui.words.cover" if words else "gui.words.plain" if self._with_qr else "gui.words.uncover"))
-        rename(self._qr, text("gui.words.cover" if code else "gui.words.qr"))
-        self._qr.set_visible(self._with_qr)
+        self._codes.set_visible(self._with_qr and not self._code)
+        self._hide.set_visible(bool(self._code))
         self._more.set_visible(self._shown)
         if self._check:
             self._check.set_visible(self.seen)
@@ -152,8 +155,8 @@ class WordsPage(BoardPage):
         board.panel(c, 48, 76, 6, 62, note.colour(theme), 3)
         board.write(c, note.statement, 72, 96, 16.5, theme.text, bold=True, align=0)
         board.write(c, note.detail, 72, 119, 14.5, theme.muted, align=0)
-        if self._as_qr:
-            draw_seedqr(c, theme, self._words)
+        if self._code:
+            draw_code(c, theme, self._words, self._code)
         else:
             self.draw_words(c, theme)
         board.write(c, text("gui.words.by-itself" if self._shown else "gui.words.covered"), 48, 509, 13.5, theme.muted, align=0)
@@ -173,7 +176,11 @@ class SeedPage(WordsPage):
     def __init__(self, title: str, seed: list[str], note: Note, can_go_back: bool = False, damaged: bool = False,
                  seen: bool = False, outcome: Note | None = None) -> None:
         self._back: Gtk.Widget | None = None
+        self._copy: Gtk.Button | None = None
         super().__init__(title, seed, note, text("gui.words.done"), with_qr=not damaged, seen=seen, outcome=outcome)
+        clipboard.when_over = self._returned
+        self.actions.add_css_class("crowded")  # there are many buttons, and even the smallest window must hold them
+        self.actions.set_spacing(7)
         self._fingerprint = "" if damaged else fingerprint.of_words(seed)
         if can_go_back:
             self._back = way_back(self, "back")
@@ -182,9 +189,32 @@ class SeedPage(WordsPage):
             self.offer_check(menu(text("gui.words.check"), [
                 (text("gui.words.check-some"), lambda: self.finish(CHECKED_WORDS)),
                 (text("gui.words.check-all"), lambda: self.finish(len(seed)))], "piece"))
+        self._copy = bar_button(text("gui.words.copy"), self._lend, note=text("gui.words.copy-note"))
+        self.actions.insert_child_after(self._copy, self._hide)
+        self._arrange()
+
+    def _lend(self) -> None:
+        """Without having to show them. Whoever copies the words has them, so it counts as having seen them (R-EST-6)."""
+        if clipboard.lent():
+            clipboard.take_back()
+            return
+        clipboard.lend(" ".join(self._words))
+        self.seen, self._outcome = True, Note(text("gui.words.copied", seconds=clipboard.SECONDS), text("gui.words.copied-detail"))
+        self._arrange()
+
+    def _returned(self) -> None:
+        self._outcome = Note(text("gui.words.returned"), text("gui.words.returned-detail"))
+        self._arrange()
+
+    def closed(self) -> None:
+        super().closed()
+        clipboard.when_over = None  # the words stay for the time that was promised: they are needed in another window
 
     def _arrange(self) -> None:
         super()._arrange()
+        if self._copy:
+            lent = clipboard.lent()
+            rename(self._copy, text("gui.words.take-back" if lent else "gui.words.copy"), text("gui.words.take-back-note" if lent else "gui.words.copy-note"))
         if self._back:  # first the words are covered; and there would be no room for so many buttons
             self._back.set_visible(not self._shown)
 

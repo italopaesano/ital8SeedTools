@@ -18,7 +18,7 @@ from samples import FAST, WORDS_12, photograph, picture
 
 from ital8_seed_tools.base.errors import I8stError
 from ital8_seed_tools.cli import check
-from ital8_seed_tools.cli.show import seedqr
+from ital8_seed_tools.cli.show import drawn
 from ital8_seed_tools.cli.terminal import numbered
 from ital8_seed_tools.layers import canonical_json, chain, cover, envelope, opening, png, recipe, seedfile, stego, wrap
 from ital8_seed_tools.layers.archive import Entry
@@ -91,7 +91,8 @@ def test_seed_files(value):
         harmless(found.created)
         if not found.problem:
             assert found.words == WORDS_12  # nothing else has these words, this checksum and this fingerprint
-            seedqr(found.words)
+            for kind in ("numbers", "words"):
+                drawn(found.words, kind)
 
 
 @given(altered(envelope.parse(ENVELOPE).header), st.binary(max_size=60) | st.just(envelope.parse(ENVELOPE).payload))

@@ -6,7 +6,7 @@ let
   python = pkgs.python3.withPackages (ps: [ (pkgs.python3Packages.toPythonModule package) ps.pytest ps.hypothesis ]);
 in
 pkgs.runCommand "ital8-seed-tools-interface" {
-  nativeBuildInputs = [ python pkgs.gobject-introspection pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.strace pkgs.poppler-utils ];
+  nativeBuildInputs = [ python pkgs.gobject-introspection pkgs.xvfb-run pkgs.xdotool pkgs.imagemagick pkgs.strace pkgs.poppler-utils pkgs.zbar ];
   buildInputs = [ pkgs.gtk4 ];
   FONTCONFIG_FILE = pkgs.makeFontsConf { fontDirectories = [ pkgs.dejavu_fonts ]; };
   I8ST_FONTS = package.fonts;

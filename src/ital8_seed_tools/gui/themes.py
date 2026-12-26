@@ -94,8 +94,10 @@ button.piece.quiet {{ {button(veil(0.09), veil(0.09), 'inherit')} }}
 button.piece:hover {{ filter: brightness(1.08); }}
 button.piece:active {{ margin-top: 3px; margin-bottom: 1px; box-shadow: none; }}
 button.piece:disabled {{ {button(veil(0.06), veil(0.05), veil(0.35))} }}
+box.crowded button.piece, box.crowded menubutton.piece > button {{ padding-left: 11px; padding-right: 11px; }}
 button.piece .small {{ font-size: 11.5px; font-weight: 400; opacity: 0.8; }}
 button.round, menubutton > button {{ border: none; box-shadow: none; background: {veil(0.09)}; color: inherit; border-radius: 999px; padding: 5px 13px; font-weight: 500; }}
+menubutton.small > button {{ font-size: 14px; padding: 3px 11px; }}
 menubutton.piece > button {{ border-radius: 11px; font-weight: 600; font-size: 15.5px; padding: 9px 16px; margin-bottom: 4px; box-shadow: 0 4px 0 {veil(0.09)}; }}
 button.small {{ border: none; box-shadow: none; background: {veil(0.12)}; color: inherit; border-radius: 8px; padding: 2px 10px; font-size: 13px; }}
 button:focus-visible, menubutton > button:focus-visible, checkbutton:focus-visible, .field:focus-within {{ outline: 2px solid {theme.accent[0]}; outline-offset: 2px; }}

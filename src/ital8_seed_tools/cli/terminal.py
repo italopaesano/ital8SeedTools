@@ -71,6 +71,9 @@ class Terminal:
             return ""
         return os.read(self._descriptor, 1).decode("ascii", "replace")
 
+    def room(self) -> os.terminal_size:
+        return os.get_terminal_size(self._descriptor)
+
     def show_briefly(self, content: str) -> None:
         """Alternate screen: when it closes, nothing is left in the scrollback (R-PWD-4)."""
         with self._keys():

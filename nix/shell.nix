@@ -18,6 +18,7 @@ pkgs.mkShell {
     pkgs.xdotool
     pkgs.imagemagick
     pkgs.poppler-utils  # to read the printed sheets back
+    pkgs.zbar  # and the QR codes on the screen
   ];
   env = {
     inherit (package) BIP39_VECTORS;

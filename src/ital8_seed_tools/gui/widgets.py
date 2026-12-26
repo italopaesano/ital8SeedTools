@@ -35,9 +35,11 @@ def bar_button(value: str, action: Callable[[], None], kind: str = "quiet", note
     return result
 
 
-def rename(target: Gtk.Button, value: str) -> None:
-    """Changes the first line of a button of the bar."""
+def rename(target: Gtk.Button, value: str, note: str = "") -> None:
+    """Changes the first line of a button of the bar; and the second one, if it has it."""
     target.get_child().get_first_child().set_label(value)
+    if note:
+        target.get_child().get_last_child().set_label(note)
 
 
 def switch(names: list[str], current: int, act: Callable[[int], None]) -> Gtk.Box:

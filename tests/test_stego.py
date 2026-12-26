@@ -6,11 +6,12 @@ from array import array
 from collections import Counter
 
 import pytest
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms
 from PIL import Image, ImageOps
 from samples import chunk, noise, photograph, picture, raw_png
 
 from ital8_seed_tools.base.errors import CorruptError, UsageError
-from ital8_seed_tools.layers import coins, cover, keystream, png, stego
+from ital8_seed_tools.layers import coins, cover, png, stego
 
 PAYLOAD, PW = b"I8ST" + noise(720, seed=7), "photo hidden layer test"
 SMALL = b"I8STtest"  # so little that a picture of 200 x 200 is enough
@@ -59,7 +60,7 @@ def test_the_reader_follows_the_specification():
     stego.embed(canvas, SMALL, KEY)
     width, height, values = canvas.picture.width, canvas.picture.height, canvas.picture.values
     count = width * height // 24000
-    source = keystream.pieces(KEY, 64)
+    source = stego.pieces(KEY)
     blocks = [bytearray(next(source)) for _ in range(count)]
     number = 0
     for y in range(height):
@@ -200,11 +201,12 @@ def test_a_bit_that_nothing_can_change():
 
 def test_the_keystream_comes_in_pieces():
     # RFC 8439, appendix A.1, vector 1: zero key, zero nonce, counter 0 -> 76 b8 e0 ad a0 f1 3d 90 ...
-    whole = keystream.pieces(bytes(32), 64)
-    first = next(whole)
-    assert first.hex().startswith("76b8e0ada0f13d90") and len(first) == 64
-    small = keystream.pieces(bytes(32), 4)
-    assert b"".join(next(small) for _ in range(16 * 2000)) == first + b"".join(next(whole) for _ in range(1999))
+    pieces = stego.pieces(bytes(32))
+    assert next(pieces).hex().startswith("76b8e0ada0f13d90") and len(next(pieces)) == 64
+    # The pieces are taken many at a time: nothing is lost, or repeated, from one batch to the next.
+    many = [next(pieces) for _ in range(3000)]
+    whole = Cipher(algorithms.ChaCha20(bytes(32), bytes(16)), mode=None).encryptor().update(bytes(64 * 3002))
+    assert b"".join(many) == whole[128:]
 
 
 def test_rounding(monkeypatch):

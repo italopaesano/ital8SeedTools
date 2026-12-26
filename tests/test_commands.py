@@ -47,7 +47,7 @@ options = {
                                st.tuples(st.just("--formato"), st.sampled_from(["7z", "zip", "rar"]))), max_size=3),
     "unwrap": st.lists(st.one_of(st.tuples(st.just("-o"), new_file), st.tuples(st.just("--ricetta"), file)), max_size=2),
     "reveal": st.lists(st.tuples(st.just("-o"), new_file), max_size=1),
-    "show": st.lists(st.just(("--qr",)), max_size=1),
+    "show": st.lists(st.sampled_from([("--qr",), ("--qr-parole",)]), max_size=2),
     "check": st.just([]),
 }
 lines = st.sampled_from(sorted(COMMANDS)).flatmap(lambda name: st.tuples(st.just(name), options[name].map(lambda chosen: [str(part) for option in chosen for part in option]),
@@ -67,6 +67,9 @@ class Somebody:
         self.seen.append(value)
 
     write = say
+
+    def room(self) -> os.terminal_size:
+        return os.terminal_size((80, 60))
 
     def confirm(self, question: str) -> bool:
         self.say(question)
@@ -129,6 +132,7 @@ def run(folder, monkeypatch, name, given_options, source, piped, answers):
 
 @given(lines, st.lists(st.sampled_from(ANSWERS), max_size=8))
 @example(("show", ["--qr"], "seed.json", None), [])
+@example(("show", ["--qr-parole"], "seed.json", None), [])
 @example(("wrap", ["--password", "propria", "-o", "nuovo"], "seed.json", None), ["s", "una password tutta mia", "una password tutta mia"])
 @example(("wrap", ["--nome", "x", "--password", "propria", "-o", "nuovo"], "testo", None), ["s", "\udcff" * 14, "\udcff" * 14])
 @example(("check", [], "altra.md", None), [])
