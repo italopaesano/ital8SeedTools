@@ -1142,8 +1142,8 @@ def too_much_for_a_wall(r: Robot) -> None:
     note_secret(r)
     r.wait("Il nascondiglio")
     r.click("Vai alla parete")
-    r.wait("Qui la parete non basta")
-    assert "al massimo 10000 byte" in r.texts() and "la cripta protegge lo stesso" in r.texts()
+    r.wait("Qui la parete non si può fare")
+    assert "al massimo 18000 byte" in r.texts() and "la cripta protegge lo stesso" in r.texts()
     r.shot("file-grande")
     r.press("Return")
     r.wait("Il nascondiglio")
@@ -1153,6 +1153,35 @@ def too_much_for_a_wall(r: Robot) -> None:
     r.wait("Il nascondiglio")
     r.shot("senza-parete")
     assert r.exists("Esci con il file") and not r.exists("Vai alla parete")
+
+
+def no_memory_for_a_wall(r: Robot) -> None:
+    """The password of the wall wants a gigabyte: if there is none the session goes on, and what was being hidden is still there."""
+    def ensure(needed: int) -> None:
+        if needed > 500 * 2**20:
+            raise I8stError("memory", needed=needed // 2**20, available=500)
+
+    kdf._ensure_memory = ensure
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("appunti.zip")
+    r.click("Avanti")
+    plan(r, "parete")
+    note_secret(r)
+    r.wait("Il nascondiglio")
+    r.click("Vai alla parete")
+    r.wait("Scegli l'immagine")
+    r.click("copertura.png")
+    r.click("Avanti")
+    new_password(r, "Password della parete", "nascosta")
+    r.wait("Qui la parete non si può fare")
+    assert "Memoria insufficiente: servono 1024 MiB" in r.texts()
+    r.shot("memoria")
+    r.press("Return")
+    r.wait("Il nascondiglio")
+    assert r.exists("Vai alla parete") and r.exists("Torna al progetto")
 
 
 def an_image_without_colours(r: Robot) -> None:
@@ -1921,7 +1950,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
         "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
         "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
-        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="1.840.000"), str, back="Indietro"),
+        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="480.000"), str, back="Indietro"),
         "esiste": lambda: files.TakenPage(["/run/media/persona/CHIAVETTA/ricetta.md", "/run/media/persona/CHIAVETTA/ricetta.pdf"], "ricetta-2.md"),
         "salva": lambda: files.SavePage("Dove salvo il file?", "Scegli una chiavetta.", "backup.7z"),
         "conferma": lambda: page.ConfirmPage("Sei sicuro?", ["Questa cartella è in memoria."], "Salva qui lo stesso", "Scegli un altro posto"),
@@ -2013,7 +2042,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, slow_computer, too_much_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

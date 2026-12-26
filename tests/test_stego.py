@@ -1,16 +1,16 @@
 """What is hidden in an image: it comes back, and nobody can tell that it is there (R-STEGO)."""
 
 import io
-import math
 import struct
 from array import array
+from collections import Counter
 
 import pytest
 from PIL import Image, ImageOps
 from samples import chunk, noise, photograph, picture, raw_png
 
 from ital8_seed_tools.base.errors import CorruptError, UsageError
-from ital8_seed_tools.layers import coins, cover, png, stego
+from ital8_seed_tools.layers import coins, cover, keystream, png, stego
 
 PAYLOAD, PW = b"I8ST" + noise(720, seed=7), "photo hidden layer test"
 SMALL = b"I8STtest"  # so little that a picture of 200 x 200 is enough
@@ -55,22 +55,25 @@ def test_a_copy_that_hides_nothing():
 
 def test_the_reader_follows_the_specification():
     """Section 7 again, word by word and without the program."""
-    canvas = stego.prepare(picture(200, 200), len(SMALL))
+    canvas = stego.prepare(picture(320, 300), len(SMALL))
     stego.embed(canvas, SMALL, KEY)
     width, height, values = canvas.picture.width, canvas.picture.height, canvas.picture.values
-    size = width * height // 1500
-    stream = coins.stream(KEY).update(bytes(size + 4 * 3 * width * height))
-    parities = [0] * (8 * size)
+    count = width * height // 24000
+    source = keystream.pieces(KEY, 64)
+    blocks = [bytearray(next(source)) for _ in range(count)]
+    number = 0
     for y in range(height):
         for x in range(width):
             pixel = y * width + x
+            if pixel % 8 == 0:
+                continue
             for channel in range(3):
-                i = 3 * pixel + channel
-                word = int.from_bytes(stream[size + 4 * i : size + 4 * i + 4], "big")
-                if pixel % 8:
-                    parities[word % (8 * size)] ^= values[i] % 2
-    data = bytes(sum(parities[8 * i + j] << 7 - j for j in range(8)) ^ stream[i] for i in range(size))
-    assert data == (b"\0\0\0\x08" + SMALL).ljust(size, b"\0")
+                piece = next(source)
+                if values[3 * pixel + channel] % 2:
+                    for place in range(64):
+                        blocks[number % count][place] ^= piece[place]
+                number += 1
+    assert count == 2 and blocks[0].startswith(b"\0\0\0\x08" + SMALL)
 
 
 def test_the_salt_does_not_depend_on_what_is_hidden():
@@ -90,30 +93,55 @@ def test_unknown_payloads_are_refused():
 
 def test_only_coins_change():
     """Whoever had the original, and made the same copy, would find nothing that a coin alone could not have done."""
-    copy = cover.reduced(picture(200, 200), 18_000)
-    rounding = coins.Coins(copy.values)
-    canvas = stego.Canvas(png.Picture(copy.width, copy.height, rounding.pixels), rounding)
-    before = bytes(rounding.pixels)
+    copy = cover.reduced(picture(200, 200), 24_000)
+    pixels, found = coins.rounded(copy.values, 1)
+    canvas = stego.Canvas(png.Picture(copy.width, copy.height, pixels), found)
+    before = bytes(pixels)
     stego.embed(canvas, SMALL, KEY)
-    changed = [index for index, value in enumerate(before) if value != rounding.pixels[index]]
-    assert changed and all(index in rounding.free and index % 24 > 2 and abs(before[index] - rounding.pixels[index]) == 1 for index in changed)
-    assert all(abs(max(0, min(255, value)) - rounding.pixels[index]) <= 0.5 + coins.EDGE + 1e-6 for index, value in enumerate(copy.values))
+    lower = dict(found[0])
+    changed = {index for index, value in enumerate(before) if value != pixels[index]}
+    assert changed and changed <= lower.keys() and all(pixels[index] - value in (0, 1) for index, value in found[0])
+    assert all(abs(max(0, min(255, value)) - pixels[index]) <= 0.5 + (coins.FARTHEST if index in lower else 0) for index, value in enumerate(copy.values))
+
+
+def test_which_values_are_coins():
+    """The nearest to halfway of each block, and as many as are needed; never in the pixels that give the salt (§7.1)."""
+    copy = cover.reduced(picture(320, 300), 48_000)
+    pixels, found = coins.rounded(copy.values, 2)
+    for block, mine in enumerate(found):
+        chosen, distance = {index for index, _ in mine}, lambda index: abs(copy.values[index] % 1 - 0.5)
+        farthest = max(map(distance, chosen))
+        others = [index for index, value in enumerate(copy.values) if index % 24 > 2 and coins.number_of(index) % 2 == block and 0 < value < 255 and index not in chosen]
+        assert len(chosen) == 640 and all(index % 24 > 2 for index in chosen) and farthest < 0.02 and all(distance(index) >= farthest for index in others)
+        assert all(lower == int(copy.values[index]) for index, lower in mine)
+
+
+def test_every_way_of_saying_it_is_as_likely():
+    """The heart of the method: six coins and three bits can be said in eight ways, and each one comes out one time in eight."""
+    pieces = [0b101, 0b011, 0b110, 0b111, 0b001, 0b100]
+    for wanted in range(8):
+        found = Counter(coins.choose(pieces, wanted) for _ in range(8000))
+        for sides in found:
+            total = 0
+            for place, piece in enumerate(pieces):
+                total ^= piece * (sides >> place & 1)
+            assert total == wanted
+        assert len(found) == 8 and sum((count - 1000) ** 2 / 1000 for count in found.values()) < 60
+    assert coins.choose([0b110, 0b110], 0b001) is None and coins.choose([], 0) == 0 and coins.choose([], 1) is None
 
 
 def test_coins_fall_as_often_as_without_a_secret():
-    """After something has been hidden each value is up as often as it would have been: neither more nor less (§7)."""
-    copy = cover.reduced(picture(200, 200), 18_000)
-    rounding = coins.Coins(copy.values)
-    canvas, rounds = stego.Canvas(png.Picture(copy.width, copy.height, rounding.pixels), rounding), 60
-    expected = {index: rounding.chance(index) for index in rounding.free}
-    ups, pairs = [0.0] * 10, [0] * 10
+    """Something different is hidden many times in the same copy: each coin is up half of the times, and so is each pair of neighbours alike."""
+    copy = cover.reduced(picture(200, 200), 24_000)
+    pixels, found = coins.rounded(copy.values, 1)
+    canvas, rounds = stego.Canvas(png.Picture(copy.width, copy.height, pixels), found), 60
+    up, alike = 0, 0
     for turn in range(rounds):
-        rounding.toss(rounding.free)
-        stego.embed(canvas, b"I8ST" + noise(4, turn), noise(32, turn))
-        for index, chance in expected.items():
-            ups[int(chance * 10)] += (rounding.pixels[index] > rounding.free[index] >> 32) - chance
-            pairs[int(chance * 10)] += 1
-    assert all(count > 5000 and abs(excess) < 6 * (count / 4) ** 0.5 for excess, count in zip(ups, pairs)), (ups, pairs)
+        stego.embed(canvas, b"I8ST" + noise(56, turn), noise(32, turn))
+        sides = [pixels[index] - lower for index, lower in found[0]]
+        up += sum(sides)
+        alike += sum(one == other for one, other in zip(sides, sides[1:]))
+    assert all(abs(count - 640 * rounds / 2) < 6 * (640 * rounds / 4) ** 0.5 for count in (up, alike)), (up, alike)
 
 
 @pytest.mark.parametrize("colour", ["white", "black", (40, 90, 200)])
@@ -141,7 +169,7 @@ def test_no_two_copies_are_alike():
 
 
 @pytest.mark.parametrize("plain", [Image.new("RGB", (300, 300), "red"), Image.frombytes("L", (300, 300), noise(90000)),
-                                   opened(halves("white")).resize((100, 300)).crop((0, 0, 40, 300)).resize((300, 300), Image.Resampling.NEAREST)])
+                                   opened(halves("white")).resize((100, 300)).crop((0, 0, 35, 300)).resize((300, 300), Image.Resampling.NEAREST)])
 def test_images_where_changes_would_show_are_refused(plain):
     with pytest.raises(UsageError) as error:
         stego.prepare(saved(plain), len(SMALL))
@@ -149,63 +177,66 @@ def test_images_where_changes_would_show_are_refused(plain):
 
 
 def test_how_many_coins_are_enough(monkeypatch):
-    """The limit is the one of the specification, §7.1: here it is worked out again."""
-    canvas = stego.prepare(picture(200, 200), len(SMALL))
-    bits = 8 * (canvas.picture.width * canvas.picture.height // 1500)
-    usable = [stretched % 2**32 / 2**32 for index, stretched in canvas.rounding.free.items() if index % 24 > 2]
-    fair = sum(2 * min(chance, 1 - chance) for chance in usable)
-    assert 40 < len(usable) / bits < 60 and bits / 2 * math.exp(-fair / bits) < 1e-6
-    monkeypatch.setattr(coins, "EDGE", 0.02)  # a little less than half of the coins: 20 each, too few
-    with pytest.raises(UsageError):
-        stego.prepare(picture(200, 200), len(SMALL))
+    """In a photograph there are about ten times as many as needed; one less than needed, and the image is refused."""
+    copy = cover.reduced(picture(200, 200), 24_000)
+    there_are = sum(abs(value % 1 - 0.5) < 0.05 and 0 < value < 255 and index % 24 > 2 for index, value in enumerate(copy.values))
+    monkeypatch.setattr(coins, "ENOUGH", there_are)
+    assert 4000 < there_are < 9000 and len(coins.rounded(copy.values, 1)[1][0]) == there_are
+    monkeypatch.setattr(coins, "ENOUGH", there_are + 1)
+    with pytest.raises(UsageError) as error:
+        coins.rounded(copy.values, 1)
+    assert error.value.key == "image-too-plain"
 
 
 def test_a_bit_that_nothing_can_change():
-    """It cannot happen with an image that has been accepted; if it did, better an error than tossing for ever."""
+    """It cannot happen with 128 coins to spare; if it did, better an error than an image that says something else."""
     canvas = stego.prepare(picture(200, 200), len(SMALL))
-    canvas.rounding.free.clear()
     with pytest.raises(UsageError) as error:
-        stego.embed(canvas, SMALL, KEY)
+        stego.embed(stego.Canvas(canvas.picture, [canvas.coins[0][:50]]), SMALL, KEY)
     assert error.value.key == "image-too-plain"
 
 
 # ---- The coins ------------------------------------------------------------------------------------------------------
 
-def test_keystream_is_big_endian():
+def test_the_keystream_comes_in_pieces():
     # RFC 8439, appendix A.1, vector 1: zero key, zero nonce, counter 0 -> 76 b8 e0 ad a0 f1 3d 90 ...
-    words = coins.words(coins.stream(bytes(32)))
-    assert [next(words), next(words)] == [0x76B8E0AD, 0xA0F13D90]
+    whole = keystream.pieces(bytes(32), 64)
+    first = next(whole)
+    assert first.hex().startswith("76b8e0ada0f13d90") and len(first) == 64
+    small = keystream.pieces(bytes(32), 4)
+    assert b"".join(next(small) for _ in range(16 * 2000)) == first + b"".join(next(whole) for _ in range(1999))
 
 
-def test_rounding():
+def test_rounding(monkeypatch):
+    monkeypatch.setattr(coins, "ENOUGH", 0)
     certain = [-3.0, 0.0, 0.2, 7.0, 7.44, 7.56, 254.6, 255.0, 260.5]
-    rounded = coins.Coins(array("f", certain))
-    assert list(rounded.pixels) == [0, 0, 0, 7, 7, 8, 255, 255, 255] and not rounded.free
-    many = coins.Coins(array("f", [7.475, 100.5, 254.525] * 4000))
-    for place, (lower, chance) in enumerate([(7, 0.25), (100, 0.5), (254, 0.75)]):
-        fallen = many.pixels[place::3]
-        assert set(fallen) == {lower, lower + 1} and abs(fallen.count(lower + 1) / 4000 - chance) < 0.05
-    assert not coins.Coins(array("f", [7.5, 7.5, 7.5])).free and len(coins.Coins(array("f", [7.5, 7.5, 9.5])).free) == 3
+    assert list(coins.rounded(array("f", certain), 1)[0]) == [0, 0, 0, 7, 7, 8, 255, 255, 255]
+    assert coins.rounded(array("f", [100.501, 7.499, 3.5] * 8), 1)[0] == bytes([101, 7, 4] * 8)
+
+
+def test_numbers_have_no_gaps():
+    carriers = [index for index in range(24 * 9) if index % 24 > 2]
+    assert [coins.number_of(index) for index in carriers] == list(range(len(carriers)))
 
 
 # ---- The copy -------------------------------------------------------------------------------------------------------
 
 def test_the_smallest_cover():
     needed = stego.min_pixels(len(PAYLOAD))
-    assert 1.7e6 < needed < 1.9e6  # a screen of 1920 x 1080 is enough
+    assert needed == 480_000  # half a million pixels: any photograph
     assert stego.min_pixels(700, 10) == stego.min_pixels(700) and stego.min_pixels(700, 10**7) == 10**7  # settings: only stricter
     side = int(stego.min_pixels(len(SMALL)) ** 0.5) + 1
     canvas = stego.prepare(picture(side, side), len(SMALL))
-    assert canvas.picture.width * canvas.picture.height >= 1500 * 12
+    assert canvas.picture.width * canvas.picture.height >= 24_000 and len(canvas.coins) == 1
     with pytest.raises(UsageError) as error:
         stego.prepare(picture(side - 5, side - 5), len(SMALL))
     assert error.value.key == "image-too-small" and str(stego.min_pixels(len(SMALL))) in str(error.value)
 
 
 def test_the_largest_payload():
-    assert stego.min_pixels(10_000) < 25_000_000
+    assert stego.min_pixels(18_000) < 4032 * 3024  # the photograph of a phone is enough
     with pytest.raises(UsageError) as error:
-        stego.min_pixels(10_001)
+        stego.min_pixels(18_001)
     assert error.value.key == "too-much-to-hide"
 
 

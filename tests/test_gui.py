@@ -13,7 +13,7 @@ MONKEYS, SECONDS = range(int(os.environ.get("I8ST_MONKEYS") or 3)), float(os.env
 CONFIGURED = ["theme_menu"]
 NAMES = ["by_hand", "skipped", "passing_by", "played_by_the_computer", "warnings_on_passwords", "same_password", "image_alone", "the_map_is_saved", "printed_page", "without_encryption", "on_paper", "names_already_taken", "choosing_an_image", "in_english", "second_thoughts", "no_image_at_hand", "wrong_paper", "protect_words", "protect_and_recover_file",
          "recover_seed", "unusual_chain", "damaged_seed", "too_little_memory", "leaving", "leaving_while_working", "secrets_cannot_be_copied",
-         "words_cover_by_themselves", "slow_computer", "too_much_for_a_wall", "an_image_without_colours", "environment_changes", "chip_without_permission", "chip_that_fails", "readable_colours", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
+         "words_cover_by_themselves", "slow_computer", "too_much_for_a_wall", "no_memory_for_a_wall", "an_image_without_colours", "environment_changes", "chip_without_permission", "chip_that_fails", "readable_colours", "every_page_in_every_theme", "theme_menu", "generation_command", "generation_command_asks"]
 
 
 @pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ, reason="needs a virtual screen, see nix/interface.nix")
@@ -31,6 +31,7 @@ def test_scenario(name, tmp_path):
     run = subprocess.run(command, env=env, cwd=home, capture_output=True, text=True, timeout=400)
     assert run.returncode == 0, run.stderr[-3000:]
     assert "Traceback" not in run.stderr and "CRITICAL" not in run.stderr, run.stderr[-3000:]
+    assert not complaints(run.stderr), complaints(run.stderr)  # what whoever starts the program from a terminal would see
     # The program writes only the files the user asked for (R-AMB-3).
     hidden = [str(path.relative_to(home)) for path in home.rglob("*") if path.is_file() and ".cache" in path.parts]
     assert hidden == [] and not (home / ".local").exists() and (home / ".config").exists() == (name in CONFIGURED)
@@ -46,6 +47,25 @@ def test_monkey(seed, tmp_path):
     env.pop("XDG_CONFIG_HOME", None)
     run = subprocess.run([sys.executable, Path(__file__).with_name("gui_monkey.py"), str(seed), str(SECONDS)], env=env, cwd=tmp_path, capture_output=True, text=True, timeout=SECONDS + 120)
     assert run.returncode == 0, run.stdout[-6000:] + run.stderr[-2500:]
+
+
+@pytest.mark.skipif("I8ST_VIRTUAL_SCREEN" not in os.environ, reason="needs a virtual screen, see nix/interface.nix")
+def test_other_warnings_are_still_shown():
+    """Only two known sentences are left out: a new one must reach whoever can understand it."""
+    script = """
+import ital8_seed_tools.gui
+from gi.repository import GLib
+for domain, message in (("Gdk", "gdk_frame_timings_submitted() called on submitted frame."), ("Gtk", "Attempting to write '/x/recently-used.xbel'"),
+                        ("Gtk", "a new one"), ("Gdk", "another")):
+    GLib.log_variant(domain, GLib.LogLevelFlags.LEVEL_WARNING, GLib.Variant("a{sv}", {"MESSAGE": GLib.Variant("s", message)}))
+"""
+    said = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True, timeout=60)
+    assert said.returncode == 0 and complaints(said.stderr) == ["a new one", "another"], said.stderr
+
+
+def complaints(said: str) -> list[str]:
+    """The warnings of the libraries of the interface; not the ones that the poor screen of the tests brings with it."""
+    return sorted({line.split("WARNING **: ")[-1].split(": ", 1)[-1] for line in said.splitlines() if "WARNING" in line and "ontconfig" not in line})
 
 
 def check_writes(trace: str, home: Path, shots: Path) -> None:

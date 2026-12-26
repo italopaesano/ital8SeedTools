@@ -9,6 +9,8 @@ import pytest
 
 from ital8_seed_tools.cli import selftest
 
+pytestmark = pytest.mark.usefixtures("as_released")
+
 DOCUMENT = next((Path(__file__).resolve().parent.parent / "docs").glob("05 *.md"))
 
 

@@ -44,7 +44,7 @@ In una costruzione i casi inventati sono sempre gli stessi, perché non fallisca
 
 `dev/steganalysis.py` fa la parte di chi cerca. Prende fotografie vere, ne fa copie con e senza un segreto, e le mostra a cinque « occhi » presi dalla letteratura: i punti che stonano in una zona uniforme, due statistiche sui bit, i valori che un JPEG non può dare, e un riconoscitore che prima studia altre fotografie. Li prova anche sul metodo usato fino alla 0.0.5: un occhio che non vede quello non dimostra niente quando non vede quello nuovo.
 
-Un riconoscitore più bravo di questi può esistere. Per questo il conto non si ferma qui: quanto al massimo si può indovinare è dimostrato nella [specifica del formato](../docs/03%20Format%20Specification%20v1.md), sezione 7.1.
+Un riconoscitore più bravo di questi può esistere. Per questo non basta provare: che un'immagine col segreto e una senza escano con la stessa probabilità è dimostrato nella [specifica del formato](../docs/03%20Format%20Specification%20v1.md), sezione 7.1.
 
 ## Chi controlla le prove
 

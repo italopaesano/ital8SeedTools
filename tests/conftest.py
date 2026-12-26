@@ -5,6 +5,8 @@ from pathlib import Path
 import pytest
 from hypothesis import HealthCheck, settings
 
+from ital8_seed_tools.layers import stego
+
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "vectors"
 
@@ -13,6 +15,18 @@ _ALWAYS = {"deadline": None, "database": None, "suppress_health_check": [HealthC
 settings.register_profile("build", derandomize=True, max_examples=100, **_ALWAYS)
 settings.register_profile("deep", max_examples=int(os.environ.get("I8ST_DEEP") or 1), **_ALWAYS)
 settings.load_profile("deep" if os.environ.get("I8ST_DEEP") else "build")
+
+
+# One gigabyte for each password of an image, and many tests at once: here almost nothing, except where it is asked for.
+REAL = dict(stego.PARAMS)
+stego.PARAMS.update(memory_kib=64, passes=1, lanes=1)
+
+
+@pytest.fixture
+def as_released(monkeypatch):
+    """The password of an image as slow as it really is: for the values and the backups that have to stay the same."""
+    for name, value in REAL.items():
+        monkeypatch.setitem(stego.PARAMS, name, value)
 
 
 @pytest.fixture(scope="session")

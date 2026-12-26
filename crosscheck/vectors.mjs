@@ -10,11 +10,11 @@ import { createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
-  LABELS, STEGO_KDF, WrongPasswordError,
+  LABELS, STEGO_KDF_VERSION_1, WrongPasswordError,
   buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, decodePng, deriveKey, detectLayer, encodePng,
   extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, gather, hidePayload, hidePayloadVersion1, keyOf,
-  openArchive, paritiesOf, parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, stegoKeyVersion1, stegoLayout,
-  valuesOf, wordsFromEntropy,
+  openArchive, parseEnvelope, parseRecipe, piecesOf, revealPayload, sha256, stegoKey, stegoKeyVersion1, sumsOf, valuesOf,
+  wordsFromEntropy,
 } from './lib.mjs';
 
 const folder = process.argv[2] ?? join(import.meta.dirname, '..', 'vectors');
@@ -190,7 +190,7 @@ function recipeVector() {
   const layer = (type, keys) => ({ type, sha256: sha256Hex(type), ...keys });
   const layers = [
     layer('7z-outer', { file: 'backup.7z' }),
-    layer('png-lsb-perm', { file: 'foto.png', method: 'lsb-perm', method_version: 1, ...STEGO_KDF }),
+    layer('png-lsb-perm', { file: 'foto.png', method: 'lsb-perm', method_version: 1, ...STEGO_KDF_VERSION_1 }),
     layer('envelope', { file: 'busta.i8st', ...KDF_A_FAST }),
     layer('7z-inner'),
     { type: 'seed-json' },
@@ -246,16 +246,14 @@ function stegoVector(cover) {
 function stegoVector2(width, height) {
   const cover = syntheticCover(false, width, height);
   const { salt, key } = stegoKey(cover, PW_STEGO);
-  const { mask, shares } = stegoLayout(cover, key);
   const { image, changed } = hidePayload(cover, STEGO_PAYLOAD, PW_STEGO);
   const stego = decodePng(encodePng(image));
   assert.deepEqual(stegoKey(stego, PW_STEGO).salt, salt, 'embedding changed the salt');
   return {
     salt: hex(salt),
     key: hex(key),
-    mask: hex(mask),
-    shares: [...shares.entries()].filter(([, bit]) => bit >= 0).slice(0, 8),
-    parities: hex(paritiesOf(cover, shares, mask.length)),
+    pieces: piecesOf(key, 64).take(3).map(hex).toArray(),
+    sums: hex(sumsOf(cover, key)),
     changed,
     stego_sha256: sha256Hex(valuesOf(stego)),
     payload: revealPayload(stego, PW_STEGO).toString('latin1'),
@@ -296,7 +294,7 @@ console.log(JSON.stringify({
   'STEGO-1': { ...stego1.values, wrong_password_rejected: isRejected(stego1.stego, 'wrong password') },
   'STEGO-3': { ...stego3.values, alpha_unchanged: alphaOf(stego3.stego).equals(alphaOf(coverWithAlpha)) },
   'STEGO-4': { key: hex(stegoKeyVersion1(syntheticCover(false), PW_ACCENTS).key) },
-  'STEGO-5': stegoVector2(150, 130),
+  'STEGO-5': stegoVector2(240, 200),
   'ORDER-1': firstOrder(ORDER_KEY, 40, 40),
   'ORDER-2': firstOrder(ORDER_KEY, 3_000_000_000, 8),
 }, null, 2));

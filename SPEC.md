@@ -84,6 +84,7 @@ Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge 
 | `layers/stego_old` | La versione 1, solo in lettura, per le immagini fatte fino alla 0.0.5 (Format §7.2) |
 | `layers/cover` | L'immagine scelta, e la sua copia ritagliata e rimpicciolita a caso (R-STEGO-7) |
 | `layers/coins` | Arrotondamento con la moneta: dove si nasconde un bit senza lasciare tracce (R-STEGO-3) |
+| `layers/keystream` | Il flusso di ChaCha20, a pezzi: dove stanno le cose in un'immagine |
 | `layers/png` | Lettura e scrittura delle immagini che nascondono qualcosa, con controlli severi |
 | `layers/pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
 | `layers/chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
@@ -311,18 +312,18 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 - **R-PWD-3.** Quando si protegge una seed o un file già esistenti: una raccolta più corta, con l'etichetta `ital8-seed-tools/v4/password` al posto di quella di 6.4 e, nell'ordine, i record G1, G2 (cascata di 6.3) e, se l'utente ha lanciato dadi veri, `F3-dadi`, con le etichette e i dati di 6.4; infine l'espansione di R-PWD-2, per il tipo scelto. Di chi ci si fida si dice come in 6.6, con T = 88 o 90 bit.
 - **R-PWD-4.** Ciò che il programma genera si mostra da trascrivere, e prima di chiudere si può controllare il foglio ridigitandolo. Nei comandi, `i8st-wrap` lo mostra solo sul terminale di controllo, sullo schermo alternativo perché non resti nella cronologia, poi chiede di ridigitarlo; se non coincide lo mostra di nuovo (D36).
 - **R-PWD-5.** Nella KDF entra una forma sola: le parole minuscole, separate da uno spazio; il codice minuscolo, senza spazi né trattini; la password dell'utente così com'è digitata, salvo che sia fatta tutta di parole della lista, e allora vale la forma delle parole. In apertura si perdona ciò che sulla carta si sbaglia: maiuscole e spazi per le parole; maiuscole, spazi, trattini, `i` e `l` al posto di `1`, `o` al posto di `0` per il codice. Se quello che è stato digitato si può leggere in due modi si provano entrambi.
-- **R-PWD-6.** Una password uguale in due strati indebolisce: chi attacca la prova sullo strato più veloce, che costa circa un quindicesimo di quello interno (misurato il 26/12/2026). Quando si sceglie la password della parete o della botola, il programma la prova sugli strati già chiusi, uno per uno; se ne apre qualcuno avvisa, e il pulsante principale ne fa scegliere un'altra. Così non serve conservare le password già usate, né una loro firma. Nei comandi l'avviso riguarda solo lo strato che entra. Se manca la memoria per provare non si dice nulla.
+- **R-PWD-6.** Una password uguale in due strati indebolisce: chi attacca la prova sullo strato più veloce. Rispetto a quello interno, un tentativo costa circa la metà sull'immagine, un decimo su un 7z, quasi niente su uno zip (tempo su un computer, misurato il 26/12/2026). Quando si sceglie la password della parete o della botola, il programma la prova sugli strati già chiusi, uno per uno; se ne apre qualcuno avvisa, e il pulsante principale ne fa scegliere un'altra. Così non serve conservare le password già usate, né una loro firma. Nei comandi l'avviso riguarda solo lo strato che entra. Se manca la memoria per provare non si dice nulla.
 - **R-PWD-7.** Le password scelte dall'utente non restano nel programma dopo aver chiuso il loro strato. Quella generata si può ricavare di nuovo solo finché si può tornare indietro: quando il file è scritto si cancellano sia lei sia la raccolta da cui nasce.
 
 ### 7.2 Steganografia: lsb-perm versione 2
 
 Formato: Format Specification §7, con le precisazioni seguenti. La versione 1 si legge soltanto.
 
-- **R-STEGO-1.** Chi ha l'immagine in mano, e non la password, non deve poter dire se nasconde qualcosa: né con una statistica, né rifacendo il JPEG da cui veniva, né confrontandola con l'originale. Quanto al massimo può indovinare meglio di chi tira a caso si calcola (Format §7.1), e sopra un millesimo l'immagine si rifiuta.
+- **R-STEGO-1.** Chi ha l'immagine in mano, e non la password, non deve poter dire se nasconde qualcosa: né con una statistica, né rifacendo il JPEG da cui veniva, né confrontandola con l'originale. Un'immagine col segreto e una senza escono con la stessa probabilità, esattamente (Format §7.1).
 - **R-STEGO-2.** Per nascondere si accetta qualunque PNG o JPEG a colori. Per leggere, solo PNG a 8 bit per canale, RGB o RGBA; tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita è RGB, non interlacciata, senza metadati tranne il profilo colore.
-- **R-STEGO-3.** I valori della copia si arrotondano con una moneta quando sono vicini alla metà fra due numeri interi, sempre nello stesso modo, con o senza un segreto. Per nascondere un bit si rilanciano solo le monete del suo gruppo. Nelle zone uniformi e nei punti grigi non ci sono monete: un disegno, una schermata o una foto in bianco e nero si rifiutano.
-- **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra quello che serve al carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Per una seed (una busta di 741 byte) servono circa 1.840.000 pixel, meno di uno schermo da 1920 × 1080; al massimo si nascondono 10.000 byte.
-- **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
+- **R-STEGO-3.** I valori della copia si arrotondano al più vicino, tranne i 640 di ogni blocco che stanno quasi a metà fra due numeri interi: lì decide una moneta, sempre, con o senza un segreto. Per nascondere si sceglie a caso uno dei modi di posare le monete che dicono ciò che serve. Nelle zone uniformi e nei punti grigi non ci sono monete: un disegno piatto o una foto in bianco e nero si rifiutano.
+- **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra quello che serve al carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Per una seed (una busta di 741 byte) servono 480.000 pixel; al massimo si nascondono 18.000 byte, e per quelli serve la foto di un telefono, 12 milioni di pixel.
+- **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 1 GiB, una passata, 4 corsie (D10). Se nell'immagine non si vede niente, l'unico modo di sapere se c'è qualcosa è provare password: ogni prova deve costare. Se la memoria non basta il programma lo dice, e si torna al progetto.
 - **R-STEGO-6.** Lo schermo consiglia una fotografia a colori, propria e mai mandata a nessuno, e alla fine dice di cancellare l'originale: chi li avesse tutti e due vedrebbe i lanci delle monete, che non provano un segreto ma sono un indizio.
 - **R-STEGO-7.** L'immagine dell'utente non si tocca. Se ne usa sempre una copia, raddrizzata, ritagliata di pochi centesimi e rimpicciolita almeno di un quinto, con misure a caso: così spariscono le tracce del JPEG, e due copie della stessa foto non sono mai uguali. Il risultato è un PNG: un JPEG, anche alla qualità massima, cambia i bit dove stanno i dati, che non si ritrovano più (misurato il 25/12/2026).
 - **R-STEGO-8.** Un'immagine senza un archivio intorno va tenuta com'è: una conversione con perdita, un ridimensionamento o la riduzione dei colori cancellano i dati (misurato il 26/12/2026; una ricompressione senza perdita invece no). Il programma lo dice nel progetto, dove consiglia di aggiungere la botola, nella pagina finale e sulla ricetta; nei comandi, quando `i8st-hide` scrive un file.
@@ -502,8 +503,8 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D7 Scomparsa della visualizzazione | Conto alla rovescia silenzioso, in numeri: 60 secondi per le parole, 10 per il QR; 120 solo se si chiede più tempo (R-EST-1) | Decisa |
 | D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
 | D9 Lingua della specifica del formato | Inglese | Decisa |
-| D10 KDF della steganografia | Argon2id a 64 MiB | Decisa |
-| D11 Soglia del carico nascosto | Un byte ogni 1500 pixel, e un millesimo di vantaggio al massimo per chi cerca (Format §7.1); nella versione 1 era l'1 % dei bit | Decisa, da rivedere |
+| D10 KDF della steganografia | Argon2id a 1 GiB, una passata; 64 MiB nella versione 1 | Decisa, da rivedere |
+| D11 Soglia del carico nascosto | Un blocco di 64 byte ogni 24.000 pixel, al massimo 18.000 byte (Format §7.1); nella versione 1 era l'1 % dei bit | Decisa, da rivedere |
 | D12 Ricetta | Generata dal programma, custodita separata dal backup | Decisa |
 | D13 Steganografia nella procedura manuale | Solo dalla specifica, senza decodificatore distribuito | Decisa |
 | D14 Supporto della procedura | Carta e copia digitale nel kit | Decisa |
@@ -577,7 +578,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
 | D83 Licenza | GPL versione 3 | Decisa |
 | D84 Prove | Oltre agli esempi: dati inventati, guasti a ogni chiamata del sistema, uso a caso dell'interfaccia, backup di ogni versione, codice rotto in automatico per controllare le prove (`tests/README.md`) | Decisa |
-| D85 Steganografia | Metodo nuovo, versione 2: parità di gruppi di punti e arrotondamento con la moneta; la 1 si riconosceva quasi sempre nelle schermate e nelle foto JPEG di qualità fino a 85 (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
+| D85 Steganografia | Metodo nuovo, versione 2: somma di pezzi e arrotondamento con la moneta; la 1 si riconosceva quasi sempre nelle schermate e nelle foto JPEG di qualità fino a 85 (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 

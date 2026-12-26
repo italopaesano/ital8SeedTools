@@ -5,13 +5,13 @@ from own_vectors import hidden_by_version_1
 from samples import noise, picture
 
 from ital8_seed_tools.base.errors import CorruptError
-from ital8_seed_tools.layers import coins, png, stego, stego_old
+from ital8_seed_tools.layers import keystream, png, stego, stego_old
 
 PAYLOAD, PW = b"I8ST" + noise(700, seed=7), "photo hidden layer test"
 
 
 def hidden(image: bytes, payload: bytes = PAYLOAD) -> bytes:
-    return hidden_by_version_1(image, payload, stego.derive_key(PW, stego_old.salt_of(png.read(image))))
+    return hidden_by_version_1(image, payload, stego_old.key_of(png.read(image), PW))
 
 
 @pytest.mark.parametrize("mode", ["RGB", "RGBA"])
@@ -32,7 +32,7 @@ def test_order_is_a_permutation():
 def test_order_matches_the_textbook_shuffle():
     # The text of the specification, written with the full array.
     key, total = bytes(range(32)), 3000
-    words = coins.words(coins.stream(key))
+    words = (int.from_bytes(piece, "big") for piece in keystream.pieces(key, 4))
 
     def uniform(n):
         while True:
@@ -49,7 +49,7 @@ def test_order_matches_the_textbook_shuffle():
 
 def test_biased_words_are_rejected(monkeypatch):
     # With 3 positions left the word 2^32 - 1 is skipped; with 2 left it is fair, and odd.
-    monkeypatch.setattr(coins, "words", lambda source: iter([2**32 - 1, 5, 2**32 - 1, 0]))
+    monkeypatch.setattr(stego_old, "pieces", lambda key, size: (word.to_bytes(size, "big") for word in (2**32 - 1, 5, 2**32 - 1, 0)))
     assert list(stego_old.order(bytes(32), 3)) == [2, 0, 1]
 
 
@@ -57,11 +57,12 @@ def test_longest_length_accepted_by_the_reader(monkeypatch):
     # Lengths up to 1 % of the values reach the check of the leading bytes; longer ones never do.
     image, seen = png.read(picture(110, 100)), []  # 33000 values, at most 330 bits, 37 bytes
     monkeypatch.setattr(stego_old, "layer_of", lambda payload: seen.append(len(payload)))
+    monkeypatch.setattr(stego_old, "key_of", lambda picture, password: bytes(32))
     for length in (37, 38):
         for bit, place in zip(f"{length:032b}", stego_old.order(bytes(32), len(image.values))):
             image.values[place] = image.values[place] & 0xFE | int(bit)
         with pytest.raises(CorruptError):
-            stego_old.extract(image, bytes(32))
+            stego_old.extract(image, PW)
     assert seen == [37]
 
 

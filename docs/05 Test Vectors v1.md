@@ -193,34 +193,48 @@ STEGO-5 is for version 2 of the method, the one in use; the others are for versi
 STEGO-5 can be rebuilt from this page alone, without any file: it is the vector printed in the recovery kit for the manual procedure.
 
 ```text
-image: 150 pixels wide, 130 high, RGB, 8 bits per channel
-for y in 0…129, x in 0…149:
+image: 240 pixels wide, 200 high, RGB, 8 bits per channel
+for y in 0…199, x in 0…239:
     R = (7·x + 13·y) mod 256
     G = (11·x + 3·y) mod 256
     B = (x·y) mod 256
-N = 58500 values; S = 13 bytes, 104 bits
+N = 144000 values, 126000 carriers; B = 2 blocks, 128 bytes
 password: photo hidden layer test     (PW_STEGO: 23 ASCII characters)
 ```
 
 | Value | Expected |
 | --- | --- |
-| Salt, defined in section 7 of the format specification | `ed2416ebdbdfd8f1cdc01b056c8c17c54888d0cd5fc93d4095e49bb102f41be5` |
-| Key K | `df6368d6105821cb7179283793b064cd648097ece27b1014c7b5d8ca42d497b1` |
-| Mask: the first 13 bytes of the keystream | `60a859f2cfd19d2e5f7f077a27` |
-| The first values that belong to a bit, each one followed by its bit | 3, 58; 4, 22; 5, 7; 6, 71; 7, 49; 8, 37; 9, 81; 10, 0 |
-| The 13 bytes made by the bits, before the mask is taken away | `ac5a6772362bd55e5237b25b4c` |
-
-This image hides nothing: with the mask taken away, the length is above the size. To hide the 8 bytes `I8STtest` in it, change the least significant bit of these 50 values, given by their index i (an even value goes up by one, an odd one goes down). None of them belongs to a reference pixel, so the salt and the key do not change.
+| Salt, defined in section 7 of the format specification | `d6adf9c8fde749e0d96184c49418f56c8ed620a9433de22ac419b540f567406c` |
+| Key K | `6ed1533a003bac52f75b367ae43b689a87ada06621f1bc92ab803a80bb9399d2` |
 
 ```text
-3, 4, 6, 9, 10, 13, 14, 15, 16, 19, 28, 32, 36, 37, 38, 39, 40, 43, 46, 53,
-54, 56, 58, 63, 66, 68, 69, 71, 78, 79, 80, 83, 84, 85, 87, 95, 104, 117,
-123, 137, 152, 155, 157, 208, 228, 239, 262, 351, 376, 518
+piece 0, that block 0 starts from
+4f0dda5cc8985ede66a5e14907113c3778db731ab8c4fac3b35e6f1e7ec735db
+ae58790c8c4afa1fe133e85617b24ed3525b3b4a90c6c7ea73ae5c308f293d2f
+piece 1, that block 1 starts from
+b011815628fb3c517c1242867cb6679b14c4bf24f227dafc7e3357ccc565953a
+aa5efda8286e2990f0b881dd64aa5e28e2d3ad53b8231dc674ceec9197f203eb
+piece 2, of carrier 0: the value of index 3, in block 0
+4181c31dcb305b269e2cf48ec1872da57186ba7f6ce551f1cf8ab8d5b8443fa7
+5409733d42f2bca45f6efd2d207d2f34cc6f94484c4f9e92c7b3b97b37f7e708
+the two blocks, at the end
+1b18b666db11691ed2cdda76b2d1068b76abd81b5c9ca000ebdf90fa8d380b02
+11fd0885238a146703c8dcad153cca653d85370e2935614c7128bef1bbc8a976
+df773b35415dd97ca527d8db9f6a9991b8af296876f99fb203342cffbefda486
+2512bd3675c52123da1d77369da28c3461326ea38cce4427733845f0300cb39c
+```
+
+This image hides nothing: the first four bytes are a length above 124. To hide the 8 bytes `I8STtest` in it, change the least significant bit of these 44 values, given by their index i (an even value goes up by one, an odd one goes down). None of them belongs to a reference pixel, so the salt and the key do not change.
+
+```text
+21, 23, 42, 46, 51, 53, 55, 57, 59, 61, 65, 69, 71, 80, 82, 86, 90, 103,
+107, 111, 115, 130, 132, 134, 138, 140, 142, 151, 153, 155, 157, 163, 165,
+167, 178, 182, 184, 186, 195, 197, 203, 205, 207, 220
 ```
 
 | Value | Expected |
 | --- | --- |
-| SHA-256 of all the values, in order | `54c06d16cf357146f83cab25825212a6e5274b9e089a803f2cd3ad9f232188f3` |
+| SHA-256 of all the values, in order | `39df7368bab043f133e98b368b761610c6c1143e30ea88a19f16e2d9b5c90648` |
 | Decoded length | 8 |
 | Decoded payload | `I8STtest` |
 

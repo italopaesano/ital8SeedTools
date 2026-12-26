@@ -316,10 +316,7 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
     try:
         needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
     except UsageError as error:
-        page = FormPage(text("gui.cover.too-much-title"), text("gui.cover.too-much"), str(error))
-        page.next(lambda: page.finish(None), text("gui.intro.back"))
-        yield page
-        return False
+        return (yield from no_wall(error))
 
     def what_it_is(path: str) -> str:
         width, height = cover.look(read_file(path), needed)
@@ -336,9 +333,20 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
         except (I8stError, OSError) as error:
             problem = str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)
     chosen = yield from another_password(builder, text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
-    yield Background(lambda: builder.add_hiding(canvas, chosen), text("gui.hiding"))
+    try:
+        yield Background(lambda: builder.add_hiding(canvas, chosen), text("gui.hiding"))
+    except I8stError as error:  # usually too little memory
+        return (yield from no_wall(error))
     notes += [*warnings, text("cli.cover-copy")]
     return True
+
+
+def no_wall(error: I8stError) -> Step:
+    """What is being hidden is still there: one goes back to the map, and from there to the plan."""
+    page = FormPage(text("gui.cover.impossible"), text("gui.cover.go-back"), str(error))
+    page.next(lambda: page.finish(None), text("gui.intro.back"))
+    yield page
+    return False
 
 
 def another_password(builder: Builder, title: str, intro: str) -> Step:

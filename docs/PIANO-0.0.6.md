@@ -13,7 +13,9 @@
 | 5 | Chiavetta tolta e disco pieno: bene i controlli fatti, non si va oltre | Maintainer |
 | 6 | Steganografia nuova, versione 2, con la 1 solo in lettura | Da rivedere |
 | 7 | Le immagini piatte o senza colore si rifiutano, invece di avvisare soltanto | Da rivedere |
-| 8 | Al massimo 10.000 byte in un'immagine, dove prima una foto da 12 milioni di pixel ne teneva 45.000 | Da rivedere |
+| 8 | Al massimo 18.000 byte in un'immagine, dove prima una foto da 12 milioni di pixel ne teneva 45.000 | Da rivedere |
+| 9 | La password dell'immagine passa da 64 MiB a 1 GiB: chi non ha tanta memoria libera deve rinunciare alla parete | Da rivedere |
+| 10 | La prima stesura della versione 2, mai arrivata su `main`, è stata sostituita e non si legge più | Da rivedere |
 
 ## Fatto
 
@@ -28,7 +30,11 @@
 - [x] **2.2** Il mescolamento, misurato
 - [x] **2.3** Quanto si vede il segreto in un'immagine, misurato, e un metodo che non si vede
 - [x] **2.4** Verifica completa, immagine live compresa
-- [ ] **2.5** Prova del maintainer
+- [x] **2.5** Prova del maintainer: « estremamente soddisfatto del risultato »
+- [x] **3.1** Avvisi di GTK sul terminale, tolti
+- [x] **3.2** Un secondo giro sulla steganografia
+- [ ] **3.3** Verifica completa
+- [ ] **3.4** Ok del maintainer per `main`
 
 ## Difetti trovati e corretti
 
@@ -62,16 +68,28 @@ Fotografie libere di Nixpkgs, una seed nascosta, un falso allarme ogni venti. «
 
 | Chi guarda | Metodo fino alla 0.0.5 | Metodo nuovo |
 | --- | --- | --- |
-| I valori che un JPEG non può dare, in una foto di qualità 85 | 97 % | 5 % |
+| I valori che un JPEG non può dare, in una foto di qualità 85 | 98 % | 5 % |
 | Gli stessi, in foto di qualità 90, 92 e 95 | 30, 22 e 13 % | non misurato: dedotto uguale, perché nella copia rimpicciolita la griglia del JPEG non c'è più |
-| I punti che stonano in una zona uniforme, nelle fotografie | 20 % | 5 % |
-| Gli stessi, nelle schermate | 100 % | il programma le rifiuta, se sono piatte |
-| Due statistiche sui bit (coppie, vicini) | 7 e 8 % | 5 e 5 % |
-| Un riconoscitore addestrato: quante volte sbaglia (50 % = tira a caso) | 45,6 % | 50,0 % |
+| I punti che stonano in una zona uniforme, nelle fotografie | 25 % | 5 % |
+| Gli stessi, nelle schermate | 100 % | non misurato: nelle zone uniformi il programma non tocca niente, e una prova lo controlla |
+| Due statistiche sui bit (coppie, vicini) | 7 e 7 % | 5 e 5 % |
+| Un riconoscitore addestrato: quante volte sbaglia (50 % = tira a caso) | 42,7 % | 49,9 % |
 
-Su 444 copie di 37 fotografie; la seconda e la quarta riga vengono da misure fatte prima, con lo stesso occhio. Quattro fotografie sono state rifiutate: tre senza abbastanza sfumature di colore, una troppo piccola.
+Su 491 copie di 41 fotografie; la seconda e la quarta riga vengono da misure fatte prima, con lo stesso occhio.
 
-Con metà dei punti incerti in più, cioè con la moneta entro 0,1 invece di 0,05, il segreto si nasconde lo stesso, ma la copia si distingue meglio da una riduzione qualunque: il riconoscitore sbaglia il 41 % delle volte invece del 47 %. Per questo la moneta sta entro 0,05.
+### Il secondo giro
+
+La prima stesura dava a ogni bit un gruppo suo di circa 48 monete, e per trovarne tante doveva lanciarle fino a 0,05 dalla metà. Ora le monete lavorano insieme, 640 per ogni blocco di 512 bit: ne basta poco più di una per bit, e in una fotografia stanno entro 0,005.
+
+| | Prima stesura | Ora |
+| --- | --- | --- |
+| Valori che un conto esatto arrotonderebbe dall'altra parte (un programma qualunque: 13,6 %) | 2,4 % | 0,5 % |
+| Riconoscere che la copia viene da questo programma: quante volte sbaglia il riconoscitore | 45,4 % | 49,8 % |
+| Differenza fra un'immagine col segreto e una senza | al massimo un decimilionesimo, in una foto comune | nessuna |
+| Foto più piccola per una seed | 1.840.000 pixel | 480.000 pixel |
+| Contenuto più grande | 10.000 byte | 18.000 byte |
+
+Le prime due righe sono misurate su 492 copie; la terza è dimostrata nella sezione 7.1 del formato, e una prova controlla che ogni modo di scrivere lo stesso segreto esca con la stessa frequenza.
 
 Cosa resta visibile: con l'originale in mano si capisce che la copia l'ha fatta questo programma. Non prova che ci sia un segreto, perché una copia che non nasconde niente è uguale, ma è un indizio. Il programma lo dice, e consiglia di cancellare l'originale.
 

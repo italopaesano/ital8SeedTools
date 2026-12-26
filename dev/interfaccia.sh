@@ -22,5 +22,5 @@ for nome in "${nomi[@]}"; do
 done
 wait
 cd "$esiti"; passate=$(grep -l "100%" -- * | xargs -d '\n' grep -L "^FAILED" | wc -l)
-for nome in *; do if ! grep -q "100%" "$nome" || grep -q "^FAILED" "$nome"; then echo "=== $nome"; grep -vE "ontconfig|MESA|Widget reports" "$nome" | tail -25; fi; done
+for nome in *; do if ! grep -q "100%" "$nome" || grep -q "^FAILED" "$nome"; then echo "=== $nome"; grep -vE "ontconfig|MESA" "$nome" | tail -25; fi; done
 echo "passate $passate su ${#nomi[@]}"; [ "$passate" -eq "${#nomi[@]}" ]

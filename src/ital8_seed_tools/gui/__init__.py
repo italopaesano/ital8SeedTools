@@ -1,5 +1,6 @@
 """GTK4 interface: calls the library directly, not the commands (§3)."""
 
+import ctypes
 import os
 
 import gi
@@ -24,3 +25,21 @@ if "I8ST_FONTS_CONF" in os.environ:
     os.environ.setdefault("FONTCONFIG_FILE", os.environ["I8ST_FONTS_CONF"])
 for library, version in (("Gdk", "4.0"), ("Gtk", "4.0"), ("Pango", "1.0"), ("PangoCairo", "1.0")):
     gi.require_version(library, version)
+
+from gi.repository import GLib  # noqa: E402
+
+# Two things that GTK writes on the terminal, and that mean nothing to whoever reads them. Every other one is shown.
+KNOWN = (
+    b"gdk_frame_timings_submitted()",  # GTK 4.24, whenever a menu opens, in any program: it counts twice a drawing already on the screen
+    b"recently-used.xbel",  # after printing it cannot save the list of recent files: as it must be (R-AMB-3)
+)
+
+
+def _heard(level: GLib.LogLevelFlags, fields: list[GLib.LogField], _: int, __: object) -> GLib.LogWriterOutput:
+    message = next((ctypes.string_at(field.value) for field in fields if field.key == "MESSAGE"), b"")
+    if any(known in message for known in KNOWN):
+        return GLib.LogWriterOutput.HANDLED
+    return GLib.log_writer_default(level, fields, None)
+
+
+GLib.log_set_writer_func(_heard, None)

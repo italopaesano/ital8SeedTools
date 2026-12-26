@@ -15,7 +15,8 @@ from PIL import Image
 from replay_records import replay
 
 from ital8_seed_tools.base.errors import CorruptError
-from ital8_seed_tools.layers import archive, coins, detect, envelope, kdf, pack, png, recipe, seedfile, stego, stego_old
+from ital8_seed_tools.layers import archive, detect, envelope, kdf, pack, png, recipe, seedfile, stego, stego_old
+from ital8_seed_tools.layers.keystream import pieces
 from ital8_seed_tools.seed import extract
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
@@ -28,7 +29,7 @@ PW_STEGO = "photo hidden layer test"
 PW_ACCENTS = b"perch\xc3\xa9 cos\xc3\xac".decode()
 PAYLOAD = b"I8STtest"
 WIDTH, HEIGHT = 80, 50
-WIDTH_2, HEIGHT_2 = 150, 130
+WIDTH_2, HEIGHT_2 = 240, 200
 KDF = {
     "KDF-A-FAST": ("argon2id", {"memory_kib": 8192, "passes": 1, "lanes": 1, "version": 19}),
     "KDF-A-DEF": ("argon2id", {"memory_kib": 2097152, "passes": 1, "lanes": 4, "version": 19}),
@@ -84,7 +85,7 @@ def files() -> dict:
     wrapped = archive.read_7z((VECTORS / "wrap-1.7z").read_bytes(), key)
     chain = [
         recipe.layer("7z-outer", b"7z-outer", "backup.7z"),
-        {**recipe.stego_layer(b"png-lsb-perm", "foto.png"), "method_version": 1},
+        {**recipe.stego_layer(b"png-lsb-perm", "foto.png"), "method_version": 1, "params": stego_old.PARAMS},
         recipe.layer("envelope", b"envelope", "busta.i8st", kdf=name, params=params),
         recipe.layer("7z-inner", b"7z-inner"),
         recipe.layer("seed-json"),
@@ -156,8 +157,8 @@ def hidden_by_version_1(image: bytes, payload: bytes, key: bytes) -> bytes:
 def version_1(alpha: bool) -> dict:
     picture = png.read(cover(alpha))
     salt = stego_old.salt_of(picture)
-    key = stego.derive_key(PW_STEGO, salt)
-    word = next(coins.words(coins.stream(key)))
+    key = stego_old.key_of(picture, PW_STEGO)
+    word = int.from_bytes(next(pieces(key, 4)), "big")
     image = hidden_by_version_1(cover(alpha), PAYLOAD, key)
     result = {
         "salt": salt.hex(), "key": key.hex(), "keystream4": word.to_bytes(4, "big").hex(), "first_word": word,
@@ -171,25 +172,36 @@ def version_1(alpha: bool) -> dict:
 
 
 def version_2() -> dict:
-    """Without coins, so that it can be done again on paper: of each bit that is not right, the first value is changed."""
+    """Without coins, so that it can be done again on paper: only the first values are changed, as few as they can be."""
     picture = png.read(cover(False, WIDTH_2, HEIGHT_2))
-    salt = stego.salt_of(picture)
-    key = stego.derive_key(PW_STEGO, salt)
-    mask, shares = stego.layout(picture, key)
-    shares = list(shares)
-    parity, first = [0] * 8 * len(mask), {}
-    for index, bit in shares:
-        parity[bit] ^= picture.values[index] & 1
-        first.setdefault(bit, index)
-    found = int("".join(map(str, parity)), 2).to_bytes(len(mask), "big")
-    wanted = bytes(a ^ b for a, b in zip((len(PAYLOAD).to_bytes(4, "big") + PAYLOAD).ljust(len(mask), b"\0"), mask))
-    changed = sorted(first[bit] for bit, value in enumerate(parity) if value != wanted[bit // 8] >> 7 - bit % 8 & 1)
+    salt, key = stego.salt_of(picture), stego.key_of(picture, PW_STEGO)
+    found = stego.sums(picture, key, {})
+    changed = to_change(key, found, len(PAYLOAD).to_bytes(4, "big") + PAYLOAD)
     for index in changed:
         picture.values[index] ^= 1
     image = png.write(picture)
-    return {"salt": salt.hex(), "key": key.hex(), "mask": mask.hex(), "shares": [list(share) for share in shares[:8]],
-            "parities": found.hex(), "changed": changed, "stego_sha256": sha256(picture.values),
+    return {"salt": salt.hex(), "key": key.hex(), "pieces": [piece.hex() for piece in itertools.islice(pieces(key, 64), 3)],
+            "sums": b"".join(block.to_bytes(64, "big") for block in found).hex(), "changed": changed, "stego_sha256": sha256(picture.values),
             "payload": stego.reveal(image, PW_STEGO).decode(), "wrong_password_rejected": rejected(image)}
+
+
+def to_change(key: bytes, found: list[int], content: bytes) -> list[int]:
+    """The first values of the first block whose pieces, cut to the length of the content, are independent: one way only is left."""
+    bits, solved = 8 * len(content), {}
+    missing = found[0] >> 512 - bits ^ int.from_bytes(content, "big")
+    for number, piece in enumerate(itertools.islice(pieces(key, 64), len(found), None)):
+        if len(solved) == bits:
+            break
+        if number % len(found) == 0:
+            rest, which = int.from_bytes(piece[: len(content)], "big"), {number}
+            while rest and rest.bit_length() in solved:
+                rest, which = rest ^ solved[rest.bit_length()][0], which ^ solved[rest.bit_length()][1]
+            if rest:
+                solved[rest.bit_length()] = rest, which
+    chosen: set[int] = set()
+    while missing:
+        missing, chosen = missing ^ solved[missing.bit_length()][0], chosen ^ solved[missing.bit_length()][1]
+    return [number // 21 * 24 + number % 21 + 3 for number in sorted(chosen)]
 
 
 def orders() -> dict:
@@ -201,7 +213,7 @@ def orders() -> dict:
 def everything() -> dict:
     keys = {name: kdf.derive(*value, PW_INNER, SALT).hex() for name, value in KDF.items()}
     keys["KDF-A-NFKD"] = kdf.derive(*KDF["KDF-A-FAST"], PW_ACCENTS, SALT).hex()
-    accents = stego.derive_key(PW_ACCENTS, stego_old.salt_of(png.read(cover())))
+    accents = stego_old.key_of(png.read(cover()), PW_ACCENTS)
     return {**generation(), "KDF": keys, **files(), "STEGO-1": version_1(False),
             "STEGO-3": version_1(True), "STEGO-4": {"key": accents.hex()}, "STEGO-5": version_2(), **orders()}
 
@@ -223,7 +235,7 @@ def everything_keys() -> dict:
         "PACK-2": "entry sha256 nfkd_rejected", "PACK-3": "entry sha256 open", "RECIPE-1": "json sha256",
         "STEGO-1": "salt key keystream4 first_word order stego_sha256 payload wrong_password_rejected",
         "STEGO-3": "salt key keystream4 first_word order stego_sha256 payload alpha_unchanged",
-        "STEGO-4": "key", "STEGO-5": "salt key mask shares parities changed stego_sha256 payload wrong_password_rejected", "ORDER-1": "", "ORDER-2": "",
+        "STEGO-4": "key", "STEGO-5": "salt key pieces sums changed stego_sha256 payload wrong_password_rejected", "ORDER-1": "", "ORDER-2": "",
     }
     return {name: fields.split() or None for name, fields in layout.items()}
 

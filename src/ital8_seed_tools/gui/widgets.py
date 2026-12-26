@@ -113,11 +113,16 @@ class _Wrap(Gtk.LayoutManager):
         return Gtk.SizeRequestMode.HEIGHT_FOR_WIDTH
 
     def do_measure(self, widget: Gtk.Widget, orientation: Gtk.Orientation, other: int) -> tuple[int, int, int, int]:
-        widths = [wide for _, _, _, wide, _ in self._lay(widget, 1 << 20)[0]] or [0]
-        if orientation == HORIZONTAL:
-            return max(widths), sum(widths) + self._spacing * (len(widths) - 1), -1, -1
-        height = self._lay(widget, other if other > 0 else 1 << 20)[1]
-        return height, height, -1, -1
+        in_a_row, lowest = self._lay(widget, 1 << 20)
+        if orientation == VERTICAL:
+            height = self._lay(widget, other)[1] if other > 0 else lowest
+            return height, height, -1, -1
+        widest = max((x + wide for _, x, _, wide, _ in in_a_row), default=0)
+        narrowest = max((wide for _, _, _, wide, _ in in_a_row), default=0)
+        if other >= 0:  # the narrowest that is not taller than that: a row starts with one child and ends with another
+            rows = {x + wide - start for _, start, _, _, _ in in_a_row for _, x, _, wide, _ in in_a_row}
+            narrowest = min((row for row in rows if row >= narrowest and self._lay(widget, row)[1] <= max(other, lowest)), default=widest)
+        return narrowest, widest, -1, -1
 
     def do_allocate(self, widget: Gtk.Widget, width: int, height: int, _: int) -> None:
         for child, x, y, wide, high in self._lay(widget, width)[0]:

@@ -21,7 +21,7 @@ from scipy.fft import dctn, idctn
 from scipy.signal import convolve2d
 
 from ital8_seed_tools.base.errors import I8stError
-from ital8_seed_tools.layers import cover, png, stego
+from ital8_seed_tools.layers import coins, cover, png, stego
 
 DRAWINGS = ("abstract", "odin", "Float", "Flow", "Gulp", "Stripes", "Ubuntu", "SpaceX", "Blinds")
 PAYLOAD_SIZE, FALSE_ALARMS = 741, 0.05  # a seed; and one image out of twenty suspected by mistake
@@ -52,22 +52,26 @@ def values(image: bytes) -> np.ndarray:
 
 # --- the two methods: an image that hides nothing, and the same one with a secret -----------------------------------
 
-def of_today(photo: bytes) -> tuple[bytes, bytes]:
-    payload = b"I8ST" + os.urandom(PAYLOAD_SIZE - 4)
-    canvas = stego.prepare(photo, len(payload))
-    before = png.write(canvas.picture)
-    stego.embed(canvas, payload, os.urandom(32))
-    return before, png.write(canvas.picture)
+def of_today(photo: bytes) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """What `stego.prepare` and `stego.hide` do; and, before them, the same copy as any other program would round it."""
+    copy = cover.reduced(photo, stego.PIXELS_PER_BLOCK * 12)
+    size = copy.height, copy.width, 3
+    ordinary = np.floor(np.clip(np.array(copy.values), 0, 255) + 0.5).astype(np.int16).reshape(size)
+    pixels, found = coins.rounded(copy.values, copy.width * copy.height // stego.PIXELS_PER_BLOCK)
+    canvas = stego.Canvas(png.Picture(copy.width, copy.height, pixels), found)
+    before = np.frombuffer(bytes(pixels), np.uint8).astype(np.int16).reshape(size)
+    stego.embed(canvas, b"I8ST" + os.urandom(PAYLOAD_SIZE - 4), os.urandom(32))
+    return before, np.frombuffer(bytes(pixels), np.uint8).astype(np.int16).reshape(size), ordinary
 
 
-def of_before(photo: bytes) -> tuple[bytes, bytes]:
+def of_before(photo: bytes) -> tuple[np.ndarray, np.ndarray]:
     """The photograph as it comes from a phone, small as the program used to accept it, and its PNG copy."""
     small = cover.reduced(photo, 270_000)
     jpeg, plain = io.BytesIO(), io.BytesIO()
     rounded = np.clip(np.round(np.array(small.values)), 0, 255).astype(np.uint8).reshape(small.height, small.width, 3)
     Image.fromarray(rounded).save(jpeg, "JPEG", quality=QUALITY)
     Image.open(jpeg).save(plain, "PNG")
-    return plain.getvalue(), hidden_by_version_1(plain.getvalue(), b"I8ST" + os.urandom(PAYLOAD_SIZE - 4), os.urandom(32))
+    return values(plain.getvalue()), values(hidden_by_version_1(plain.getvalue(), b"I8ST" + os.urandom(PAYLOAD_SIZE - 4), os.urandom(32)))
 
 
 # --- the eyes: each one gives a number, that grows with the suspicion ------------------------------------------------
@@ -157,10 +161,10 @@ def examine(job: tuple[str, int]) -> tuple | None:
     path, _ = job
     photo = as_png(path)
     try:
-        pairs_ = [[values(image) for image in method(photo)] for method in (of_before, of_today)]
+        shown = [method(photo) for method in (of_before, of_today)]
     except I8stError:  # too small, or without enough colours: the program refuses it
         return None
-    return os.path.basename(path), [[([eye(x) for eye in EYES], texture(x)) for x in pair] for pair in pairs_]
+    return os.path.basename(path), [[([eye(x) for eye in EYES], texture(x)) for x in images] for images in shown]
 
 
 def main() -> None:
@@ -170,10 +174,11 @@ def main() -> None:
     names = np.array([name for name, _ in seen])
     print(f"{len(seen)} copies of {len(set(names))} photographs. How many images with a secret are recognized, with {FALSE_ALARMS:.0%} of false alarms:")
     for number, method in enumerate(("until 0.0.5", "today")):
-        suspicion = np.array([[side[0] for side in pairs_[number]] for _, pairs_ in seen])
+        suspicion = np.array([[side[0] for side in shown[number]] for _, shown in seen])
         print(f"  {method:12}", "  ".join(f"{eye.__name__} {np.mean(suspicion[:, 1, i] > np.quantile(suspicion[:, 0, i], 1 - FALSE_ALARMS)):.0%}" for i, eye in enumerate(EYES)))
-        looked = [np.array([pairs_[number][side][1] for _, pairs_ in seen]) for side in (0, 1)]
-        print(f"  {'':12} trained: wrong {trained(*looked, names):.1%} of the times (50% is guessing)", flush=True)
+        looked = [np.array([shown[number][side][1] for _, shown in seen]) for side in range(2 + number)]
+        print(f"  {'':12} trained: wrong {trained(*looked[:2], names):.1%} of the times (50% is guessing)", flush=True)
+    print(f"That a copy comes from this program, and not from another one: wrong {trained(looked[2], looked[0], names):.1%} of the times")
 
 
 if __name__ == "__main__":

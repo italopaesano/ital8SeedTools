@@ -261,7 +261,7 @@ def test_refusing_the_environment(shell, programs):
     ("i8st-hide --copertura copertura.png seed.json -o x", 2, "si possono nascondere solo"),
     ("i8st-hide --copertura seed.json piccola.png -o x", 2, "serve un'immagine PNG o JPEG"),
     ("i8st-hide --copertura piccola.png piccola.png -o x", 2, "troppo piccola"),
-    ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "al massimo 10000 byte"),
+    ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "al massimo 18000 byte"),
     ("i8st-pack < seed.json > x", 2, "--nome"),
     ("i8st-reveal seed.json > x", 2, "non è un'immagine PNG"),
     ("i8st-show copertura.png", 3, "JSON"),

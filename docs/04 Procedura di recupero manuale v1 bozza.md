@@ -47,7 +47,7 @@ Risultato: un’immagine PNG, per esempio `immagine.png`.
 Nessuno strumento standard conosce questo metodo: lo si reimplementa leggendo la sezione 7 della specifica del formato, in un linguaggio a scelta, per esempio Python.
 
 1. Guardare nella ricetta il numero dopo `method_version`: 2 è il metodo di oggi, sezione 7 della specifica; 1 è quello usato fino alla versione 0.0.5 del programma, sezione 7.2. Senza ricetta si prova prima il 2.
-1. Scrivere il decodificatore: sale, chiave Argon2id a 64 MiB, maschera e numeri di ChaCha20, somma dei valori dispari di ogni bit. Sono una trentina di righe di Python. La sezione 7.1 non serve: spiega solo come si nasconde.
+1. Scrivere il decodificatore: sale, chiave Argon2id a 1 GiB (64 MiB per il metodo 1), pezzi di 64 byte da ChaCha20, somma (XOR) dei pezzi dei valori dispari. Sono una ventina di righe di Python. La sezione 7.1 non serve: spiega solo come si nasconde.
 1. **Prima di usarlo sul backup vero**, verificarlo sul vettore STEGO-5: l'immagine si costruisce dalla sua formula, cambiando i valori elencati, e deve produrre esattamente le uscite attese. Per il metodo 1 i vettori sono STEGO-1, ORDER-1 e ORDER-2, e per costruire l'immagine del primo serve anche l'operazione inversa.
 1. Eseguirlo su `immagine.png` con la password della steganografia e salvare il risultato come `busta.bin`.
 

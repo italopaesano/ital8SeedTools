@@ -15,6 +15,8 @@ from ital8_seed_tools.base.errors import I8stError
 from ital8_seed_tools.cli import check
 from ital8_seed_tools.layers import opening, recipe
 
+pytestmark = pytest.mark.usefixtures("as_released")
+
 FOLDER = Path(__file__).parent / "backups"
 CASES = [(folder.name, name) for folder in sorted(FOLDER.iterdir()) for name in json.loads((folder / "contenuto.json").read_text("utf-8"))]
 

@@ -119,41 +119,42 @@ Readers MUST verify the BIP39 checksum of `words` and, when present, that `finge
 
 ## 7. Steganography: lsb-perm, version 2
 
-The method hides a payload, normally a whole envelope, in a PNG image. What is hidden is not in single points: each bit is the parity of about 490 values scattered over the whole image, chosen by the password. To read it one adds them up; to write it, it is enough to change one of them, and the writer can choose which: section 7.1 says how, so that nobody can tell.
+The method hides a payload, normally a whole envelope, in a PNG image. What is hidden is not in single points: the password gives a piece of 64 bytes to every value of the image, and the hidden bytes are the sum, without carry, of the pieces of the odd values. Each hidden bit depends on about half of the values of its block, all over the image. Section 7.1 says how a writer chooses which values to make odd, so that nobody can tell.
 
 The image does not say which version it uses. The recipe does (`method_version`); without a recipe, readers try version 2, then version 1.
 
 - **Image.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read. Alpha, if there is one, is ignored.
-- **Values.** The R, G and B of every pixel in raster order: the value of index `i = (y × width + x) × 3 + c`, with c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.
-- **Reference pixels.** The pixels whose number `y × width + x` is a multiple of 8. They never carry anything: they give the salt.
+- **Values.** The R, G and B of every pixel, in raster order: N = width × height × 3 of them, which MUST be fewer than 2^32.
+- **Reference pixels.** The pixels whose number `y × width + x` is a multiple of 8. They carry nothing: they give the salt.
+- **Carriers.** All the other values, in raster order, numbered 0, 1, 2 … without gaps. In terms of the index `i = (y × width + x) × 3 + c` of a value, with c = 0, 1, 2 for R, G, B: reference pixels are those with `i mod 24 < 3`, and carrier number n has `i = ⌊n / 21⌋ × 24 + n mod 21 + 3`.
 - **Salt.** SHA-256 of width (uint32) ‖ height (uint32) ‖ R, G and B of every reference pixel, in raster order.
-- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes, with no secret value and no associated data: the second recommended option of RFC 9106.
-- **Size.** The image always holds S = ⌊width × height / 1500⌋ bytes, that is 8 × S bits, whatever the payload.
-- **Keystream.** ChaCha20 (RFC 8439) with key K, an all-zero 12-byte nonce and initial block counter 0. Its first S bytes are the mask. After them, 4 bytes for each value of the image, reference pixels included, each group taken as a big-endian uint32: w[0] … w[N−1].
-- **Bits.** The value of index i belongs to the bit number `w[i] mod (8 × S)`; those of the reference pixels belong to none. A bit is 1 if, among its values, the odd ones are odd in number.
+- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 1048576 KiB, 1 pass, 4 lanes, version 0x13), 32 bytes, with no secret value and no associated data.
+- **Blocks.** The image always holds B = ⌊width × height / 24000⌋ blocks of 64 bytes, whatever the payload. With B = 0 it carries nothing.
+- **Pieces.** The ChaCha20 keystream (RFC 8439) with key K, an all-zero 12-byte nonce and initial block counter 0, cut into pieces of 64 bytes: piece number p is the ChaCha20 block with counter p. The first B pieces belong to the blocks, and piece B + n belongs to carrier n.
 
 ```text
-bit = [0, 0, …]                          8 × S of them
-for i in 0 … N−1:
-    if ⌊i / 3⌋ mod 8 ≠ 0 and value[i] is odd:
-        flip bit[w[i] mod (8 × S)]
+block[b] = piece[b]                     for b in 0 … B−1
+for n in 0, 1, 2 …, for every carrier:
+    if carrier n is odd:
+        block[n mod B] = block[n mod B] XOR piece[B + n]
 ```
 
-- **Bytes.** The bits, taken eight at a time, most significant first, give S bytes; their XOR with the mask gives: payload length (uint32) ‖ payload ‖ zeros up to S bytes. Readers MUST ignore what follows the payload.
-- **Success check.** The length MUST fit in the S bytes, and the payload MUST start with one of the leading bytes of section 3, normally those of an envelope; otherwise the password is wrong or the image carries nothing.
+- **Content.** block[0] ‖ block[1] ‖ … = payload length (uint32) ‖ payload ‖ anything. Readers MUST ignore what follows the payload: it is noise.
+- **Success check.** The length MUST fit in the blocks, and the payload MUST start with one of the leading bytes of section 3, normally those of an envelope; otherwise the password is wrong or the image carries nothing.
 
 Reading, in this section and in section 7.2, MUST be implementable from the text alone: manual recovery relies on it, and no reference decoder is distributed. Any implementation MUST pass the test vectors before it is used on a real backup.
 
 ### 7.1 Writing
 
-A reader does not need this section. Any way of changing the parities gives an image that can be read; this one gives an image that does not look changed.
+A reader does not need this section. Any way of making the right values odd gives an image that can be read; this one gives an image that does not look changed.
 
-- **Always a copy.** The writer never changes the user’s image: it makes a copy, cut at random by 1 to 6 % on each side and reduced by a factor of at least 1.2, in real numbers. The traces of a JPEG disappear, and so does the possibility of comparing the two point by point. The copy has a common size (1280, 1440, 1600 … on the longer side) and no metadata, except the colour profile. Transparent areas become white. The output is a PNG with colour type RGB, not interlaced; writers SHOULD NOT add metadata naming the tool.
-- **Rounding with coins.** Every value v of the copy, between 0 and 255, becomes a whole number. With f the fractional part of v: below 0.45 it is rounded down, above 0.55 up; in between a coin decides, which says up with probability 0.5 + (f − 0.5) / 0.1. This is done in the same way whether something is hidden or not. A grey pixel (R = G = B before rounding) has no coins, and is rounded to the nearest: otherwise it would get a tint.
-- **Hiding.** The salt is computed after the first toss. For each bit that is not the wanted one, all its coins are tossed again, until it is. The coins of the reference pixels are never tossed again.
-- **How well it hides.** Because of the mask the wanted bits look random to whoever does not know the password. The result then has the same distribution as a copy that hides nothing, except for how far the parity of a bit is from being fair by itself. A coin with probability p leaves |1 − 2p| of that unfairness: nothing if it is fair, almost all if it is nearly certain. The coins are scattered at random among the 8 × S bits: with A the sum of 1 − |1 − 2p| over all of them, reference pixels excluded, the advantage over guessing is at most 8 × S / 2 × e^(−A / (8 × S)). In a photograph a bit has about 48 coins, and the number is about 0.0000001. This holds even for whoever has the original, the exact cut, and everything else but the password.
-- **Limits.** Writers MUST refuse an image where that number is above 0.001: too many flat areas, or no colours. They MUST NOT hide more than 10,000 bytes.
-- **What it does not hide.** That the image is a copy made by these tools: whoever has the original can see the coins. It does not prove that something is hidden, because a copy that hides nothing has them too, but it is a clue: the original SHOULD be deleted, or at least not published.
+- **Always a copy.** The writer never changes the user’s image: it makes a copy, cut at random by 1 to 6 % on each side and reduced by a factor of at least 1.2, in real numbers. The traces of a JPEG disappear. The copy has a common size (1280, 1440, 1600 … on the longer side) and no metadata, except the colour profile. Transparent areas become white. The output is a PNG with colour type RGB, not interlaced; writers SHOULD NOT add metadata naming the tool.
+- **Rounding.** Every value of the copy, between 0 and 255, becomes a whole number: the nearest one. Except for the coins.
+- **Coins.** In each block, the 640 carriers whose value is nearest to halfway between two whole numbers: a fair coin decides whether they go up or down. This is done always, whether something is hidden or not. A grey pixel (R = G = B before rounding) has no coins: it would get a tint. In a photograph the coins are within about 0.005 of halfway, less than the difference between one image program and another. Writers MUST refuse an image where a block does not find 640 within 0.05: too many flat areas, or no colours.
+- **Hiding.** For each block that is needed, writers look for the ways of laying its coins that give the wanted bytes. They are the solutions of a system of 512 equations, one for each bit, in 640 unknowns: there are about 2^128. Writers MUST choose one at random, each as likely as the others: for example any way at random, plus the solution of what is missing. Of the last block only the bits that are needed are imposed; the other blocks are left as they are.
+- **How well it hides.** Exactly: an image that hides something and one that hides nothing come out with the same probability. To whoever does not know the password the pieces of the blocks look random, so the wanted sums are random too; every sum is given by the same number of ways, so choosing first a random sum, and then a random way of getting it, is the same as tossing every coin. This holds even for whoever has the original, the exact cut, and everything else but the password. It relies only on ChaCha20 and Argon2id, like the rest of this format.
+- **Limits.** Writers MUST NOT hide more than 18,000 bytes.
+- **What it does not hide.** That the image is a copy made by these tools: whoever has the original, and finds the exact cut, can see the coins. It does not prove that something is hidden, because a copy that hides nothing has them too, but it is a clue: the original SHOULD be deleted, or at least not published. Nor does it hide the password: whoever suspects an image can try passwords on it, and the only defence is that each attempt takes 1 GiB of memory.
 
 ### 7.2 Version 1, only for reading
 

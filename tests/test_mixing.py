@@ -11,7 +11,7 @@ from collections import Counter
 import pytest
 from samples import picture
 
-from ital8_seed_tools.layers import png, stego
+from ital8_seed_tools.layers import keystream, png, stego
 from ital8_seed_tools.seed import extract, password, pool
 from ital8_seed_tools.seed.generation import LABEL, Generation
 
@@ -97,29 +97,32 @@ def test_no_word_is_preferred():
 
 # --- where the bits go in an image ---------------------------------------------------------------------------
 
-@pytest.mark.parametrize("secret", ["nascosta", "a", "una password molto più lunga"])
-def test_the_bits_are_scattered_over_the_whole_image(secret):
-    """Every hidden bit has its values in all the squares and all the channels, and as many as the others."""
-    side = 400
+def shares(password: str, side: int = 240) -> tuple[png.Picture, list[int]]:
+    """For each value of an image that carries something, the hidden bits it takes part in: 512, one for each bit of a number."""
     image = png.read(picture(side, side))
-    mask, shares = stego.layout(image, stego.derive_key(secret, stego.salt_of(image)))
-    shares, bits = list(shares), 8 * len(mask)
-    assert len(shares) == side * side * 3 * 7 // 8 and [index for index, _ in shares] == sorted({index for index, _ in shares})
-    sizes = Counter(bit for _, bit in shares)
-    assert chi_square((sizes[bit] for bit in range(bits)), len(shares) / bits) < limit(bits)
-    squares = Counter((bit % 8, index // 3 % side // 100, index // 3 // side // 100) for index, bit in shares)
-    assert chi_square((squares[bit, x, y] for bit in range(8) for x in range(4) for y in range(4)), len(shares) / 128) < limit(128)
-    channels = Counter((bit % 8, index % 3) for index, bit in shares)
-    assert chi_square((channels[bit, channel] for bit in range(8) for channel in range(3)), len(shares) / 24) < limit(24)
-    steps = Counter((other - one) % bits * 16 // bits for (_, one), (_, other) in zip(shares, shares[1:], strict=False))
-    assert chi_square((steps[part] for part in range(16)), (len(shares) - 1) / 16) < limit(16)
+    source = keystream.pieces(stego.key_of(image, password), stego.BLOCK)
+    blocks = side * side // stego.PIXELS_PER_BLOCK
+    return image, [int.from_bytes(piece, "big") for piece, _ in zip(source, range(blocks + side * side * 21 // 8))][blocks:]
+
+
+@pytest.mark.parametrize("secret", ["nascosta", "a", "una password molto più lunga"])
+def test_every_hidden_bit_is_scattered_over_the_whole_image(secret):
+    """Each one depends on half of the values, in every square and in every channel: no part of the image matters more than another."""
+    _, pieces = shares(secret)
+    places = [number // 21 * 24 + number % 21 + 3 for number in range(len(pieces))]
+    for part in range(4):  # a quarter of the image at a time, from the top to the bottom, and one channel at a time
+        some = [piece for piece, index in zip(pieces, places) if index * 4 // (240 * 240 * 3) == part and index % 3 == part % 3]
+        counts = [0] * 512
+        for piece in some[:3000]:
+            for bit in range(512):
+                counts[bit] += piece >> bit & 1
+        assert sum((count - 1500) ** 2 / 750 for count in counts) < limit(513)
 
 
 def test_another_password_or_another_image_means_other_places():
-    """Whoever has one image does not know where to look in the next: the order also comes from the image itself."""
-    one, other = png.read(picture(300, 300)), png.read(picture(300, 301))
-    places = [[bit for _, bit in stego.layout(image, stego.derive_key(secret, stego.salt_of(image)))[1]] for image in (one, other) for secret in ("a", "b")]
-    for number, first in enumerate(places):
-        for second in places[number + 1:]:
-            alike = sum(a == b for a, b in zip(first, second, strict=False)) / len(first)
-            assert alike < 1.2 / 480  # with 480 bits, one time in 480 by chance
+    """Whoever has one image does not know where to look in the next: the pieces also come from the image itself."""
+    found = [shares(secret, side)[1] for side in (240, 241) for secret in ("a", "b")]
+    for number, first in enumerate(found):
+        for second in found[number + 1:]:
+            alike = sum((one ^ other).bit_count() for one, other in zip(first, second[:20_000], strict=False))
+            assert abs(alike / (512 * min(len(first), 20_000)) - 0.5) < 0.002

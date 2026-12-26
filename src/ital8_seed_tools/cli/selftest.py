@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..layers import archive, canonical_json, detect, envelope, fingerprint, kdf, pack, png, recipe, seedfile, stego, stego_old, wrap
 from ..layers.archive import Entry
+from ..layers.keystream import pieces
 from ..seed import extract, password, pool
 from ..seed.generation import LABEL as SEED_LABEL
 
@@ -108,13 +109,12 @@ def steganography() -> bool:
     data = _load("stego.json")
     expected, password_ = data["STEGO-5"], data["password"]
     picture = _formula(expected["width"], expected["height"])
-    salt = stego.salt_of(picture)
-    key = stego.derive_key(password_, salt)
-    mask, shares = stego.layout(picture, key)
-    computed = [salt.hex(), key.hex(), mask.hex(), [list(share) for share in islice(shares, 8)]]
+    key = stego.key_of(picture, password_)
+    sums = b"".join(block.to_bytes(stego.BLOCK, "big") for block in stego.sums(picture, key, {}))
+    computed = [stego.salt_of(picture).hex(), key.hex(), [piece.hex() for piece in islice(pieces(key, stego.BLOCK), 3)], sums.hex()]
     for index in expected["changed"]:
         picture.values[index] ^= 1
-    return computed == [expected[name] for name in ("salt", "key", "mask", "shares")] and _hidden(picture, expected, password_)
+    return computed == [expected[name] for name in ("salt", "key", "pieces", "sums")] and _hidden(picture, expected, password_)
 
 
 def old_steganography() -> bool:
@@ -123,21 +123,20 @@ def old_steganography() -> bool:
     expected, password_ = data["STEGO-1"], data["password"]
     picture = _formula(data["width"], data["height"])
     salt = stego_old.salt_of(picture)
-    key = stego.derive_key(password_, salt)
+    key = stego_old.key_of(picture, password_)
     order_key = bytes.fromhex(data["order_key"])
     payload = expected["payload"].encode()
 
     def first(key: bytes, total: int, count: int) -> list[int]:
         return list(islice(stego_old.order(key, total), count))
 
-    computed = [salt.hex(), key.hex(), first(key, len(picture.values), 16)]
+    computed = [salt.hex(), key.hex(), first(key, len(picture.values), 16), stego_old.key_of(picture, data["accents"]).hex()]
     stream = len(payload).to_bytes(4, "big") + payload
     for place, bit in zip(first(key, len(picture.values), 8 * len(stream)), f"{int.from_bytes(stream, 'big'):0{8 * len(stream)}b}"):
         picture.values[place] = picture.values[place] & 0xFE | int(bit)
     return (
-        computed == [expected["salt"], expected["key"], expected["order"]]
+        computed == [expected["salt"], expected["key"], expected["order"], data["STEGO-4"]["key"]]
         and _hidden(picture, expected, password_)
-        and stego.derive_key(data["accents"], salt).hex() == data["STEGO-4"]["key"]
         and first(order_key, 40, 40) == data["ORDER-1"]
         and first(order_key, 3_000_000_000, 8) == data["ORDER-2"]
     )
