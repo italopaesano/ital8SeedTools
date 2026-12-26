@@ -41,6 +41,11 @@ class Hidden:
     recipe: str
     notes: list[str] = field(default_factory=list)
 
+    @property
+    def rows(self) -> list[tuple[str, str]]:
+        """What has been written, file by file, with its real name: it may not be the one that was proposed."""
+        return [(text("gui.finish.backup"), self.backup), (text("gui.finish.recipe"), self.recipe), (text("gui.finish.sheet"), sheet_of(self.recipe))]
+
 
 def finish(rows: list[tuple[str, str]], notes: list[str]) -> FinishPage:
     removable.unmount_own()
@@ -386,10 +391,14 @@ def put_on_paper(value: recipe.Recipe, backup: str | None = None) -> Step:
 
 def both(path: str, value: recipe.Recipe, pdf: bytes) -> dict[str, bytes]:
     """The recipe for the program, and beside it the sheet for people (R-RIC-7)."""
-    name, extension = os.path.splitext(path)
-    if extension.lower() == ".pdf":
+    if path.lower().endswith(".pdf"):
         raise UsageError("recipe-name")
-    return {path: value.to_markdown(), name + ".pdf": pdf}
+    return {path: value.to_markdown(), sheet_of(path): pdf}
+
+
+def sheet_of(path: str) -> str:
+    """Where the page to print is: beside the recipe, with the same name."""
+    return os.path.splitext(path)[0] + ".pdf"
 
 
 def print_again(progress: Progress) -> Path:
@@ -408,11 +417,13 @@ def save(title: str, intro: str, name: str, contents: Callable[[str], dict[str, 
 
     `contents` gives the files that go with a path. Returns the path, or nothing if one goes back.
     """
-    folder = None
+    folder, ending = None, os.path.splitext(name)[1]
     while True:
         path = yield SavePage(title, intro, name, problem, folder, can_go_back)
         if path is None:
             return None
+        if not os.path.splitext(path)[1]:  # or nobody would know, one day, what this file is
+            path += ending
         (folder, name), problem, overwrite = os.path.split(path), "", False
         try:
             files = contents(path)
@@ -449,7 +460,7 @@ def save(title: str, intro: str, name: str, contents: Callable[[str], dict[str, 
 def after_hiding(progress: Progress, hidden: Hidden, losing: str) -> Path:
     """Nothing secret is left in the program: the way back is also the test of the hideout (R-PROVA-1)."""
     rows, notes = [], hidden.notes
-    if (yield BuriedPage()) == "now":
+    if (yield BuriedPage(hidden.rows)) == "now":
         data = yield from read_again(hidden.backup, read_file, text("gui.recover.title"), text("gui.recover.intro"))
         known = yield from read_again(hidden.recipe, read_recipe, text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"))
         rows = yield from come_back(progress, data, known, losing)
@@ -457,7 +468,7 @@ def after_hiding(progress: Progress, hidden: Hidden, losing: str) -> Path:
             return None  # the paper was wrong: from the first page again
     else:
         notes = [*notes, text("gui.finish.not-tried")]
-    return (yield finish([*rows, (text("gui.finish.backup"), hidden.backup), (text("gui.finish.recipe"), hidden.recipe)], notes))
+    return (yield finish([*rows, *hidden.rows], notes))
 
 
 def read_again(path: str, read: Callable[[str], object], title: str, intro: str) -> Step:

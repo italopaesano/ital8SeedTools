@@ -651,6 +651,106 @@ def image_alone(r: Robot) -> None:
     r.shot("fine")
 
 
+def the_map_is_saved(r: Robot) -> None:
+    """The map really goes where it is said, with every answer one can give; and the last page says where (R-RIC-1)."""
+    home = HOME / "chiavetta1"
+    old = {"ricetta.md": b"una ricetta di prima", "ricetta.pdf": b"%PDF di prima"}
+
+    def make_until_the_map() -> None:
+        begin(r, "Proteggi una seed")
+        r.wait("Cosa vuoi proteggere?")
+        r.click("Un file")
+        r.wait("Scegli il file da proteggere")
+        r.click("appunti.zip")
+        r.click("Avanti")
+        plan(r)
+        note_secret(r)
+        r.wait("Il nascondiglio")
+        r.click("Esci con il file")
+        r.wait("Dove salvo il file?")
+        r.click("chiavetta1")
+        r.click("Salva")
+        while r.title() != "Il nascondiglio":
+            if r.title() == "Esiste già. Lo sovrascrivo?":
+                r.click("Sovrascrivi")
+            elif r.title() == "Sei sicuro?":
+                r.click("Salva qui lo stesso")
+            time.sleep(0.1)
+        r.click("Disegna la mappa")
+        r.wait("Cosa può dire la mappa?")
+        r.click("Avanti")
+        r.wait("La tua mappa del tesoro")
+
+    def said(*names: str) -> None:
+        """What is on the disk is the map of this backup, and the page names every file."""
+        backup = (home / "backup.i8st").read_bytes()
+        shown = "".join(r.texts().split())
+        for name in names:
+            assert "".join(str(home / name).split()) in shown, (name, r.texts())
+            data = (home / name).read_bytes()
+            if name.endswith(".pdf"):
+                assert "backup.i8st" in read_pdf(data)[0].text
+            elif name.endswith(".md"):
+                recipe.parse(data).check_outermost(backup)
+
+    # The first time there is nothing: it is on the same stick as the file, and one says that it is fine.
+    make_until_the_map()
+    r.click("Salva la mappa")
+    r.wait("Dove salvo la mappa?")
+    r.click("chiavetta1")
+    r.click("Salva")
+    r.wait("Sei sicuro?")
+    r.shot("stesso-dispositivo")
+    r.click("Salva qui lo stesso")
+    r.wait("Il tesoro è nascosto")
+    said("backup.i8st", "ricetta.md", "ricetta.pdf")
+    r.shot("salvati")
+    r.click("Torno un altro giorno")
+    r.wait("Fatto")
+    said("backup.i8st", "ricetta.md", "ricetta.pdf")
+    r.click("Un'altra operazione")
+
+    # An old map with the same name: both are kept, and the page says the new name, or one would look at the old one.
+    for name, data in old.items():
+        (home / name).write_bytes(data)
+    make_until_the_map()
+    r.click("Salva la mappa")
+    r.wait("Dove salvo la mappa?")
+    r.click("chiavetta1")
+    r.click("Salva")
+    r.wait("Esiste già. Lo sovrascrivo?")
+    r.click("Tieni tutti e due")
+    confirm_if_asked(r, "Il tesoro è nascosto")
+    said("backup.i8st", "ricetta-2.md", "ricetta-2.pdf")
+    assert all((home / name).read_bytes() == data for name, data in old.items())
+    r.shot("tenuti-tutti-e-due")
+    r.click("Torno un altro giorno")
+    r.wait("Fatto")
+    r.click("Un'altra operazione")
+
+    # Written over; after having gone back, changed the style, and saved the sheet alone. The name is typed without its ending.
+    make_until_the_map()
+    r.click("Lettera a macchina")
+    r.click("Salva solo il PDF")
+    r.wait("Dove salvo il PDF?")
+    r.click("chiavetta1")
+    r.click("Salva")
+    confirm_if_asked(r, "La tua mappa del tesoro")
+    assert "Salvato:" in r.texts() and (home / "ricetta-lettera-a4.pdf").exists() and (home / "ricetta.md").read_bytes() == old["ricetta.md"]
+    r.click("Salva la mappa")
+    r.wait("Dove salvo la mappa?")
+    r.click("chiavetta1")
+    on_screen(lambda: r._page()._name.set_text("ricetta"))
+    r.click("Salva")
+    r.wait("Esiste già. Lo sovrascrivo?")
+    r.click("Sovrascrivi")
+    confirm_if_asked(r, "Il tesoro è nascosto")
+    said("backup.i8st", "ricetta.md", "ricetta.pdf")
+    assert "Caro me di domani" in read_pdf((home / "ricetta.pdf").read_bytes())[0].text and not (home / "ricetta").exists()
+    r.click("Torno a prenderlo adesso")  # and the program itself finds them where it has said
+    r.wait("Il ritorno")
+
+
 def in_dialog(r: Robot, *names: str) -> None:
     """A click in the dialog of GTK, that is another window: without a window manager it lies on ours, from the corner.
 
@@ -1730,6 +1830,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "lunghezza": lambda: flows.length_page(session),
         "progetto": with_journey(lambda: digging(0, ground.CRYPT, ground.HATCH), lambda dig: hideout.Design(dig, True)),
         "progetto-senza-cripta": with_journey(lambda: digging(0, ground.WALL, ground.HATCH), lambda dig: hideout.Design(dig, True)),
+        "salvati": lambda: protection.BuriedPage([("File", "/run/media/persona/CHIAVETTA CON NOME LUNGO/cartella/backup-2.7z"), ("Mappa", "/run/media/persona/ALTRA/ricetta-2.md"), ("Da stampare", "/run/media/persona/ALTRA/ricetta-2.pdf")]),
         "progetto-senza-botola": lambda: hideout.Design(hideout.Dig(ground.Site([ground.CRYPT, ground.WALL])), True),
         "progetto-vuoto": with_journey(lambda: digging(0), lambda dig: hideout.Design(dig, True)),
         "senza-cripta": flows.without_crypt,
@@ -1743,7 +1844,6 @@ def every_page_in_every_theme(r: Robot) -> None:
         "mappa": lambda: printing.PaperPage(drawn),
         "mappa-lettera": lambda: printing.PaperPage(drawn, style="letter", sheet="a6"),
         "mappa-foglio": lambda: printing.PaperPage(drawn, alone=True, style="plain", sheet="letter", said="Salvato: /run/media/persona/CHIAVETTA/ricetta-foglio-letter.pdf"),
-        "nascosto": protection.BuriedPage,
         "ritorno": with_journey(lambda: coming_back(2, True, whole), lambda back: hideout.ReturnMap(back, 3)),
         "ritorno-senza-cripta": with_journey(lambda: coming_back(2, True, whole[:2]), lambda back: hideout.ReturnMap(back, 3)),
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
@@ -1839,7 +1939,7 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
              words_cover_by_themselves, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 

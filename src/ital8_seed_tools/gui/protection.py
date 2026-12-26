@@ -174,9 +174,10 @@ class BuriedPage(ChoicePage):
 
     leave, asks = "quit", False
 
-    def __init__(self) -> None:
+    def __init__(self, saved: list[tuple[str, str]]) -> None:
         super().__init__(text("gui.buried.title"), text("gui.buried.intro"), [
             (key, text(f"gui.buried.{key}"), text(f"gui.buried.{key}-text")) for key in ("now", "later")], {"now": _draw_now, "later": _draw_later})
+        self.body.prepend(rows(saved))
 
 
 class DoorPage(FormPage):
