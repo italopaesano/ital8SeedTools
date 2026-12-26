@@ -24,7 +24,7 @@ Alla fine `pytest` mostra una fila di puntini e `[100%]`; `dev/interfaccia.sh` s
 | A caccia di difetti | `dev/caccia.sh MINUTI` | quanto si vuole |
 | Se cambia come si nasconde in un'immagine | `nix develop .#steganalysis --command python dev/steganalysis.py` | un quarto d'ora |
 
-Il programma installato ha anche un controllo suo, che non chiede niente di tutto questo: `i8st-check` rifà i valori ufficiali e quelli del progetto.
+Il programma installato ha anche un controllo suo, che non chiede niente di tutto questo: `i8st-check --vettori` rifà i valori ufficiali e quelli del progetto.
 
 **Le prove dell'interfaccia girano solo in un recinto** (`dev/recinto.sh`), dove il computer vero non esiste: niente casa, dischi, chiavette, servizi né rete. Una di loro apre ogni cartella, salva dove capita ed espelle dischi: fuori dal recinto si rifiuta di partire.
 

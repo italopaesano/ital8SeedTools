@@ -58,6 +58,9 @@ python3Packages.buildPythonApplication {
   '';
 
   nativeCheckInputs = [ python3Packages.pytestCheckHook python3Packages.pytest-xdist python3Packages.hypothesis _7zz openssl strace bash ];
+  # A few at a time: with all the processors a computer with little memory would not make it.
+  dontUsePytestXdist = true;
+  pytestFlags = [ "-n" "6" ];
   # Official BIP39 vectors, taken from the source of the reference implementation.
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 
