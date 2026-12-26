@@ -104,14 +104,16 @@ def test_a_password_that_is_not_text():
 def test_images_that_are_too_large(monkeypatch):
     photo = io.BytesIO()
     Image.new("RGB", (100, 80)).save(photo, "JPEG")
-    monkeypatch.setattr(png, "MAX_PIXELS", 8_000_000)
-    assert cover.look(photo.getvalue()).width == 100
+    for module in (png, cover):
+        monkeypatch.setattr(module, "MAX_PIXELS", 8_000_000)
+    assert cover.look(photo.getvalue()) == (100, 80)
     small, image = picture(100, 80), picture(100, 80)
     huge = image[:16] + (4000).to_bytes(4, "big") + (2001).to_bytes(4, "big") + image[24:]
     refused("image-size", lambda: png.header(huge), limit=" 8 ")
     refused("image-size", lambda: png.header(image[:16] + bytes(4) + image[20:]))
     assert png.header(small) == (100, 80, 3)
-    monkeypatch.setattr(png, "MAX_PIXELS", 7999)
+    for module in (png, cover):
+        monkeypatch.setattr(module, "MAX_PIXELS", 7999)
     refused("image-size", lambda: png.header(small))
     refused("image-size", lambda: cover.look(photo.getvalue()), limit=" 0 ")
 
@@ -119,10 +121,9 @@ def test_images_that_are_too_large(monkeypatch):
 def test_an_image_that_is_too_small_says_how_large_it_should_be():
     payload = b"I8ST" + bytes(700)
     needed = stego.min_pixels(len(payload))
-    refused("image-too-small", lambda: stego.embed(png.read(picture(100, 80)), payload, "x"), pixels=needed)
+    refused("image-too-small", lambda: stego.prepare(picture(100, 80), len(payload)), pixels=needed)
     side = int(needed**0.5) + 1
-    data, _ = stego.hide(picture(side, side), payload, "x")
-    assert stego.reveal(data, "x") == payload
+    assert stego.reveal(stego.hide(stego.prepare(picture(side, side), len(payload)), payload, "x"), "x") == payload
 
 
 def test_an_image_that_is_not_what_it_says(monkeypatch):
@@ -147,7 +148,7 @@ def test_what_cannot_be_read_back_is_not_delivered(monkeypatch, module, reader, 
 def test_an_image_that_gives_back_something_else(monkeypatch):
     monkeypatch.setattr(stego, "extract", lambda *_: b"I8ST altro")
     with pytest.raises(VerifyError):
-        stego.hide(picture(700, 600), b"I8ST giusto", "x")
+        stego.hide(stego.prepare(picture(300, 200), 11), b"I8ST giusto", "x")
 
 
 def test_things_that_are_not_what_was_expected():

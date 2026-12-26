@@ -6,7 +6,7 @@ import sys
 
 import pytest
 from console import converse, shown_code, shown_words
-from samples import FAST, WORDS_12, noise, picture
+from samples import FAST, WORDS_12, noise, photograph, picture
 from traces import CALLS, written
 
 from ital8_seed_tools.layers import archive, envelope, kdf, recipe, seedfile, wrap
@@ -45,7 +45,8 @@ def programs(tmp_path_factory):
 def shell(programs, tmp_path):
     env = {**os.environ, "PATH": f"{programs}:{os.environ['PATH']}", "PYTHONDONTWRITEBYTECODE": "1", "TERM": "xterm"}
     (tmp_path / "seed.json").write_bytes(SEED)
-    (tmp_path / "copertura.png").write_bytes(picture(620, 600))
+    (tmp_path / "copertura.png").write_bytes(photograph())
+    (tmp_path / "piccola.png").write_bytes(picture(20, 20))
 
     def run(script, answers=(), **options):
         result = converse(script, list(answers), tmp_path, env, **options)
@@ -258,8 +259,9 @@ def test_refusing_the_environment(shell, programs):
     ("i8st-wrap seed.json -o x --ricetta copertura.png", 2, "esiste già"),
     ("i8st-wrap mancante -o x", 1, "mancante"),
     ("i8st-hide --copertura copertura.png seed.json -o x", 2, "si possono nascondere solo"),
-    ("i8st-hide --copertura seed.json copertura.png -o x", 2, "serve un'immagine PNG o JPEG"),
-    ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "troppo piccola"),
+    ("i8st-hide --copertura seed.json piccola.png -o x", 2, "serve un'immagine PNG o JPEG"),
+    ("i8st-hide --copertura piccola.png piccola.png -o x", 2, "troppo piccola"),
+    ("i8st-hide --copertura copertura.png copertura.png -o x", 2, "al massimo 10000 byte"),
     ("i8st-pack < seed.json > x", 2, "--nome"),
     ("i8st-reveal seed.json > x", 2, "non è un'immagine PNG"),
     ("i8st-show copertura.png", 3, "JSON"),

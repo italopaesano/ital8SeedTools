@@ -474,49 +474,122 @@ export function encodePng({ width, height, channels, pixels, chunksBefore = [], 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Steganography: lsb-perm, version 1 (Format 7)
+// Steganography: lsb-perm, versions 2 and 1 (Format 7)
 // ---------------------------------------------------------------------------------------------
 
 export const STEGO_KDF = { kdf: 'argon2id', params: { memory_kib: 65536, passes: 3, lanes: 4, version: 19 } };
 
-const LENGTH_BITS = 32;
+const nothingFound = () => new WrongPasswordError('wrong steganography password, or an image without payload');
 
-/** Position in `pixels` of carrier `index`: with an alpha channel, one sample in four is skipped. */
+/** Position in `pixels` of value `index`: with an alpha channel, one sample in four is skipped. */
 const sampleOf = (image, index) => Math.floor(index / 3) * image.channels + (index % 3);
 
 /** The R, G and B values in raster order, one byte each. */
-export function carriersOf(image) {
+export function valuesOf(image) {
   const count = image.width * image.height * 3;
   if (count >= 2 ** 32) throw new Error('the image has too many pixels for this format');
-  const carriers = Buffer.alloc(count);
-  for (let index = 0; index < count; index++) carriers[index] = image.pixels[sampleOf(image, index)];
-  return carriers;
+  const values = Buffer.alloc(count);
+  for (let index = 0; index < count; index++) values[index] = image.pixels[sampleOf(image, index)];
+  return values;
 }
+
+const stegoSalt = (image, bytes) => sha256(Buffer.concat([uint32(image.width), uint32(image.height), bytes]));
+const stegoKeyFrom = (password, salt) => ({ salt, key: deriveKey(STEGO_KDF.kdf, STEGO_KDF.params, password, salt) });
+
+/** The ChaCha20 keystream from counter 0 with an all-zero nonce, a piece at a time. */
+function* keystreamBytes(key) {
+  const cipher = createCipheriv('chacha20', key, Buffer.alloc(16));
+  for (;;) yield* cipher.update(Buffer.alloc(4096));
+}
+
+function take(stream, count) {
+  const bytes = Buffer.alloc(count);
+  for (let index = 0; index < count; index++) bytes[index] = stream.next().value;
+  return bytes;
+}
+
+// --- Version 2 --------------------------------------------------------------------------------
+
+/** Salt and key: only one pixel in eight counts, and those pixels carry nothing. */
+export function stegoKey(image, password) {
+  const values = valuesOf(image);
+  return stegoKeyFrom(password, stegoSalt(image, values.filter((_, index) => index % 24 < 3)));
+}
+
+/** The mask, and for each value the bit it belongs to, or −1. */
+export function stegoLayout(image, key) {
+  const size = Math.floor((image.width * image.height) / 1500);
+  if (size <= 4) throw nothingFound();
+  const stream = keystreamBytes(key);
+  const mask = take(stream, size);
+  const count = image.width * image.height * 3;
+  const words = take(stream, 4 * count);
+  const shares = new Int32Array(count);
+  for (let index = 0; index < count; index++) shares[index] = index % 24 < 3 ? -1 : words.readUInt32BE(4 * index) % (8 * size);
+  return { mask, shares };
+}
+
+/** The parity of the values that belong to each bit, eight bits to a byte, before the mask is taken away. */
+export function paritiesOf(image, shares, size) {
+  const parities = Buffer.alloc(size);
+  valuesOf(image).forEach((value, index) => {
+    const bit = shares[index];
+    if (bit >= 0 && value & 1) parities[bit >> 3] ^= 0x80 >> (bit & 7);
+  });
+  return parities;
+}
+
+const xor = (one, other) => one.map((byte, index) => byte ^ other[index]);
+
+/**
+ * For tests only: of each bit that is not right it changes the first value. A reader cannot tell, but whoever looks for
+ * hidden data could. Returns the new image, and which values have changed.
+ */
+export function hidePayload(cover, payload, password) {
+  if (detectLayer(payload) === null) throw new Error('the payload does not start with the leading bytes of a layer');
+  const { mask, shares } = stegoLayout(cover, stegoKey(cover, password).key);
+  const content = Buffer.concat([uint32(payload.length), payload]);
+  if (content.length > mask.length) throw new Error(`the cover image is too small: this payload needs ${1500 * content.length} pixels`);
+  const wanted = xor(Buffer.concat([content, Buffer.alloc(mask.length - content.length)]), mask);
+  const wrong = xor(paritiesOf(cover, shares, mask.length), wanted);
+
+  const pixels = Buffer.from(cover.pixels);
+  const changed = [];
+  shares.forEach((bit, index) => {
+    if (bit < 0 || !(wrong[bit >> 3] & (0x80 >> (bit & 7)))) return;
+    wrong[bit >> 3] ^= 0x80 >> (bit & 7);
+    pixels[sampleOf(cover, index)] ^= 1;
+    changed.push(index);
+  });
+  return { image: { ...cover, pixels }, changed };
+}
+
+function revealVersion2(image, password) {
+  const { mask, shares } = stegoLayout(image, stegoKey(image, password).key);
+  const content = xor(paritiesOf(image, shares, mask.length), mask);
+  const length = content.readUInt32BE(0);
+  if (length > content.length - 4) throw nothingFound();
+  const payload = content.subarray(4, 4 + length);
+  if (detectLayer(payload) === null) throw nothingFound();
+  return payload;
+}
+
+// --- Version 1: images made before 2026-12-26 --------------------------------------------------
+
+const LENGTH_BITS = 32;
 
 /** Salt and key. The low bits are cleared first, so hiding a payload does not change the salt. */
-export function stegoKey(image, password) {
-  const cleared = carriersOf(image).map((value) => value & 0xfe);
-  const salt = sha256(Buffer.concat([uint32(image.width), uint32(image.height), cleared]));
-  return { salt, key: deriveKey(STEGO_KDF.kdf, STEGO_KDF.params, password, salt) };
-}
-
-/** The ChaCha20 keystream from counter 0 with an all-zero nonce, 4 bytes at a time. */
-export function* keystreamGroups(key) {
-  const cipher = createCipheriv('chacha20', key, Buffer.alloc(16));
-  for (;;) {
-    const bytes = cipher.update(Buffer.alloc(4096));
-    for (let offset = 0; offset < bytes.length; offset += 4) yield bytes.subarray(offset, offset + 4);
-  }
-}
+export const stegoKeyVersion1 = (image, password) =>
+  stegoKeyFrom(password, stegoSalt(image, valuesOf(image).map((value) => value & 0xfe)));
 
 /** order[0], order[1], … one at a time: no entry depends on how many will be needed. */
 export function* carrierOrder(key, carrierCount) {
-  const keystream = keystreamGroups(key);
+  const keystream = keystreamBytes(key);
 
   function uniform(n) {
     const limit = 2 ** 32 - (2 ** 32 % n); // the same number as floor(2^32 / n) × n
     let word;
-    do word = keystream.next().value.readUInt32BE(0); while (word >= limit);
+    do word = take(keystream, 4).readUInt32BE(0); while (word >= limit);
     return word % n;
   }
 
@@ -535,23 +608,12 @@ export function* carrierOrder(key, carrierCount) {
 /** True when 32 + 8 × payloadLength bits stay within 1 % of the carriers. */
 const withinCapacity = (payloadLength, carrierCount) => 100 * (LENGTH_BITS + 8 * payloadLength) <= carrierCount;
 
-/** Returns a new image that carries the payload; the cover is left as it was. */
-export function hidePayload(cover, payload, password) {
-  // Readers ignore these two chunks; writers refuse them, because frames would be lost or a changed
-  // bit could make a transparent pixel visible.
-  const others = [...(cover.chunksBefore ?? []), ...(cover.chunksAfter ?? [])].map((chunk) => chunk.type);
-  if (others.includes('acTL')) throw new Error('animated images are not accepted as covers');
-  if (others.includes('tRNS')) throw new Error('images with a transparent colour are not accepted as covers');
-
+/** For tests only: returns a new image that carries the payload; the cover is left as it was. */
+export function hidePayloadVersion1(cover, payload, password) {
   const carrierCount = cover.width * cover.height * 3;
-  if (detectLayer(payload) === null) throw new Error('the payload does not start with the leading bytes of a layer');
-  if (!withinCapacity(payload.length, carrierCount)) {
-    const pixels = Math.ceil((100 * (LENGTH_BITS + 8 * payload.length)) / 3);
-    throw new Error(`the cover image is too small: this payload needs at least ${pixels} pixels`);
-  }
-
+  if (!withinCapacity(payload.length, carrierCount)) throw new Error('the cover image is too small');
   const stream = Buffer.concat([uint32(payload.length), payload]);
-  const order = carrierOrder(stegoKey(cover, password).key, carrierCount);
+  const order = carrierOrder(stegoKeyVersion1(cover, password).key, carrierCount);
   const pixels = Buffer.from(cover.pixels);
   for (let k = 0; k < 8 * stream.length; k++) {
     const bit = (stream[k >> 3] >> (7 - (k & 7))) & 1;
@@ -561,12 +623,11 @@ export function hidePayload(cover, payload, password) {
   return { ...cover, pixels };
 }
 
-export function revealPayload(image, password) {
-  const nothingFound = () => new WrongPasswordError('wrong steganography password, or an image without payload');
-  const carriers = carriersOf(image);
+function revealVersion1(image, password) {
+  const carriers = valuesOf(image);
   if (!withinCapacity(0, carriers.length)) throw nothingFound();
 
-  const order = carrierOrder(stegoKey(image, password).key, carriers.length);
+  const order = carrierOrder(stegoKeyVersion1(image, password).key, carriers.length);
   function readBytes(count) {
     const bytes = Buffer.alloc(count);
     for (let k = 0; k < 8 * count; k++) bytes[k >> 3] |= (carriers[order.next().value] & 1) << (7 - (k & 7));
@@ -578,6 +639,16 @@ export function revealPayload(image, password) {
   const payload = readBytes(length);
   if (detectLayer(payload) === null) throw nothingFound();
   return payload;
+}
+
+/** The image does not say which version it uses: first the newer one. */
+export function revealPayload(image, password) {
+  try {
+    return revealVersion2(image, password);
+  } catch (error) {
+    if (!(error instanceof WrongPasswordError)) throw error;
+    return revealVersion1(image, password);
+  }
 }
 
 // ---------------------------------------------------------------------------------------------

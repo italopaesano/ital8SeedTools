@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 from console import converse
-from samples import FAST, FAST_SCRYPT, WORDS_12, picture
+from samples import FAST, FAST_SCRYPT, WORDS_12, photograph
 
 from ital8_seed_tools.layers import chain, envelope, seedfile, stego
 from ital8_seed_tools.layers.archive import Entry
@@ -55,7 +55,7 @@ def test_manual_recovery(tmp_path, kdf_name, params, container, password):
     prepare, outer, check, _, split, to_hex, argon2id, scrypt, inner = blocks()
     built = chain.protect(
         SEED, f"backup.{container}", chain.Inner(password, kdf_name, params),
-        chain.Hiding(picture(640, 620), "nascosta"), chain.Container(container, "immagine.png", "debole"))
+        chain.Hiding(photograph(), "nascosta"), chain.Container(container, "immagine.png", "debole"))
     work, run = desk(tmp_path, built.data, container)
     run(prepare, cwd=tmp_path)
     run(outer, [(r"Enter password.*:", "debole\n")])
@@ -86,7 +86,7 @@ def test_manual_recovery(tmp_path, kdf_name, params, container, password):
 def test_manual_recovery_without_encryption(tmp_path, container):
     """The recipe says « zip senza password »: from step 2 straight to the content."""
     prepare, outer, _, plain, *_ = blocks()
-    built = chain.protect(SEED, f"backup.{container}", None, chain.Hiding(picture(640, 620), "nascosta"),
+    built = chain.protect(SEED, f"backup.{container}", None, chain.Hiding(photograph(), "nascosta"),
                           chain.Container(container, "immagine.png", "debole"))
     work, run = desk(tmp_path, built.data, container)
     run(prepare, cwd=tmp_path)

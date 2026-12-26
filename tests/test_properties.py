@@ -12,7 +12,7 @@ import pytest
 from hypothesis import assume, example, given, settings
 from hypothesis import strategies as st
 from py7zr import compressor
-from samples import FAST, FAST_SCRYPT, picture
+from samples import FAST, FAST_SCRYPT, photograph, picture
 
 from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
 from ital8_seed_tools.base.messages import printable
@@ -24,7 +24,7 @@ from ital8_seed_tools.seed import extract, password
 from ital8_seed_tools.system import outfile
 
 fewer = settings(max_examples=max(25, settings().max_examples // 20))  # each case encrypts something
-COVER = picture(700, 600)
+COVER, SMALL_COVER = photograph(), picture(500, 420)
 
 characters = st.characters(codec="utf-8")
 passwords = st.text(characters, min_size=1, max_size=40)
@@ -77,10 +77,10 @@ def test_envelopes_give_back_what_they_hold(name, content, key, chosen):
 
 
 @fewer
-@given(st.binary(max_size=800), passwords, st.sampled_from([b"I8ST", b"7z\xbc\xaf\x27\x1c", b"PK\x03\x04", b"\x89PNG\r\n\x1a\n"]))
+@given(st.binary(max_size=70), passwords, st.sampled_from([b"I8ST", b"7z\xbc\xaf\x27\x1c", b"PK\x03\x04", b"\x89PNG\r\n\x1a\n"]))
 def test_images_give_back_what_they_hide(content, key, start):
-    data, lost = stego.hide(COVER, start + content, key)
-    assert stego.reveal(data, key) == start + content and lost == []
+    data = stego.hide(stego.prepare(SMALL_COVER, len(start + content)), start + content, key)
+    assert stego.reveal(data, key) == start + content
 
 
 @fewer
@@ -95,12 +95,14 @@ def test_another_password_opens_nothing(right, wrong):
 
 # --- the whole chain ----------------------------------------------------------------------------
 
-@fewer
+@settings(max_examples=max(18, settings().max_examples // 50))  # an image takes a few seconds
 @given(seeds | st.tuples(names, contents), passwords, passwords, passwords, st.sampled_from([(i, h, c) for i in (0, 1) for h in (0, 1) for c in (0, "7z", "zip") if i or h or c]))
 def test_every_chain_can_be_opened_with_and_without_its_recipe(what, first, second, third, doors):
     entry = Entry(*what) if isinstance(what, tuple) else Entry(seedfile.NAME, seedfile.build(what))
     assume(isinstance(what, list) or entry.name != seedfile.NAME)
     inner, hidden, container = doors
+    if hidden and not isinstance(what, list):
+        entry = Entry(entry.name, entry.content[:300])  # an image has little room
     built = chain.protect(entry, "backup", Inner(first, params=FAST) if inner else None, Hiding(COVER, second) if hidden else None,
                           Container(container, "dentro.bin", third) if container else None)
     known = recipe.parse(recipe.Recipe(built.layers).to_markdown())

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from pdf import read_pdf
 from robot import Robot, descendants, edges, on_screen, perform, tool
-from samples import FAST, WORDS_12, noise, picture
+from samples import FAST, WORDS_12, noise, photograph, picture
 
 from ital8_seed_tools.base import messages
 from ital8_seed_tools.base.errors import I8stError
@@ -22,7 +22,7 @@ from ital8_seed_tools.base.messages import text
 from ital8_seed_tools.cli import gen
 from ital8_seed_tools.gui import (app, crossroads, dice, files, flows, games, ground, hideout, home, intro, page, paper, printing,
                                   protection, sea, themes, treasure, window, words)
-from ital8_seed_tools.layers import archive, chain, envelope, kdf, opening, recipe, seedfile, wrap
+from ital8_seed_tools.layers import archive, chain, envelope, kdf, opening, recipe, seedfile, stego, wrap
 from ital8_seed_tools.layers.archive import Entry
 from ital8_seed_tools.seed import sources
 from ital8_seed_tools.seed.generation import Generation
@@ -1095,7 +1095,7 @@ def choosing_an_image(r: Robot) -> None:
     assert r.title() == "Scegli l'immagine" and "foto.jpg" in r.texts()  # still in the same folder
     r.click("foto.jpg")
     time.sleep(0.8)
-    assert "700 × 760 · va bene, ne uso una copia PNG" in r.texts() and shown() == (589, 640)
+    assert "1600 × 1700 · va bene, ne uso una copia più piccola" in r.texts() and shown() == (602, 640)
     r.shot("foto")
     r.click("Album")  # on the way
     time.sleep(0.5)
@@ -1112,9 +1112,9 @@ def choosing_an_image(r: Robot) -> None:
         time.sleep(0.05)
     r.shot("trascino")
     tool("mouseup", 1)
-    r.wait_text("760 × 700 · va bene")
+    r.wait_text("1700 × 1600 · va bene")
     time.sleep(0.8)
-    assert shown() == (640, 589) and r.is_active("Avanti")
+    assert shown() == (640, 602) and r.is_active("Avanti")
     r.shot("lasciata")
     on_screen(source.destroy)
     r.click("Album")
@@ -1125,8 +1125,64 @@ def choosing_an_image(r: Robot) -> None:
     r.wait("Cosa vuoi fare?")
     data = found[0].data
     assert opening.whole(data, lambda kind, _: {"png": "nascosta", "envelope": "zoo zone"}[kind]).seed.words == WORDS_12
-    assert b"Fotocamera" not in data and Image.open(io.BytesIO(data)).size == (700, 760)
+    assert b"Fotocamera" not in data and Image.open(io.BytesIO(data)).size == (1205, 1280)
     assert (holidays / "foto.jpg").exists() and not list(HOME.rglob("*.cache")) and len(list(holidays.iterdir())) == 3
+
+
+def too_much_for_a_wall(r: Robot) -> None:
+    """A file that no image can hide: the program says so, and one goes on without the wall (R-STEGO-4)."""
+    (HOME / "grande.zip").write_bytes(b"PK\x03\x04" + noise(20_000))
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("grande.zip")
+    r.click("Avanti")
+    plan(r, "parete")
+    note_secret(r)
+    r.wait("Il nascondiglio")
+    r.click("Vai alla parete")
+    r.wait("Qui la parete non basta")
+    assert "al massimo 10000 byte" in r.texts() and "la cripta protegge lo stesso" in r.texts()
+    r.shot("file-grande")
+    r.press("Return")
+    r.wait("Il nascondiglio")
+    r.click("Torna al progetto")
+    plan(r)
+    note_secret(r)
+    r.wait("Il nascondiglio")
+    r.shot("senza-parete")
+    assert r.exists("Esci con il file") and not r.exists("Vai alla parete")
+
+
+def an_image_without_colours(r: Robot) -> None:
+    """Where the changes would show, the program does not hide anything, and one chooses another image (R-STEGO-1)."""
+    Image.new("RGB", (1700, 1600), "orange").save(HOME / "disegno.png")
+    begin(r, "Proteggi una seed")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Un file")
+    r.wait("Scegli il file da proteggere")
+    r.click("appunti.zip")
+    r.click("Avanti")
+    plan(r, "parete")
+    note_secret(r)
+    r.wait("Il nascondiglio")
+    r.click("Vai alla parete")
+    r.wait("Scegli l'immagine")
+    r.click("disegno.png")
+    r.shot("scelto")
+    r.click("Avanti")
+    r.wait_text("troppe zone uniformi")
+    assert r.title() == "Scegli l'immagine"
+    r.shot("disegno")
+    r.click("copertura.png")
+    r.click("Avanti")
+    new_password(r, "Password della parete", "nascosta")
+    r.wait("Il nascondiglio")
+    save_files(r, "immagine.png")
+    r.click("Torno un altro giorno")
+    r.wait_text("Se puoi cancella l'originale")
+    r.shot("fine")
 
 
 def _something_to_drag(path: Path) -> Gtk.Window:
@@ -1408,7 +1464,7 @@ def write_backup(*containers: chain.Container, hiding: bool = True) -> None:
     built = chain.Builder(Entry("seed.json", seedfile.build(WORDS_12)))
     built.add_inner(chain.Inner("zoo zone", params=FAST, kind="own"))
     if hiding:
-        built.add_hiding(chain.Hiding((HOME / "copertura.png").read_bytes(), "nascosta"))
+        built.add_hiding(stego.prepare((HOME / "copertura.png").read_bytes(), len(built.data)), "nascosta")
     for container in containers:
         built.add_container(container)
     (HOME / "backup.zip").write_bytes(built.data)
@@ -1668,7 +1724,8 @@ def slow_computer(r: Robot) -> None:
     """Every drawing takes longer than the time between two of them, as on an old computer without a graphics card: results arrive all the same."""
     for kind in (page.BusyPage, sea.SeaMap, hideout.GroundMap):
         name = "_draw" if kind is page.BusyPage else "draw"
-        setattr(kind, name, lambda self, *arguments, real=getattr(kind, name): (time.sleep(0.05), real(self, *arguments))[1])
+        real = getattr(kind, name)
+        setattr(kind, name, lambda self, *arguments, real=real: (time.sleep(0.05), real(self, *arguments))[1])
     working, protection.STRENGTHS[0] = kdf.derive, ("argon2id", QUICK)
     kdf.derive = lambda *arguments: (time.sleep(1), working(*arguments))[1]  # long enough for the page that says « wait »
     straight_to_the_chest(r)
@@ -1864,7 +1921,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
         "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
         "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
-        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="200.000", side=448), str, back="Indietro"),
+        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="1.840.000"), str, back="Indietro"),
         "esiste": lambda: files.TakenPage(["/run/media/persona/CHIAVETTA/ricetta.md", "/run/media/persona/CHIAVETTA/ricetta.pdf"], "ricetta-2.md"),
         "salva": lambda: files.SavePage("Dove salvo il file?", "Scegli una chiavetta.", "backup.7z"),
         "conferma": lambda: page.ConfirmPage("Sei sicuro?", ["Questa cartella è in memoria."], "Salva qui lo stesso", "Scegli un altro posto"),
@@ -1956,13 +2013,13 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, slow_computer, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, slow_computer, too_much_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:
     for folder in ("chiavetta1", "chiavetta2"):
         (HOME / folder).mkdir()
-    (HOME / "copertura.png").write_bytes(picture(760, 700))
+    (HOME / "copertura.png").write_bytes(photograph())
     (HOME / "piccola.png").write_bytes(picture(20, 20))
     (HOME / "appunti.zip").write_bytes(b"PK\x03\x04" + noise(400))
     (HOME / "chiavetta2" / os.fsdecode(b"nome \xff strano\n\x1b[31m")).write_bytes(b"")  # not UTF-8, and hostile

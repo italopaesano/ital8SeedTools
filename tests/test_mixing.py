@@ -99,26 +99,27 @@ def test_no_word_is_preferred():
 
 @pytest.mark.parametrize("secret", ["nascosta", "a", "una password molto più lunga"])
 def test_the_bits_are_scattered_over_the_whole_image(secret):
-    """Neither rows, nor corners, nor channels, nor steps: each place is as likely as the others, and none is used twice."""
-    side, needed = 400, 6000
+    """Every hidden bit has its values in all the squares and all the channels, and as many as the others."""
+    side = 400
     image = png.read(picture(side, side))
-    order = stego.carrier_order(stego.derive_key(secret, stego.derive_salt(image)), image.carriers)
-    chosen = [next(order) for _ in range(needed)]
-    assert len(set(chosen)) == needed and max(chosen) < image.carriers
-    pixels = [(place // 3 % side, place // 3 // side, place % 3) for place in chosen]
-    squares = Counter((x // 40, y // 40) for x, y, _ in pixels)
-    assert chi_square((squares[x, y] for x in range(10) for y in range(10)), needed / 100) < limit(100)
-    channels = Counter(channel for _, _, channel in pixels)
-    assert chi_square((channels[channel] for channel in range(3)), needed / 3) < limit(3)
-    steps = Counter((other - one) % image.carriers * 20 // image.carriers for one, other in zip(chosen, chosen[1:], strict=False))
-    assert chi_square((steps[part] for part in range(20)), (needed - 1) / 20) < limit(20)
+    mask, shares = stego.layout(image, stego.derive_key(secret, stego.salt_of(image)))
+    shares, bits = list(shares), 8 * len(mask)
+    assert len(shares) == side * side * 3 * 7 // 8 and [index for index, _ in shares] == sorted({index for index, _ in shares})
+    sizes = Counter(bit for _, bit in shares)
+    assert chi_square((sizes[bit] for bit in range(bits)), len(shares) / bits) < limit(bits)
+    squares = Counter((bit % 8, index // 3 % side // 100, index // 3 // side // 100) for index, bit in shares)
+    assert chi_square((squares[bit, x, y] for bit in range(8) for x in range(4) for y in range(4)), len(shares) / 128) < limit(128)
+    channels = Counter((bit % 8, index % 3) for index, bit in shares)
+    assert chi_square((channels[bit, channel] for bit in range(8) for channel in range(3)), len(shares) / 24) < limit(24)
+    steps = Counter((other - one) % bits * 16 // bits for (_, one), (_, other) in zip(shares, shares[1:], strict=False))
+    assert chi_square((steps[part] for part in range(16)), (len(shares) - 1) / 16) < limit(16)
 
 
 def test_another_password_or_another_image_means_other_places():
     """Whoever has one image does not know where to look in the next: the order also comes from the image itself."""
     one, other = png.read(picture(300, 300)), png.read(picture(300, 301))
-    places = [set(place for place, _ in zip(stego.carrier_order(stego.derive_key(secret, stego.derive_salt(image)), 270_000), range(3000)))
-              for image in (one, other) for secret in ("a", "b")]
+    places = [[bit for _, bit in stego.layout(image, stego.derive_key(secret, stego.salt_of(image)))[1]] for image in (one, other) for secret in ("a", "b")]
     for number, first in enumerate(places):
         for second in places[number + 1:]:
-            assert len(first & second) < 3000 * 3000 / 270_000 + 8 * math.sqrt(34)
+            alike = sum(a == b for a, b in zip(first, second, strict=False)) / len(first)
+            assert alike < 1.2 / 480  # with 480 bits, one time in 480 by chance

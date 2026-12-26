@@ -80,9 +80,11 @@ Una cartella per compito (D79). Chi vuole controllare come nasce una seed legge 
 | `layers/wrap` | Strato interno wrap-c con 7z in memoria (Format §5) |
 | `layers/archive` | Archivi con una sola voce, in memoria: 7z e zip cifrati, zip aperto |
 | `layers/limits` | `py7zr` con un limite ai numeri che trova negli archivi (R-REC-6) |
-| `layers/stego` | Metodo lsb-perm v1 su PNG (Format §7) |
-| `layers/cover` | L'immagine scelta come copertura: un PNG com'è, di un JPEG una copia PNG (R-STEGO-7) |
-| `layers/png` | Controllo delle immagini di copertura e copia dei metadati |
+| `layers/stego` | Steganografia: metodo lsb-perm versione 2 su PNG (Format §7) |
+| `layers/stego_old` | La versione 1, solo in lettura, per le immagini fatte fino alla 0.0.5 (Format §7.2) |
+| `layers/cover` | L'immagine scelta, e la sua copia ritagliata e rimpicciolita a caso (R-STEGO-7) |
+| `layers/coins` | Arrotondamento con la moneta: dove si nasconde un bit senza lasciare tracce (R-STEGO-3) |
+| `layers/png` | Lettura e scrittura delle immagini che nascondono qualcosa, con controlli severi |
 | `layers/pack` | Contenitore esterno 7z o zip, e zip aperto per il contenuto non cifrato (Format §8) |
 | `layers/chain` | Costruzione della catena di strati, dall'interno verso l'esterno (sezione 7.5) |
 | `layers/opening` | Apertura della catena, dall'esterno verso l'interno (sezione 7.4) |
@@ -147,7 +149,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 | Chiave | Tipo | Predefinito | Effetto |
 | --- | --- | --- | --- |
 | `gui.theme` | `scacchi-chiaro`, `tavolo-chiaro`, `scacchi`, `tavolo` | `scacchi-chiaro` | Tema all'apertura dell'interfaccia (R-GUI-7) |
-| `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine di copertura, in aggiunta al limite dell'1 % del formato (D24) |
+| `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine scelta, in aggiunta a quelli che servono al contenuto (D24) |
 
 | `language` | `it`, `en` | `it` | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
 
@@ -312,17 +314,17 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 - **R-PWD-6.** Una password uguale in due strati indebolisce: chi attacca la prova sullo strato più veloce, che costa circa un quindicesimo di quello interno (misurato il 26/12/2026). Quando si sceglie la password della parete o della botola, il programma la prova sugli strati già chiusi, uno per uno; se ne apre qualcuno avvisa, e il pulsante principale ne fa scegliere un'altra. Così non serve conservare le password già usate, né una loro firma. Nei comandi l'avviso riguarda solo lo strato che entra. Se manca la memoria per provare non si dice nulla.
 - **R-PWD-7.** Le password scelte dall'utente non restano nel programma dopo aver chiuso il loro strato. Quella generata si può ricavare di nuovo solo finché si può tornare indietro: quando il file è scritto si cancellano sia lei sia la raccolta da cui nasce.
 
-### 7.2 Steganografia: lsb-perm v1
+### 7.2 Steganografia: lsb-perm versione 2
 
-Formato: Format Specification §7, con le precisazioni seguenti.
+Formato: Format Specification §7, con le precisazioni seguenti. La versione 1 si legge soltanto.
 
-- **R-STEGO-1.** Il flusso di ChaCha20 si legge a gruppi di 4 byte come interi a 32 bit big-endian, come ogni altro intero del formato (D23).
-- **R-STEGO-2.** Immagini accettate: PNG a 8 bit per canale, RGB o RGBA; tavolozza, scala di grigi e 16 bit si rifiutano. Tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita non è interlacciata.
-- **R-STEGO-3.** Lettura e scrittura con Pillow, senza conversioni di colore. Profilo colore e metadati dell'originale si copiano invariati per quanto Pillow lo consente; quelli non copiabili si elencano a schermo. Nessun metadato nomina il programma. Si rifiutano anche le immagini animate, di cui resterebbe un solo fotogramma, e le RGB con un colore trasparente dichiarato (tRNS), dove un bit cambiato potrebbe diventare visibile.
-- **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra il limite dell'1 % per il carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Una busta reale pesa circa 700–750 byte, quindi servono circa 200.000 pixel.
+- **R-STEGO-1.** Chi ha l'immagine in mano, e non la password, non deve poter dire se nasconde qualcosa: né con una statistica, né rifacendo il JPEG da cui veniva, né confrontandola con l'originale. Quanto al massimo può indovinare meglio di chi tira a caso si calcola (Format §7.1), e sopra un millesimo l'immagine si rifiuta.
+- **R-STEGO-2.** Per nascondere si accetta qualunque PNG o JPEG a colori. Per leggere, solo PNG a 8 bit per canale, RGB o RGBA; tipo e profondità si leggono dall'intestazione del file (IHDR), perché Pillow riduce i 16 bit a 8 senza avvisare. L'interlacciamento è ammesso in lettura; l'uscita è RGB, non interlacciata, senza metadati tranne il profilo colore.
+- **R-STEGO-3.** I valori della copia si arrotondano con una moneta quando sono vicini alla metà fra due numeri interi, sempre nello stesso modo, con o senza un segreto. Per nascondere un bit si rilanciano solo le monete del suo gruppo. Nelle zone uniformi e nei punti grigi non ci sono monete: un disegno, una schermata o una foto in bianco e nero si rifiutano.
+- **R-STEGO-4.** Prima della scelta dell'immagine, l'interfaccia mostra il numero minimo di pixel: il maggiore tra quello che serve al carico da nascondere e `stego.min_pixels`. Le immagini più piccole si rifiutano. Per una seed (una busta di 741 byte) servono circa 1.840.000 pixel, meno di uno schermo da 1920 × 1080; al massimo si nascondono 10.000 byte.
 - **R-STEGO-5.** La password della steganografia la sceglie l'utente; la KDF è Argon2id a 64 MiB, 3 passate, 4 corsie (D10).
-- **R-STEGO-6.** L'immagine di copertura dovrebbe nascere PNG (screenshot, grafici, scansioni); lo schermo lo ricorda.
-- **R-STEGO-7.** Si può scegliere anche un JPEG, di cui si usa una copia PNG: la stessa immagine, raddrizzata, senza i dati su quando, dove e con cosa è stata scattata. L'originale non cambia. Il JPEG non può restare tale: anche alla qualità massima la sua compressione cambia i bit dove stanno i dati, che non si ritrovano più (misurato il 25/12/2026).
+- **R-STEGO-6.** Lo schermo consiglia una fotografia a colori, propria e mai mandata a nessuno, e alla fine dice di cancellare l'originale: chi li avesse tutti e due vedrebbe i lanci delle monete, che non provano un segreto ma sono un indizio.
+- **R-STEGO-7.** L'immagine dell'utente non si tocca. Se ne usa sempre una copia, raddrizzata, ritagliata di pochi centesimi e rimpicciolita almeno di un quinto, con misure a caso: così spariscono le tracce del JPEG, e due copie della stessa foto non sono mai uguali. Il risultato è un PNG: un JPEG, anche alla qualità massima, cambia i bit dove stanno i dati, che non si ritrovano più (misurato il 25/12/2026).
 - **R-STEGO-8.** Un'immagine senza un archivio intorno va tenuta com'è: una conversione con perdita, un ridimensionamento o la riduzione dei colori cancellano i dati (misurato il 26/12/2026; una ricompressione senza perdita invece no). Il programma lo dice nel progetto, dove consiglia di aggiungere la botola, nella pagina finale e sulla ricetta; nei comandi, quando `i8st-hide` scrive un file.
 
 ### 7.3 Contenitore esterno
@@ -473,6 +475,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-17.** Ogni chiamata del sistema può fallire mentre si salva: l'errore si mostra, la sessione resta aperta, e il file di prima è intero.
 - **R-TEST-18.** L'interfaccia si prova anche usandola a caso. Queste prove girano solo dove il computer vero non esiste: nel recinto di `dev/recinto.sh` o in una costruzione di Nix.
 - **R-TEST-19.** Le prove si controllano rompendo il codice, una cosa per volta: ciò che nessuna prova vede si guarda a mano (`dev/mutate_all.py`).
+- **R-TEST-20.** Che un'immagine non tradisca il segreto si prova a ogni costruzione: cambiano solo monete, cadono quante volte cadrebbero da sole, le zone uniformi restano uniformi. I riconoscitori addestrati su fotografie vere si provano a mano, quando il metodo cambia (`tests/README.md`).
 
 ### 13.1 Tracciabilità
 
@@ -500,7 +503,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D8 Nome | Ital8SeedTools; identificatori della sezione 2 | Decisa |
 | D9 Lingua della specifica del formato | Inglese | Decisa |
 | D10 KDF della steganografia | Argon2id a 64 MiB | Decisa |
-| D11 Soglia del carico nascosto | 1 % dei bit disponibili, fissa nel formato | Decisa |
+| D11 Soglia del carico nascosto | Un byte ogni 1500 pixel, e un millesimo di vantaggio al massimo per chi cerca (Format §7.1); nella versione 1 era l'1 % dei bit | Decisa, da rivedere |
 | D12 Ricetta | Generata dal programma, custodita separata dal backup | Decisa |
 | D13 Steganografia nella procedura manuale | Solo dalla specifica, senza decodificatore distribuito | Decisa |
 | D14 Supporto della procedura | Carta e copia digitale nel kit | Decisa |
@@ -565,7 +568,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D73 Forma del contenuto non cifrato | Uno zip senza password, riconoscibile da un commento di quattro byte: lo apre qualunque programma, e il recupero sa che è l'ultimo strato (Format §8.1) | Decisa, da rivedere |
 | D74 Lingue | Italiano, da cui si parte, e inglese; la scelta con le bandiere dura finché il programma è aperto, come il tema | Decisa |
 | D75 Nome già occupato | Si chiede se sovrascrivere (R-PROVA-2) | Decisa |
-| D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; JPEG ammessi come copia PNG (R-GUI-6, R-STEGO-7) | Decisa |
+| D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; PNG e JPEG, di cui si usa una copia (R-GUI-6, R-STEGO-7) | Decisa |
 | D77 Avanzamento verso il chip | Mai da solo: la barca aspetta un clic, e il chip si legge in quel momento (R-GEN-4, R-GUI-9) | Decisa |
 | D78 Porte del nascondiglio | Cripta, parete e botola già scelte tutte e tre; per cambiare idea basta tornare al bivio (R-GUI-12) | Decisa |
 | D79 Cartelle | `seed`, `layers`, `system`, `base`, più `cli` e `gui`: chi controlla la nascita di una seed legge una cartella sola (3.1) | Decisa |
@@ -574,6 +577,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D82 Immagine senza archivio | Tre avvisi: progetto, fine, mappa (R-STEGO-8) | Decisa |
 | D83 Licenza | GPL versione 3 | Decisa |
 | D84 Prove | Oltre agli esempi: dati inventati, guasti a ogni chiamata del sistema, uso a caso dell'interfaccia, backup di ogni versione, codice rotto in automatico per controllare le prove (`tests/README.md`) | Decisa |
+| D85 Steganografia | Metodo nuovo, versione 2: parità di gruppi di punti e arrotondamento con la moneta; la 1 si riconosceva sempre nelle foto nate JPEG e nelle schermate (misurato), e resta in sola lettura (R-STEGO-1–7) | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -588,4 +592,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
-| 1.9 (bozza) | 26/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–19 |
+| 1.9 (bozza) | 26/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85) |

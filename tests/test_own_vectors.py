@@ -48,7 +48,8 @@ def test_self_test(test):
 
 
 @pytest.mark.parametrize("file, change, group", [
-    ("stego.json", lambda data: data["ORDER-2"].append(0), "steganography"),
+    ("stego.json", lambda data: data["ORDER-2"].append(0), "old_steganography"),
+    ("stego.json", lambda data: data["STEGO-5"]["changed"].pop(), "steganography"),
     ("files.json", lambda data: data["SEEDJSON-1"].update(sha256="00"), "file_formats"),
     ("gen.json", lambda data: data["vectors"]["GEN-ACC-1"].update(words24="abandon"), "generation"),
     ("gen.json", lambda data: data["vectors"]["GEN-ACC-2"].update(words12="abandon"), "generation"),

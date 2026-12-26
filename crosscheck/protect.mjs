@@ -38,7 +38,7 @@ try {
     key_encoding: 'hex-lower',
   }, archive);
 
-  const image = encodePng(hidePayload(decodePng(readFileSync(coverFile)), envelope, passwords.stego));
+  const image = encodePng(hidePayload(decodePng(readFileSync(coverFile)), envelope, passwords.stego).image);
 
   // A protection that was never opened is not a protection: read the result back before writing it.
   const entry = openBackup(image, passwords);

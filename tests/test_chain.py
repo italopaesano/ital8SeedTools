@@ -4,7 +4,7 @@ import os
 import zipfile
 
 import pytest
-from samples import FAST, WORDS_12, noise, picture
+from samples import FAST, WORDS_12, noise, photograph, picture
 
 from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
 from ital8_seed_tools.layers import chain, detect, opening, pack, recipe, seedfile, wrap
@@ -27,7 +27,7 @@ def answer(kind, error):
 def layers_for(names):
     return {
         "inner": INNER if "inner" in names else None,
-        "hiding": Hiding(picture(700, 600), PASSWORDS["png"]) if "hiding" in names else None,
+        "hiding": Hiding(photograph(), PASSWORDS["png"]) if "hiding" in names else None,
         "container": Container("zip" if "zip" in names else "7z", "foto.png", "debole")
         if {"7z", "zip"} & set(names) else None,
     }

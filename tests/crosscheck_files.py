@@ -32,7 +32,7 @@ for entry, inner, mode, kind in ((seed, chain.Inner(WORDS, "argon2id", FAST), "R
                                  (other, chain.Inner(OWN, "scrypt", FAST_SCRYPT), "RGB", "zip"),
                                  (seed, chain.Inner(CODE, "argon2id", FAST), "RGB", "7z")):
     (WORK / "passwords.json").write_text(json.dumps({**PASSWORDS, "inner": inner.password}), "utf-8")
-    built = chain.protect(entry, "backup", inner, chain.Hiding(picture(760, 700, mode), PASSWORDS["stego"]),
+    built = chain.protect(entry, "backup", inner, chain.Hiding(picture(1900, 1850, mode), PASSWORDS["stego"]),
                           chain.Container(kind, "foto.png", PASSWORDS["container"]))
     (WORK / "backup").write_bytes(built.data)
     result = node("recover.mjs", WORK / "backup", WORK / "passwords.json")
@@ -40,7 +40,7 @@ for entry, inner, mode, kind in ((seed, chain.Inner(WORDS, "argon2id", FAST), "R
     print(f"Python -> Node: {kind}, {mode}, {entry.name}")
 
     # The same without encryption: the open ZIP must end the recovery, even when the content is a ZIP.
-    built = chain.protect(entry, "backup", None, chain.Hiding(picture(760, 700, mode), PASSWORDS["stego"]),
+    built = chain.protect(entry, "backup", None, chain.Hiding(picture(1900, 1850, mode), PASSWORDS["stego"]),
                           chain.Container(kind, "foto.png", PASSWORDS["container"]))
     (WORK / "backup").write_bytes(built.data)
     result = node("recover.mjs", WORK / "backup", WORK / "passwords.json")
@@ -48,7 +48,7 @@ for entry, inner, mode, kind in ((seed, chain.Inner(WORDS, "argon2id", FAST), "R
     print(f"Python -> Node: {kind}, {mode}, {entry.name}, without encryption")
 
     (WORK / "content").write_bytes(entry.content)
-    (WORK / "cover.png").write_bytes(picture(780, 720, mode))
+    (WORK / "cover.png").write_bytes(picture(1500, 1400, mode))
     (WORK / "hidden.png").unlink(missing_ok=True)
     node("protect.mjs", WORK / "content", entry.name, WORK / "cover.png", WORK / "passwords.json", WORK / "hidden.png")
     envelope = stego.reveal((WORK / "hidden.png").read_bytes(), PASSWORDS["stego"])

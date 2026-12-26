@@ -14,7 +14,7 @@ import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
 from PIL import Image
-from samples import FAST, WORDS_12, picture
+from samples import FAST, WORDS_12, photograph
 
 from ital8_seed_tools.base.errors import CorruptError, UsageError
 from ital8_seed_tools.cli import check, common, hide, pack, reveal, show, terminal, unwrap, wrap
@@ -27,11 +27,11 @@ SEED = seedfile.build(WORDS_12)
 BUILT = chain.Builder(Entry("seed.json", SEED))
 BUILT.add_inner(chain.Inner("abandon ability able", params=FAST, kind="words"))
 ENVELOPE = BUILT.data
-BUILT.add_hiding(chain.Hiding(picture(700, 600), "nascosta"))
+BUILT.add_hiding(stego.prepare(photograph(), len(ENVELOPE)), "nascosta")
 IMAGE = BUILT.data
 BUILT.add_container(chain.Container("7z", "foto.png", "debole"))
 FILES = {"seed.json": SEED, "busta": ENVELOPE, "foto.png": IMAGE, "backup.7z": BUILT.data, "ricetta.md": recipe.Recipe(BUILT.layers).to_markdown(),
-         "copertina.png": picture(700, 600), "vuoto": b"", "testo": "è solo un testo".encode(), "rotto": ENVELOPE[:-5], "altra.md": recipe.Recipe(BUILT.layers[2:]).to_markdown()}
+         "copertina.png": photograph(), "vuoto": b"", "testo": "è solo un testo".encode(), "rotto": ENVELOPE[:-5], "altra.md": recipe.Recipe(BUILT.layers[2:]).to_markdown()}
 COMMANDS = {"wrap": wrap, "hide": hide, "reveal": reveal, "pack": pack, "unwrap": unwrap, "show": show, "check": check}
 ANSWERS = ["debole", "nascosta", "abandon ability able", "una password tutta mia", "", "perché", "x\x00y", "\udcff"]
 
@@ -197,21 +197,24 @@ def test_accents_are_told_about(folder, monkeypatch):
 
 
 def test_what_happens_to_the_cover_is_said(folder, monkeypatch):
-    """A photograph becomes a copy; metadata that cannot be copied are listed; settings that cannot be used too."""
-    def try_with(cover_name, data):
-        FILES[cover_name] = data
-        try:
-            return run(folder, monkeypatch, "hide", ["--copertura", cover_name, "-o", "nuovo"], "busta", None, ["s", "x", "x"])
-        finally:
-            del FILES[cover_name]
-
-    photograph = io.BytesIO()
-    Image.open(io.BytesIO(picture(700, 600))).save(photograph, "JPEG", quality=95)
-    assert "diventa una copia PNG" in try_with("foto.jpg", photograph.getvalue())[2]
-    monkeypatch.setattr(stego, "hide", lambda *arguments, real=stego.hide: (real(*arguments)[0], ["eXIf", "pHYs"]))
+    """A copy is used, and the original must not go around; settings that cannot be used are told about too."""
     monkeypatch.setattr(hide.settings, "load", lambda: (hide.settings.Settings(), ["impostazione ignorata: prova"]))
-    said = try_with("altra.png", picture(700, 600))[2]
-    assert "eXIf, pHYs" in said and "impostazione ignorata: prova" in said
+    code, _, said, _ = run(folder, monkeypatch, "hide", ["--copertura", "copertina.png", "-o", "nuovo"], "busta", None, ["s", "x", "x"])
+    assert code == 0 and "impostazione ignorata: prova" in said and "Se puoi cancella l'originale" in said
+
+
+def test_settings_can_ask_for_a_larger_cover(folder, monkeypatch):
+    monkeypatch.setattr(hide.settings, "load", lambda: (hide.settings.Settings(min_pixels=5_000_000), []))
+    code, out, said, seen = run(folder, monkeypatch, "hide", ["--copertura", "copertina.png"], "busta", None, ["s", "x", "x"])
+    assert code == 2 and out == b"" and "5000000 pixel" in said and not seen
+
+
+def test_a_flat_drawing_is_refused_before_asking_for_a_password(folder, monkeypatch):
+    drawing = io.BytesIO()
+    Image.new("RGB", (1500, 1300), "red").save(drawing, "PNG")
+    monkeypatch.setitem(FILES, "disegno.png", drawing.getvalue())
+    code, out, said, seen = run(folder, monkeypatch, "hide", ["--copertura", "disegno.png"], "busta", None, ["s", "x", "x"])
+    assert code == 2 and out == b"" and "Serve una fotografia a colori" in said and not seen
 
 
 @pytest.mark.parametrize("error, words", [(KeyboardInterrupt, "interrotto"), (EOFError, "terminale"), (BrokenPipeError, "chiuso il collegamento"),

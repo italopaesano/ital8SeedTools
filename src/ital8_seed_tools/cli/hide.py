@@ -19,17 +19,15 @@ def command(args) -> None:
     # Everything that can be refused is refused before asking for a password.
     if detect.layer_of(payload) is None:
         raise UsageError("not-hideable")
-    if cover.look(picture, stego.min_pixels(len(payload), preferences.min_pixels)).is_jpeg:
-        inform(text("cli.from-jpeg"))
-    picture = cover.prepare(picture)
+    cover.look(picture, stego.min_pixels(len(payload), preferences.min_pixels))
+    canvas = stego.prepare(picture, len(payload))
     terminal = Terminal()
     confirm_environment(terminal)
     password = terminal.new_password(text("cli.new-stego-password"))
     warn_if_used(password, payload)
-    image, lost = stego.hide(picture, payload, password, preferences.min_pixels)
-    if lost:
-        inform(text("cli.lost-metadata", names=", ".join(lost)))
+    image = stego.hide(canvas, payload, password)
     write_output(image, args.output)
+    inform(text("cli.cover-copy"))
     if args.output:
         inform(text("cli.image-alone"))
     add_to_recipe(args.recipe, recipe.stego_layer(image, base_name(args.output)), payload)

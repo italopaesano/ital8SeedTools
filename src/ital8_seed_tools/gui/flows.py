@@ -6,9 +6,9 @@ from dataclasses import dataclass, field
 
 from ..base.errors import I8stError, UsageError
 from ..base.messages import text
-from ..layers import archive, chain, cover, detect, fingerprint, opening, png, recipe, seedfile, stego
+from ..layers import archive, chain, cover, detect, fingerprint, opening, recipe, seedfile, stego
 from ..layers.archive import Entry
-from ..layers.chain import Builder, Container, Hiding, Inner
+from ..layers.chain import Builder, Container, Inner
 from ..seed import assurance, extract, password
 from ..seed.generation import COMPUTER, SKIPPED, USER, Generation
 from ..system import outfile, settings
@@ -22,7 +22,7 @@ from .games import KeysPage, Match
 from .ground import CRYPT, FILE, HATCH, WALL, Site
 from .hideout import Back, Design, Dig, GroundMap, ReturnMap
 from .intro import Intro
-from .page import ChoicePage, ConfirmPage, Page
+from .page import ChoicePage, ConfirmPage, FormPage, Page
 from .printing import PDF, PaperPage
 from .protection import (COPY, NEW, OLD, BuriedPage, ContainerPage, DoorPage, FinishPage, KindPage, NewPasswordPage, OwnPasswordPage,
                          RecipePage)
@@ -313,27 +313,31 @@ def paint_wall(builder: Builder, notes: list[str], bare: bool) -> Step:
     Returns whether it has been done: who has no image can go back.
     """
     preferences, warnings = settings.load()
-    needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
+    try:
+        needed = stego.min_pixels(len(builder.data), preferences.min_pixels)
+    except UsageError as error:
+        page = FormPage(text("gui.cover.too-much-title"), text("gui.cover.too-much"), str(error))
+        page.next(lambda: page.finish(None), text("gui.intro.back"))
+        yield page
+        return False
 
     def what_it_is(path: str) -> str:
-        found = cover.look(read_file(path), needed)
-        return text("gui.cover.jpeg" if found.is_jpeg else "gui.cover.good", width=found.width, height=found.height)
+        width, height = cover.look(read_file(path), needed)
+        return text("gui.cover.good", width=width, height=height)
 
-    side, picture, problem, folder = int(needed**0.5) + 1, None, "", None
-    while picture is None:
-        path = yield LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", text("gui.thousands")), side=side), what_it_is, problem, folder, text("gui.intro.back"))
+    canvas, problem, folder = None, "", None
+    while canvas is None:
+        path = yield LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"{needed:,}".replace(",", text("gui.thousands"))), what_it_is, problem, folder, text("gui.intro.back"))
         if path is None:
             return False
         folder = os.path.dirname(path)
         try:  # only now it is really decoded: a large photograph takes a moment
-            picture = yield Background(lambda: png.read(cover.prepare(read_file(path))).source, text("gui.cover.preparing"))
+            canvas = yield Background(lambda: stego.prepare(read_file(path), len(builder.data)), text("gui.cover.preparing"))
         except (I8stError, OSError) as error:
             problem = str(error) if isinstance(error, I8stError) else text("gui.files.unreadable", reason=error.strerror)
     chosen = yield from another_password(builder, text("gui.cover.password-title"), text("gui.cover.password-bare" if bare else "gui.cover.password-intro"))
-    yield Background(lambda: builder.add_hiding(Hiding(picture, chosen, preferences.min_pixels)), text("gui.hiding"))
-    notes += warnings
-    if builder.lost_metadata:
-        notes.append(text("cli.lost-metadata", names=", ".join(builder.lost_metadata)))
+    yield Background(lambda: builder.add_hiding(canvas, chosen), text("gui.hiding"))
+    notes += [*warnings, text("cli.cover-copy")]
     return True
 
 

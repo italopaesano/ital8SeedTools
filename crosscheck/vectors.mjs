@@ -6,13 +6,15 @@
 // about 2 GiB of memory each.
 
 import assert from 'node:assert/strict';
+import { createCipheriv } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   LABELS, STEGO_KDF, WrongPasswordError,
-  buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, carriersOf, decodePng, deriveKey, detectLayer,
-  encodePng, extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, gather, hidePayload, keyOf, keystreamGroups,
-  openArchive, parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, wordsFromEntropy,
+  buildEnvelope, buildSeedJson, canonicalJson, carrierOrder, decodePng, deriveKey, detectLayer, encodePng,
+  extractInnerCode, extractInnerWords, extractSeed, fingerprintOf, gather, hidePayload, hidePayloadVersion1, keyOf,
+  openArchive, paritiesOf, parseEnvelope, parseRecipe, revealPayload, sha256, stegoKey, stegoKeyVersion1, stegoLayout,
+  valuesOf, wordsFromEntropy,
 } from './lib.mjs';
 
 const folder = process.argv[2] ?? join(import.meta.dirname, '..', 'vectors');
@@ -206,37 +208,59 @@ function recipeVector() {
 
 const WIDTH = 80;
 const HEIGHT = 50;
+const STEGO_PAYLOAD = Buffer.from('I8STtest', 'ascii');
 
-function syntheticCover(withAlpha) {
+function syntheticCover(withAlpha, width = WIDTH, height = HEIGHT) {
   const samples = [];
-  for (let y = 0; y < HEIGHT; y++) {
-    for (let x = 0; x < WIDTH; x++) {
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
       samples.push((7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, (x * y) % 256);
       if (withAlpha) samples.push((5 * x + 9 * y) % 256);
     }
   }
-  return { width: WIDTH, height: HEIGHT, channels: withAlpha ? 4 : 3, pixels: Buffer.from(samples) };
+  return { width, height, channels: withAlpha ? 4 : 3, pixels: Buffer.from(samples) };
 }
 
 /** order[0] … order[count − 1] */
 const firstOrder = (key, carrierCount, count) => carrierOrder(key, carrierCount).take(count).toArray();
 
-/** Hides the payload, goes through a real PNG file, and only then reads back. */
+/** Version 1. Hides the payload, goes through a real PNG file, and only then reads back. */
 function stegoVector(cover) {
-  const stego = decodePng(encodePng(hidePayload(cover, Buffer.from('I8STtest', 'ascii'), PW_STEGO)));
-  const { salt, key } = stegoKey(cover, PW_STEGO);
-  assert.deepEqual(stegoKey(stego, PW_STEGO).salt, salt, 'embedding changed the salt');
-  const keystream4 = keystreamGroups(key).next().value;
+  const stego = decodePng(encodePng(hidePayloadVersion1(cover, STEGO_PAYLOAD, PW_STEGO)));
+  const { salt, key } = stegoKeyVersion1(cover, PW_STEGO);
+  assert.deepEqual(stegoKeyVersion1(stego, PW_STEGO).salt, salt, 'embedding changed the salt');
+  const keystream4 = createCipheriv('chacha20', key, Buffer.alloc(16)).update(Buffer.alloc(4));
   const values = {
     salt: hex(salt),
     key: hex(key),
     keystream4: hex(keystream4),
     first_word: keystream4.readUInt32BE(0),
     order: firstOrder(key, WIDTH * HEIGHT * 3, 16),
-    stego_sha256: sha256Hex(carriersOf(stego)),
+    stego_sha256: sha256Hex(valuesOf(stego)),
     payload: revealPayload(stego, PW_STEGO).toString('latin1'),
   };
   return { stego, values };
+}
+
+/** Version 2. The image is changed in a way that can be done again on paper. */
+function stegoVector2(width, height) {
+  const cover = syntheticCover(false, width, height);
+  const { salt, key } = stegoKey(cover, PW_STEGO);
+  const { mask, shares } = stegoLayout(cover, key);
+  const { image, changed } = hidePayload(cover, STEGO_PAYLOAD, PW_STEGO);
+  const stego = decodePng(encodePng(image));
+  assert.deepEqual(stegoKey(stego, PW_STEGO).salt, salt, 'embedding changed the salt');
+  return {
+    salt: hex(salt),
+    key: hex(key),
+    mask: hex(mask),
+    shares: [...shares.entries()].filter(([, bit]) => bit >= 0).slice(0, 8),
+    parities: hex(paritiesOf(cover, shares, mask.length)),
+    changed,
+    stego_sha256: sha256Hex(valuesOf(stego)),
+    payload: revealPayload(stego, PW_STEGO).toString('latin1'),
+    wrong_password_rejected: isRejected(stego, 'wrong password'),
+  };
 }
 
 /** STEGO-2: the same image, read with another password. */
@@ -271,7 +295,8 @@ console.log(JSON.stringify({
   'RECIPE-1': recipeVector(),
   'STEGO-1': { ...stego1.values, wrong_password_rejected: isRejected(stego1.stego, 'wrong password') },
   'STEGO-3': { ...stego3.values, alpha_unchanged: alphaOf(stego3.stego).equals(alphaOf(coverWithAlpha)) },
-  'STEGO-4': { key: hex(stegoKey(syntheticCover(false), PW_ACCENTS).key) },
+  'STEGO-4': { key: hex(stegoKeyVersion1(syntheticCover(false), PW_ACCENTS).key) },
+  'STEGO-5': stegoVector2(150, 130),
   'ORDER-1': firstOrder(ORDER_KEY, 40, 40),
   'ORDER-2': firstOrder(ORDER_KEY, 3_000_000_000, 8),
 }, null, 2));

@@ -6,7 +6,7 @@ from importlib.resources import files
 from itertools import islice
 from pathlib import Path
 
-from ..layers import archive, canonical_json, detect, envelope, fingerprint, kdf, pack, png, recipe, seedfile, stego, wrap
+from ..layers import archive, canonical_json, detect, envelope, fingerprint, kdf, pack, png, recipe, seedfile, stego, stego_old, wrap
 from ..layers.archive import Entry
 from ..seed import extract, password, pool
 from ..seed.generation import LABEL as SEED_LABEL
@@ -94,26 +94,49 @@ def file_formats() -> bool:
     )
 
 
+def _formula(width: int, height: int) -> png.Picture:
+    """An image that can be made again from the paper alone."""
+    return png.Picture(width, height, bytearray(v for y in range(height) for x in range(width)
+                                                for v in ((7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, x * y % 256)))
+
+
+def _hidden(picture: png.Picture, expected: dict, password_: str) -> bool:
+    return _sha256(picture.values) == expected["stego_sha256"] and stego.reveal(png.write(picture), password_) == expected["payload"].encode()
+
+
 def steganography() -> bool:
     data = _load("stego.json")
+    expected, password_ = data["STEGO-5"], data["password"]
+    picture = _formula(expected["width"], expected["height"])
+    salt = stego.salt_of(picture)
+    key = stego.derive_key(password_, salt)
+    mask, shares = stego.layout(picture, key)
+    computed = [salt.hex(), key.hex(), mask.hex(), [list(share) for share in islice(shares, 8)]]
+    for index in expected["changed"]:
+        picture.values[index] ^= 1
+    return computed == [expected[name] for name in ("salt", "key", "mask", "shares")] and _hidden(picture, expected, password_)
+
+
+def old_steganography() -> bool:
+    """Version 1: only read, for the images made before 0.0.6."""
+    data = _load("stego.json")
     expected, password_ = data["STEGO-1"], data["password"]
-    pixels = bytearray(v for y in range(data["height"]) for x in range(data["width"])
-                       for v in ((7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, x * y % 256))
-    picture = png.Picture(data["width"], data["height"], 3, pixels, b"", {})
-    salt = stego.derive_salt(picture)
+    picture = _formula(data["width"], data["height"])
+    salt = stego_old.salt_of(picture)
     key = stego.derive_key(password_, salt)
     order_key = bytes.fromhex(data["order_key"])
     payload = expected["payload"].encode()
 
     def first(key: bytes, total: int, count: int) -> list[int]:
-        return list(islice(stego.carrier_order(key, total), count))
+        return list(islice(stego_old.order(key, total), count))
 
-    computed = [salt.hex(), key.hex(), first(key, picture.carriers, 16)]
-    stego.embed(picture, payload, password_)
+    computed = [salt.hex(), key.hex(), first(key, len(picture.values), 16)]
+    stream = len(payload).to_bytes(4, "big") + payload
+    for place, bit in zip(first(key, len(picture.values), 8 * len(stream)), f"{int.from_bytes(stream, 'big'):0{8 * len(stream)}b}"):
+        picture.values[place] = picture.values[place] & 0xFE | int(bit)
     return (
         computed == [expected["salt"], expected["key"], expected["order"]]
-        and _sha256(picture.pixels) == expected["stego_sha256"]
-        and stego.extract(picture, password_) == payload
+        and _hidden(picture, expected, password_)
         and stego.derive_key(data["accents"], salt).hex() == data["STEGO-4"]["key"]
         and first(order_key, 40, 40) == data["ORDER-1"]
         and first(order_key, 3_000_000_000, 8) == data["ORDER-2"]
@@ -128,4 +151,4 @@ def round_trip() -> bool:
     return seedfile.parse(opened.content).words == words and canonical_json.load_object(opened.content)["word_count"] == 24
 
 
-TESTS = (official, generation, key_derivation, file_formats, steganography, round_trip)
+TESTS = (official, generation, key_derivation, file_formats, steganography, old_steganography, round_trip)

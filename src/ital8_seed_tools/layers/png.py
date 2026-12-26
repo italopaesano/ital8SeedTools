@@ -1,46 +1,31 @@
-"""PNG covers: strict checks on the header, and copy of the metadata (R-STEGO-2, 3)."""
+"""The images that hide something: PNG with 8 bits per channel, RGB or RGBA, checked strictly (R-STEGO-2)."""
 
+import hashlib
 import io
 import struct
-import zlib
 from dataclasses import dataclass
 
 from PIL import Image
-from PIL.PngImagePlugin import PngInfo
 
 from ..base.errors import CorruptError, UsageError
 from .detect import PNG, layer_of
 
 MAX_PIXELS = 100_000_000
 Image.MAX_IMAGE_PIXELS = None  # replaced by the explicit limit above
-_CHANNELS = {2: ("RGB", 3), 6: ("RGBA", 4)}  # PNG colour type -> Pillow mode, channels
-_STRUCTURAL = {b"IHDR", b"IDAT", b"IEND"}
-_BY_PILLOW = {b"iCCP", b"pHYs", b"tRNS", b"eXIf"}  # written from the keyword arguments of save()
+_CHANNELS = {2: 3, 6: 4}  # PNG colour type -> channels
 
 
 @dataclass
 class Picture:
+    """R, G and B of every pixel, in raster order. Transparency carries nothing: it is left out."""
+
     width: int
     height: int
-    channels: int
-    pixels: bytearray
-    source: bytes
-    info: dict
+    values: bytearray
+    profile: bytes | None = None
 
-    @property
-    def carriers(self) -> int:
-        """Every pixel offers one bit in R, one in G and one in B."""
-        return self.width * self.height * 3
-
-
-def _chunks(data: bytes) -> list[tuple[bytes, bytes]]:
-    chunks, position = [], 8
-    while position + 8 <= len(data):
-        length = int.from_bytes(data[position : position + 4], "big")
-        kind = data[position + 4 : position + 8]
-        chunks.append((kind, data[position + 8 : position + 8 + length]))
-        position += 12 + length
-    return chunks
+    def digest(self, content: bytes) -> bytes:
+        return hashlib.sha256(struct.pack(">II", self.width, self.height) + content).digest()
 
 
 def header(data: bytes) -> tuple[int, int, int]:
@@ -54,55 +39,28 @@ def header(data: bytes) -> tuple[int, int, int]:
         raise UsageError("image-type")
     if not 0 < width * height <= MAX_PIXELS:
         raise UsageError("image-size", limit=MAX_PIXELS // 10**6)
-    return width, height, _CHANNELS[colour][1]
+    return width, height, _CHANNELS[colour]
 
 
 def read(data: bytes) -> Picture:
     width, height, channels = header(data)
-    mode = "RGB" if channels == 3 else "RGBA"
     try:
         with Image.open(io.BytesIO(data), formats=["PNG"]) as image:
             image.load()
-            info, actual, pixels = dict(image.info), image.mode, bytearray(image.tobytes())
+            mode, pixels = image.mode, bytearray(image.tobytes())
     except Exception:  # on a damaged file Pillow raises errors of any type
         raise CorruptError("image") from None
-    if actual != mode or len(pixels) != width * height * channels:
+    if mode != ("RGB" if channels == 3 else "RGBA") or len(pixels) != width * height * channels:
         raise CorruptError("image")
-    return Picture(width, height, channels, pixels, data, info)
+    if channels == 4:
+        del pixels[3::4]
+    return Picture(width, height, pixels)
 
 
-def check_cover(data: bytes, channels: int) -> None:
-    """Refuse covers whose appearance would change when single bits change."""
-    kinds = {kind for kind, _ in _chunks(data)}
-    if b"acTL" in kinds:
-        raise UsageError("image-animated")
-    if channels == 3 and b"tRNS" in kinds:
-        raise UsageError("image-transparent-colour")
-
-
-def write(picture: Picture) -> tuple[bytes, list[str]]:
-    """Encode the pixels with the original metadata; return also the metadata that were lost."""
-    original = [c for c in _chunks(picture.source) if c[0] not in _STRUCTURAL]
-    extra = PngInfo()
-    for kind, content in original:
-        if kind not in _BY_PILLOW:
-            extra.add(kind, content)
-    mode = "RGB" if picture.channels == 3 else "RGBA"
-    image = Image.frombytes(mode, (picture.width, picture.height), bytes(picture.pixels))
-    kept = {key: picture.info[key] for key in ("icc_profile", "exif", "dpi") if key in picture.info}
+def write(picture: Picture) -> bytes:
+    """Nothing but the pixels and their colour profile: not who made the image, nor when, nor with what."""
     output = io.BytesIO()
-    image.save(output, "PNG", pnginfo=extra, **kept)
-    data = output.getvalue()
-    written = [_comparable(*chunk) for chunk in _chunks(data)]
-    lost = {kind.decode("latin-1") for kind, content in original if _comparable(kind, content) not in written}
-    return data, sorted(lost)
-
-
-def _comparable(kind: bytes, content: bytes) -> tuple[bytes, bytes]:
-    """Colour profiles are compared by content: Pillow compresses them again."""
-    if kind == b"iCCP":
-        try:
-            return kind, zlib.decompress(content[content.index(b"\0") + 2 :])
-        except (ValueError, zlib.error):
-            pass
-    return kind, content
+    # Pillow copies by itself some of what it knows of an image: this one is new, and knows nothing.
+    image = Image.frombytes("RGB", (picture.width, picture.height), bytes(picture.values))
+    image.save(output, "PNG", **({"icc_profile": picture.profile} if picture.profile else {}))
+    return output.getvalue()

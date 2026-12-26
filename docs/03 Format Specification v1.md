@@ -1,6 +1,6 @@
 # ital8 seed tools — Format Specification v1
 
-Dec 19, 2026, revised Dec 25, 2026 · @Italo
+Dec 19, 2026, revised Dec 26, 2026 · @Italo
 
 This document specifies, byte by byte, the files produced by the ital8 seed tools, so that anyone can read them without the tools’ code.
 
@@ -8,7 +8,7 @@ This document specifies, byte by byte, the files produced by the ital8 seed tool
 
 This specification is the contract for recovery without the program (manifesto corollary C11): code may change or disappear, the format must remain readable. It is versioned independently of the program.
 
-Status: format version 1, frozen on 2026-12-23 after two independent implementations agreed on every test vector. From now on a change of the bytes requires a new version (section 10). The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
+Status: format version 1, frozen on 2026-12-23 after two independent implementations agreed on every test vector; section 7 has a second version since 2026-12-26, with the same check. From now on a change of the bytes requires a new version (section 10). The project is named Ital8SeedTools; its technical name is `ital8-seed-tools`, and the names derived from it are fixed (section 11).
 
 The key words MUST, MUST NOT, SHOULD and MAY are to be interpreted as described in RFC 2119. Related documents: [Manifesto Part I](01%20Manifesto%20Parte%20I%20-%20Le%20Basi.md), [Manifesto Part II](02%20Manifesto%20Parte%20II%20-%20Cifratura%20occultamento%20e%20recupero.md), [Program specification](../SPEC.md).
 
@@ -117,11 +117,49 @@ The innermost file: canonical JSON with the following keys.
 
 Readers MUST verify the BIP39 checksum of `words` and, when present, that `fingerprint` matches. When a check fails the reader MUST say so, and SHOULD still let the user see the words: they may be the only copy left.
 
-## 7. Steganography: lsb-perm, version 1
+## 7. Steganography: lsb-perm, version 2
 
-The method hides a payload, normally a whole envelope, in the least significant bits of a PNG, at positions chosen by the password.
+The method hides a payload, normally a whole envelope, in a PNG image. What is hidden is not in single points: each bit is the parity of about 490 values scattered over the whole image, chosen by the password. To read it one adds them up; to write it, it is enough to change one of them, and the writer can choose which: section 7.1 says how, so that nobody can tell.
 
-- **Cover.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read; the output is not interlaced. Only R, G and B are used; alpha is never modified. Writers MUST also refuse covers with a `tRNS` or `acTL` chunk, where a changed bit could become visible or frames would be lost; readers ignore these chunks.
+The image does not say which version it uses. The recipe does (`method_version`); without a recipe, readers try version 2, then version 1.
+
+- **Image.** PNG with 8 bits per channel, colour type RGB or RGBA; other types MUST be rejected. Interlaced images MAY be read. Alpha, if there is one, is ignored.
+- **Values.** The R, G and B of every pixel in raster order: the value of index `i = (y × width + x) × 3 + c`, with c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.
+- **Reference pixels.** The pixels whose number `y × width + x` is a multiple of 8. They never carry anything: they give the salt.
+- **Salt.** SHA-256 of width (uint32) ‖ height (uint32) ‖ R, G and B of every reference pixel, in raster order.
+- **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes, with no secret value and no associated data: the second recommended option of RFC 9106.
+- **Size.** The image always holds S = ⌊width × height / 1500⌋ bytes, that is 8 × S bits, whatever the payload.
+- **Keystream.** ChaCha20 (RFC 8439) with key K, an all-zero 12-byte nonce and initial block counter 0. Its first S bytes are the mask. After them, 4 bytes for each value of the image, reference pixels included, each group taken as a big-endian uint32: w[0] … w[N−1].
+- **Bits.** The value of index i belongs to the bit number `w[i] mod (8 × S)`; those of the reference pixels belong to none. A bit is 1 if, among its values, the odd ones are odd in number.
+
+```text
+bit = [0, 0, …]                          8 × S of them
+for i in 0 … N−1:
+    if ⌊i / 3⌋ mod 8 ≠ 0 and value[i] is odd:
+        flip bit[w[i] mod (8 × S)]
+```
+
+- **Bytes.** The bits, taken eight at a time, most significant first, give S bytes; their XOR with the mask gives: payload length (uint32) ‖ payload ‖ zeros up to S bytes. Readers MUST ignore what follows the payload.
+- **Success check.** The length MUST fit in the S bytes, and the payload MUST start with one of the leading bytes of section 3, normally those of an envelope; otherwise the password is wrong or the image carries nothing.
+
+Reading, in this section and in section 7.2, MUST be implementable from the text alone: manual recovery relies on it, and no reference decoder is distributed. Any implementation MUST pass the test vectors before it is used on a real backup.
+
+### 7.1 Writing
+
+A reader does not need this section. Any way of changing the parities gives an image that can be read; this one gives an image that does not look changed.
+
+- **Always a copy.** The writer never changes the user’s image: it makes a copy, cut at random by 1 to 6 % on each side and reduced by a factor of at least 1.2, in real numbers. The traces of a JPEG disappear, and so does the possibility of comparing the two point by point. The copy has a common size (1280, 1440, 1600 … on the longer side) and no metadata, except the colour profile. Transparent areas become white. The output is a PNG with colour type RGB, not interlaced; writers SHOULD NOT add metadata naming the tool.
+- **Rounding with coins.** Every value v of the copy, between 0 and 255, becomes a whole number. With f the fractional part of v: below 0.45 it is rounded down, above 0.55 up; in between a coin decides, which says up with probability 0.5 + (f − 0.5) / 0.1. This is done in the same way whether something is hidden or not. A grey pixel (R = G = B before rounding) has no coins, and is rounded to the nearest: otherwise it would get a tint.
+- **Hiding.** The salt is computed after the first toss. For each bit that is not the wanted one, all its coins are tossed again, until it is. The coins of the reference pixels are never tossed again.
+- **How well it hides.** Because of the mask the wanted bits look random to whoever does not know the password. The result then has the same distribution as a copy that hides nothing, except for how far the parity of a bit is from being fair by itself. A coin with probability p leaves |1 − 2p| of that unfairness: nothing if it is fair, almost all if it is nearly certain. The coins are scattered at random among the 8 × S bits: with A the sum of 1 − |1 − 2p| over all of them, reference pixels excluded, the advantage over guessing is at most 8 × S / 2 × e^(−A / (8 × S)). In a photograph a bit has about 48 coins, and the number is about 0.0000001. This holds even for whoever has the original, the exact cut, and everything else but the password.
+- **Limits.** Writers MUST refuse an image where that number is above 0.001: too many flat areas, or no colours. They MUST NOT hide more than 10,000 bytes.
+- **What it does not hide.** That the image is a copy made by these tools: whoever has the original can see the coins. It does not prove that something is hidden, because a copy that hides nothing has them too, but it is a clue: the original SHOULD be deleted, or at least not published.
+
+### 7.2 Version 1, only for reading
+
+The tools wrote this version until 0.0.5, on 2026-12-26. Writers MUST NOT use it any more: an image that comes from a JPEG photograph, or from a screenshot, gives it away. Readers MUST keep supporting it. The method replaces the least significant bits of a PNG at positions chosen by the password.
+
+- **Image.** As in version 2.
 - **Carriers.** Every (pixel, channel) pair in raster order, with index `i = (y × width + x) × 3 + c` and c = 0, 1, 2 for R, G, B. Their number is N = width × height × 3, which MUST be smaller than 2^32.
 - **Salt.** SHA-256 of width (uint32) ‖ height (uint32) ‖ every carrier value with its least significant bit cleared, in carrier order. Embedding does not change it, so the reader recomputes it from the stego image.
 - **Key.** K = Argon2id(UTF-8(NFKD(password)), salt, 65536 KiB, 3 passes, 4 lanes, version 0x13), 32 bytes, with no secret value and no associated data: the second recommended option of RFC 9106.
@@ -141,9 +179,8 @@ uniform(n):
 
 - **Bitstream.** payload length (uint32) ‖ payload, so M = 32 + 8 × payload length. Bits are taken most significant first; bit k replaces the least significant bit of carrier `order[k]`.
 - **Reading.** No entry of `order` depends on M. The reader computes the first 32 entries, decodes the length, stops if 32 + 8 × length exceeds 1 % of N, and otherwise continues the same shuffle with the same keystream.
-- **Capacity.** Writers MUST refuse when M exceeds 1 % of N. Writers MAY enforce a stricter minimum cover size; they MUST NOT allow a looser limit. Readers MUST treat a decoded length above the 1 % limit as a wrong password or an image without payload.
-- **Success check.** The payload MUST start with one of the leading bytes of section 3, normally those of an envelope; otherwise the password is wrong or the image carries nothing.
-- **Output.** The stego image is written as PNG, which is lossless; compression level and chunk order are free. Writers SHOULD NOT add metadata naming the tool.
+- **Capacity.** M never exceeds 1 % of N. Readers MUST treat a decoded length above the 1 % limit as a wrong password or an image without payload.
+- **Success check.** As in version 2.
 
 This section MUST be implementable from its text alone: manual recovery relies on it, and no reference decoder is distributed. Any implementation MUST pass this section’s test vectors before it is used on a real backup.
 
@@ -188,7 +225,7 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 | Layer `type` | Other keys |
 | --- | --- |
 | `7z-outer`, `zip-outer` | `file`, `sha256` |
-| `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (1), `kdf`, `params` |
+| `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (2; 1 until 0.0.5), `kdf`, `params` |
 | `open-zip` | `file`, `sha256` |
 | `envelope` | `file`, `sha256`, `kdf`, `params`, `password` |
 | `7z-inner` | `sha256` |
@@ -209,6 +246,7 @@ Each structure carries its own integer version, and a new version is issued only
 - Readers MUST keep supporting every earlier version.
 - A new optional key, which a reader can ignore and still open the backup, does not need a new version. `password` in the recipe was added this way on 2026-12-24.
 - The open ZIP (section 8.1) and its layer type `open-zip` were added on 2026-12-25, before version 1.0 of the tools. Nothing written before that date changes; programs older than 0.0.3 do not know them, but any ZIP program opens the file.
+- Version 2 of the steganography method was added on 2026-12-26, before version 1.0 of the tools (section 7). Images of version 1 can still be read; programs older than 0.0.6 do not read version 2, and say that the password is wrong.
 - Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys. For `seed.json`, rejecting means saying so and not interpreting it: its content is still given to the user (section 6).
 
 ## 11. Test vectors and fixed names

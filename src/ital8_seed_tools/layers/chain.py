@@ -28,7 +28,6 @@ class Inner:
 class Hiding:
     cover: bytes
     password: str
-    stricter: int = 0
 
 
 @dataclass(frozen=True)
@@ -67,7 +66,6 @@ class Builder:
         self.entry, self.data = entry, entry.content
         self.layers: list[dict] = []
         self.doors: list[bytes] = []  # each layer that has a password, as it is once closed
-        self.lost_metadata: list[str] = []
 
     def add_inner(self, inner: Inner) -> None:
         params = inner.params or DEFAULTS[inner.kdf_name]
@@ -81,9 +79,9 @@ class Builder:
             self.data = pack.carry(self.entry)
             self.layers = [recipe.layer(recipe.OPEN_ZIP, self.data), content_layer(self.entry)]
 
-    def add_hiding(self, hiding: Hiding) -> None:
+    def add_hiding(self, canvas: stego.Canvas, password: str) -> None:
         self.carry()
-        self.data, self.lost_metadata = stego.hide(hiding.cover, self.data, hiding.password, hiding.stricter)
+        self.data = stego.hide(canvas, self.data, password)
         self.layers.insert(0, recipe.stego_layer(self.data, None))
         self.doors.append(self.data)
 
@@ -109,7 +107,8 @@ def protect(
     if inner:
         result.add_inner(inner)
     if hiding:
-        result.add_hiding(hiding)
+        result.carry()
+        result.add_hiding(stego.prepare(hiding.cover, len(result.data)), hiding.password)
     if container:
         result.add_container(container)
     if not result.layers:

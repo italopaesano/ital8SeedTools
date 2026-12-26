@@ -1,5 +1,7 @@
 """Inputs shared by the tests. The seeds are published test values: never use them."""
 
+import functools
+import hashlib
 import io
 import struct
 import zlib
@@ -12,14 +14,11 @@ WORDS_12 = ("abandon " * 11 + "about").split()
 
 
 def noise(length: int, seed: int = 1) -> bytes:
-    """Repeatable bytes, good enough to look like a photo."""
-    state, output = seed, bytearray()
-    while len(output) < length:
-        state = state * 6364136223846793005 + 1442695040888963407 & 2**64 - 1
-        output += (state >> 16).to_bytes(6, "big")
-    return bytes(output[:length])
+    """Repeatable bytes without any order: as an image, something full of colours."""
+    return hashlib.shake_256(bytes([seed])).digest(length)
 
 
+@functools.cache
 def picture(width=500, height=420, mode="RGB", **save) -> bytes:
     size = {"RGB": 3, "RGBA": 4, "L": 1, "P": 1, "LA": 2}[mode]
     image = Image.frombytes(mode, (width, height), noise(width * height * size))
@@ -36,3 +35,8 @@ def raw_png(width: int, height: int, depth: int, colour: int, rows: bytes, extra
     header = struct.pack(">IIBBBBB", width, height, depth, colour, 0, 0, interlace)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + extra
             + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+
+
+def photograph() -> bytes:
+    """Large enough to hide a seed, or a short file: the copy that is really used is smaller."""
+    return picture(1700, 1600)

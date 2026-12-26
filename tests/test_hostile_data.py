@@ -14,7 +14,7 @@ import zlib
 from hypothesis import example, given, settings
 from hypothesis import strategies as st
 from PIL import Image
-from samples import FAST, WORDS_12, picture
+from samples import FAST, WORDS_12, photograph, picture
 
 from ital8_seed_tools.base.errors import I8stError
 from ital8_seed_tools.cli import check
@@ -157,10 +157,11 @@ def test_png_images_with_any_metadata(extra, place):
     end = 33 if place % 2 else len(SMALL) - 12  # after the header, or before the end
     data = SMALL[:end] + b"".join(chunk(*item) for item in extra) + SMALL[end:]
     with ours():
-        assert cover.look(data).width == 40
+        assert cover.look(data)[0] == 40
+        assert len(cover.reduced(data, 400).values) >= 1200
+    with ours():
         found = png.read(data)
-        result, lost = png.write(found)
-        assert png.read(result).pixels == found.pixels and all(isinstance(name, str) for name in lost)
+        assert png.read(png.write(found)).values == found.values
 
 
 @given(st.integers(0, len(SMALL) - 1), st.binary(min_size=1, max_size=8), st.booleans())
@@ -168,7 +169,7 @@ def test_damaged_png_images(place, new, cut):
     data = SMALL[:place] + new + (b"" if cut else SMALL[place + len(new):])
     with ours():
         cover.look(data)
-        png.write(png.read(data))
+        cover.reduced(data, 400)
     with ours():
         stego.reveal(data, "x")
 
@@ -189,9 +190,9 @@ TURNED = jpeg(LYING.tobytes())
 def test_damaged_photographs(original, place, new, cut):
     data = original[:place] + new + (b"" if cut else original[place + len(new):])
     with ours():
-        size = cover.look(data)
-        ready = png.read(cover.prepare(data))
-        assert (ready.width, ready.height) == (size.width, size.height)
+        width, height = cover.look(data)
+        ready = cover.reduced(data, 200)
+        assert (ready.width < ready.height) == (width < height)
 
 
 @given(st.binary(max_size=60))
@@ -199,7 +200,7 @@ def test_photographs_with_any_exif(exif):
     with ours():
         data = jpeg(b"Exif\0\0" + exif)
         cover.look(data)
-        png.read(cover.prepare(data))
+        cover.reduced(data, 200)
 
 
 # --- settings -------------------------------------------------------------------------------------
@@ -229,7 +230,7 @@ def test_settings_files(tmp_path, data):
 # --- a whole chain, with its bytes changed -----------------------------------------------------------
 
 WHOLE = chain.protect(Entry("seed.json", SEED), "backup", chain.Inner("abandon ability able", params=FAST),
-                      chain.Hiding(picture(), "nascosta"), chain.Container("zip", "foto.png", "debole"))
+                      chain.Hiding(photograph(), "nascosta"), chain.Container("zip", "foto.png", "debole"))
 ANSWERS = {"zip": "debole", "png": "nascosta", "envelope": "abandon ability able"}
 
 
@@ -246,5 +247,5 @@ def test_a_damaged_backup_never_gives_other_words(place, new):
 def test_the_examples_are_still_good():
     """If one of these stopped being valid, the tests above would try nothing."""
     assert seedfile.parse(SEED).words == WORDS_12 and envelope.parse(ENVELOPE) and recipe.parse(RECIPE).location == "nel cassetto"
-    assert cover.look(TURNED).height == 32 and opening.whole(WHOLE.data, lambda kind, _: ANSWERS[kind]).seed.words == WORDS_12
+    assert cover.look(TURNED) == (24, 32) and opening.whole(WHOLE.data, lambda kind, _: ANSWERS[kind]).seed.words == WORDS_12
 

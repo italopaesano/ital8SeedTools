@@ -1,178 +1,321 @@
+"""What is hidden in an image: it comes back, and nobody can tell that it is there (R-STEGO)."""
+
 import io
+import math
 import struct
+from array import array
 
 import pytest
 from PIL import Image, ImageOps
-from samples import chunk, noise, picture, raw_png
+from samples import chunk, noise, photograph, picture, raw_png
 
-from ital8_seed_tools.base.errors import CorruptError, I8stError, UsageError
-from ital8_seed_tools.layers import cover, png, stego
+from ital8_seed_tools.base.errors import CorruptError, UsageError
+from ital8_seed_tools.layers import coins, cover, png, stego
 
-PAYLOAD = b"I8ST" + noise(700, seed=7)
-PW = "photo hidden layer test"
-
-
-def pixels(data):
-    return Image.open(io.BytesIO(data)).tobytes()
+PAYLOAD, PW = b"I8ST" + noise(720, seed=7), "photo hidden layer test"
+SMALL = b"I8STtest"  # so little that a picture of 200 x 200 is enough
+KEY = bytes(range(32))
 
 
-@pytest.mark.parametrize("mode", ["RGB", "RGBA"])
-def test_round_trip(mode):
-    cover = picture(mode=mode)
-    image, lost = stego.hide(cover, PAYLOAD, PW)
-    assert stego.reveal(image, PW) == PAYLOAD
-    before, after = pixels(cover), pixels(image)
-    changed = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
-    assert all(before[i] ^ after[i] == 1 for i in changed)  # only least significant bits
-    assert len(changed) <= stego.bits_needed(len(PAYLOAD))
-    if mode == "RGBA":
-        assert before[3::4] == after[3::4]  # alpha untouched
-    assert lost == []
+def saved(image: Image.Image, kind: str = "PNG", **options) -> bytes:
+    output = io.BytesIO()
+    image.save(output, kind, **options)
+    return output.getvalue()
 
 
-def test_wrong_password():
-    image, _ = stego.hide(picture(), PAYLOAD, PW)
-    for wrong in ("wrong password", PW + " ", ""):
+def opened(data: bytes) -> Image.Image:
+    return Image.open(io.BytesIO(data))
+
+
+def halves(left, right=None) -> bytes:
+    """Colours without order, and on the left something else."""
+    image = opened(picture(300, 300))
+    image.paste(left, (0, 0, 100, 300))
+    return saved(image)
+
+
+# ---- What is hidden comes back --------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("cover_", [photograph(), picture(1500, 1300, "RGBA"), saved(opened(photograph()), "JPEG", quality=92)],
+                         ids=["png", "transparent", "jpeg"])
+def test_round_trip(cover_):
+    image = stego.hide(stego.prepare(cover_, len(PAYLOAD)), PAYLOAD, PW)
+    assert stego.reveal(image, PW) == PAYLOAD and opened(image).mode == "RGB"
+    for wrong in ("wrong password", PW + " "):
         with pytest.raises(CorruptError) as error:
             stego.reveal(image, wrong)
         assert error.value.key == "nothing-hidden"
-    with pytest.raises(CorruptError):
-        stego.reveal(picture(), PW)  # nothing hidden at all
 
 
-def test_capacity_is_exact():
-    needed = stego.min_pixels(len(PAYLOAD))
-    assert stego.bits_needed(len(PAYLOAD)) * 100 <= needed * 3 and stego.bits_needed(len(PAYLOAD)) * 100 > (needed - 1) * 3
-    stego.hide(picture(needed, 1), PAYLOAD, PW)
-    with pytest.raises(UsageError) as error:
-        stego.hide(picture(needed - 1, 1), PAYLOAD, PW)
-    assert error.value.key == "image-too-small" and str(needed) in str(error.value)
+def test_a_copy_that_hides_nothing():
+    with pytest.raises(CorruptError) as error:
+        stego.reveal(png.write(stego.prepare(picture(200, 200), 8).picture), PW)
+    assert error.value.key == "nothing-hidden"
 
 
-def test_settings_only_make_the_limit_stricter():
-    assert stego.min_pixels(700, 10) == stego.min_pixels(700)
-    assert stego.min_pixels(700, 10**7) == 10**7
-    with pytest.raises(UsageError):
-        stego.hide(picture(), PAYLOAD, PW, stricter=10**7)
+def test_the_reader_follows_the_specification():
+    """Section 7 again, word by word and without the program."""
+    canvas = stego.prepare(picture(200, 200), len(SMALL))
+    stego.embed(canvas, SMALL, KEY)
+    width, height, values = canvas.picture.width, canvas.picture.height, canvas.picture.values
+    size = width * height // 1500
+    stream = coins.stream(KEY).update(bytes(size + 4 * 3 * width * height))
+    parities = [0] * (8 * size)
+    for y in range(height):
+        for x in range(width):
+            pixel = y * width + x
+            for channel in range(3):
+                i = 3 * pixel + channel
+                word = int.from_bytes(stream[size + 4 * i : size + 4 * i + 4], "big")
+                if pixel % 8:
+                    parities[word % (8 * size)] ^= values[i] % 2
+    data = bytes(sum(parities[8 * i + j] << 7 - j for j in range(8)) ^ stream[i] for i in range(size))
+    assert data == (b"\0\0\0\x08" + SMALL).ljust(size, b"\0")
 
 
-def test_order_is_a_permutation():
-    order = list(stego.carrier_order(bytes(range(32)), 5000))
-    assert sorted(order) == list(range(5000)) and order != sorted(order)
-
-
-def test_order_matches_the_textbook_shuffle():
-    # The text of the specification, written with the full array.
-    key, total = bytes(range(32)), 3000
-    words = stego.keystream(key)
-
-    def uniform(n):
-        while True:
-            w = next(words)
-            if w < 2**32 // n * n:
-                return w % n
-
-    order = list(range(total))
-    for i in range(total):
-        j = i + uniform(total - i)
-        order[i], order[j] = order[j], order[i]
-    assert list(stego.carrier_order(key, total)) == order
-
-
-def test_capacity_is_one_percent():
-    assert [stego.capacity(n) for n in (12288, 100, 99)] == [122, 1, 0]
-
-
-def test_longest_length_accepted_by_the_reader():
-    # Lengths up to the 1 % limit reach the check of the leading bytes; longer ones never do.
-    image = png.read(picture(110, 100))  # 33000 carriers, at most 330 bits, 37 bytes
-    key = stego.derive_key(PW, stego.derive_salt(image))
-    seen = []
-    original = stego.layer_of
-    for length in (37, 38):
-        order = stego.carrier_order(key, image.carriers)
-        for bit in range(32):
-            offset = next(order)
-            image.pixels[offset] = image.pixels[offset] & 0xFE | length >> (31 - bit) & 1
-        stego.layer_of = lambda payload: seen.append(len(payload))
-        try:
-            with pytest.raises(CorruptError):
-                stego.extract(image, PW)
-        finally:
-            stego.layer_of = original
-    assert seen == [37]
-
-
-def test_keystream_is_big_endian():
-    # RFC 8439, appendix A.1, vector 1: zero key, zero nonce, counter 0 -> 76 b8 e0 ad ...
-    assert next(stego.keystream(bytes(32))) == 0x76B8E0AD
-
-
-def test_biased_words_are_rejected(monkeypatch):
-    # With 3 positions left the word 2^32 - 1 is skipped; with 2 left it is fair, and odd.
-    monkeypatch.setattr(stego, "keystream", lambda key: iter([2**32 - 1, 5, 2**32 - 1, 0]))
-    assert list(stego.carrier_order(b"", 3)) == [2, 0, 1]
-
-
-def test_alpha_does_not_enter_the_salt():
-    rgba = Image.open(io.BytesIO(picture(30, 20, "RGBA")))
-    buffer = io.BytesIO()
-    rgba.convert("RGB").save(buffer, "PNG")
-    colours = png.read(buffer.getvalue())
-    assert stego.derive_salt(png.read(picture(30, 20, "RGBA"))) == stego.derive_salt(colours)
+def test_the_salt_does_not_depend_on_what_is_hidden():
+    canvas = stego.prepare(picture(200, 200), len(SMALL))
+    before = stego.salt_of(canvas.picture)
+    stego.embed(canvas, SMALL, KEY)
+    assert stego.salt_of(canvas.picture) == before != stego.salt_of(stego.prepare(picture(200, 200), len(SMALL)).picture)
 
 
 def test_unknown_payloads_are_refused():
-    with pytest.raises(UsageError):
-        stego.hide(picture(), b"unknown content", PW)
+    with pytest.raises(UsageError) as error:
+        stego.hide(stego.prepare(picture(200, 200), 8), b"unknown!", PW)
+    assert error.value.key == "not-hideable"
 
+
+# ---- Nobody can tell ------------------------------------------------------------------------------------------------
+
+def test_only_coins_change():
+    """Whoever had the original, and made the same copy, would find nothing that a coin alone could not have done."""
+    copy = cover.reduced(picture(200, 200), 18_000)
+    rounding = coins.Coins(copy.values)
+    canvas = stego.Canvas(png.Picture(copy.width, copy.height, rounding.pixels), rounding)
+    before = bytes(rounding.pixels)
+    stego.embed(canvas, SMALL, KEY)
+    changed = [index for index, value in enumerate(before) if value != rounding.pixels[index]]
+    assert changed and all(index in rounding.free and index % 24 > 2 and abs(before[index] - rounding.pixels[index]) == 1 for index in changed)
+    assert all(abs(max(0, min(255, value)) - rounding.pixels[index]) <= 0.5 + coins.EDGE + 1e-6 for index, value in enumerate(copy.values))
+
+
+def test_coins_fall_as_often_as_without_a_secret():
+    """After something has been hidden each value is up as often as it would have been: neither more nor less (§7)."""
+    copy = cover.reduced(picture(200, 200), 18_000)
+    rounding = coins.Coins(copy.values)
+    canvas, rounds = stego.Canvas(png.Picture(copy.width, copy.height, rounding.pixels), rounding), 60
+    expected = {index: rounding.chance(index) for index in rounding.free}
+    ups, pairs = [0.0] * 10, [0] * 10
+    for turn in range(rounds):
+        rounding.toss(rounding.free)
+        stego.embed(canvas, b"I8ST" + noise(4, turn), noise(32, turn))
+        for index, chance in expected.items():
+            ups[int(chance * 10)] += (rounding.pixels[index] > rounding.free[index] >> 32) - chance
+            pairs[int(chance * 10)] += 1
+    assert all(count > 5000 and abs(excess) < 6 * (count / 4) ** 0.5 for excess, count in zip(ups, pairs)), (ups, pairs)
+
+
+@pytest.mark.parametrize("colour", ["white", "black", (40, 90, 200)])
+def test_flat_areas_stay_flat(colour):
+    """A single point out of tune in the middle of a uniform sky, or of a drawing, is the easiest thing to see."""
+    canvas = stego.prepare(halves(colour), len(SMALL))
+    stego.embed(canvas, SMALL, KEY)
+    image = opened(png.write(canvas.picture))
+    corner = image.crop((0, 0, image.width // 5, image.height))
+    assert corner.getcolors() == [(corner.width * corner.height, Image.new("RGB", (1, 1), colour).getpixel((0, 0)))]
+
+
+def test_grey_stays_grey():
+    shades = Image.frombytes("L", (100, 300), noise(30000)).convert("RGB")
+    canvas = stego.prepare(halves(shades), len(SMALL))
+    stego.embed(canvas, SMALL, KEY)
+    image = opened(png.write(canvas.picture))
+    left = image.crop((0, 0, image.width // 5, image.height)).tobytes()
+    assert left[0::3] == left[1::3] == left[2::3] and len(set(left)) > 100
+
+
+def test_no_two_copies_are_alike():
+    made = {png.write(stego.prepare(picture(200, 200), 8).picture) for _ in range(4)}
+    assert len(made) == 4
+
+
+@pytest.mark.parametrize("plain", [Image.new("RGB", (300, 300), "red"), Image.frombytes("L", (300, 300), noise(90000)),
+                                   opened(halves("white")).resize((100, 300)).crop((0, 0, 40, 300)).resize((300, 300), Image.Resampling.NEAREST)])
+def test_images_where_changes_would_show_are_refused(plain):
+    with pytest.raises(UsageError) as error:
+        stego.prepare(saved(plain), len(SMALL))
+    assert error.value.key == "image-too-plain"
+
+
+def test_how_many_coins_are_enough(monkeypatch):
+    """The limit is the one of the specification, §7.1: here it is worked out again."""
+    canvas = stego.prepare(picture(200, 200), len(SMALL))
+    bits = 8 * (canvas.picture.width * canvas.picture.height // 1500)
+    usable = [stretched % 2**32 / 2**32 for index, stretched in canvas.rounding.free.items() if index % 24 > 2]
+    fair = sum(2 * min(chance, 1 - chance) for chance in usable)
+    assert 40 < len(usable) / bits < 60 and bits / 2 * math.exp(-fair / bits) < 1e-6
+    monkeypatch.setattr(coins, "EDGE", 0.02)  # a little less than half of the coins: 20 each, too few
+    with pytest.raises(UsageError):
+        stego.prepare(picture(200, 200), len(SMALL))
+
+
+# ---- The coins ------------------------------------------------------------------------------------------------------
+
+def test_keystream_is_big_endian():
+    # RFC 8439, appendix A.1, vector 1: zero key, zero nonce, counter 0 -> 76 b8 e0 ad a0 f1 3d 90 ...
+    words = coins.words(coins.stream(bytes(32)))
+    assert [next(words), next(words)] == [0x76B8E0AD, 0xA0F13D90]
+
+
+def test_rounding():
+    certain = [-3.0, 0.0, 0.2, 7.0, 7.44, 7.56, 254.6, 255.0, 260.5]
+    rounded = coins.Coins(array("f", certain))
+    assert list(rounded.pixels) == [0, 0, 0, 7, 7, 8, 255, 255, 255] and not rounded.free
+    many = coins.Coins(array("f", [7.475, 100.5, 254.525] * 4000))
+    for place, (lower, chance) in enumerate([(7, 0.25), (100, 0.5), (254, 0.75)]):
+        fallen = many.pixels[place::3]
+        assert set(fallen) == {lower, lower + 1} and abs(fallen.count(lower + 1) / 4000 - chance) < 0.05
+    assert not coins.Coins(array("f", [7.5, 7.5, 7.5])).free and len(coins.Coins(array("f", [7.5, 7.5, 9.5])).free) == 3
+
+
+# ---- The copy -------------------------------------------------------------------------------------------------------
+
+def test_the_smallest_cover():
+    needed = stego.min_pixels(len(PAYLOAD))
+    assert 1.7e6 < needed < 1.9e6  # a screen of 1920 x 1080 is enough
+    assert stego.min_pixels(700, 10) == stego.min_pixels(700) and stego.min_pixels(700, 10**7) == 10**7  # settings: only stricter
+    side = int(stego.min_pixels(len(SMALL)) ** 0.5) + 1
+    canvas = stego.prepare(picture(side, side), len(SMALL))
+    assert canvas.picture.width * canvas.picture.height >= 1500 * 12
+    with pytest.raises(UsageError) as error:
+        stego.prepare(picture(side - 5, side - 5), len(SMALL))
+    assert error.value.key == "image-too-small" and str(stego.min_pixels(len(SMALL))) in str(error.value)
+
+
+def test_the_largest_payload():
+    assert stego.min_pixels(10_000) < 25_000_000
+    with pytest.raises(UsageError) as error:
+        stego.min_pixels(10_001)
+    assert error.value.key == "too-much-to-hide"
+
+
+@pytest.mark.parametrize("size, pixels, copy", [
+    ((4000, 3000), 1_092_000, (1280, 960)), ((3000, 4000), 1_092_000, (960, 1280)), ((1920, 1080), 1_092_000, (1440, 810)),
+    ((8000, 6000), 9_000_000, (3840, 2880)), ((1500, 1500), 1_092_000, (1175, 1175)), ((30000, 4000), 1000, (1280, 171))])
+def test_the_size_of_the_copy(size, pixels, copy):
+    assert cover._size(*size, pixels) == copy
+    assert max(size) * cover.CUT[0] / max(copy) >= cover.REDUCTION - 1e-3
+
+
+def test_the_copy_is_a_piece_of_the_original():
+    """Cut at most by 6 % and made smaller, always upright: otherwise a photograph would look strange."""
+    slope = Image.linear_gradient("L").resize((400, 300))  # darker at the top
+    copy = cover.reduced(saved(Image.merge("RGB", (slope, slope.transpose(Image.Transpose.ROTATE_180), slope))), 60_000)
+    red, last = copy.values[0::3], 3 * copy.width * (copy.height - 1)
+    assert (copy.width, copy.height) == (313, 235) and red[0] < 18 and copy.values[last] > 237
+    assert copy.values[1] > 237 and copy.values[last + 1] < 18 and all(a <= b + 1 for a, b in zip(red, red[copy.width :]))
+
+
+def test_a_photograph_held_upright():
+    """The camera only writes how it was held: the copy is turned, and does not say it (R-STEGO-7)."""
+    exif = Image.Exif()
+    exif[274], exif[271] = 6, "Fotocamera"
+    slope = Image.linear_gradient("L").resize((400, 300)).convert("RGB")
+    photo = saved(slope, "JPEG", exif=exif, quality=95)
+    assert cover.look(photo) == (300, 400) and b"Fotocamera" in photo
+    copy = cover.reduced(photo, 60_000)
+    seen = ImageOps.exif_transpose(opened(photo)).resize((copy.width, copy.height))
+    assert copy.width < copy.height and max(abs(a - b) for a, b in zip(copy.values, seen.tobytes())) < 20
+
+
+def kinds(data: bytes) -> set[bytes]:
+    found, position = set(), 8
+    while position < len(data):
+        found.add(data[position + 4 : position + 8])
+        position += 12 + int.from_bytes(data[position : position + 4], "big")
+    return found
+
+
+def rows(size: int) -> bytes:
+    return b"".join(b"\0" + noise(size, row) for row in range(200))
+
+
+def test_nothing_but_the_pixels_is_kept():
+    """Not when the picture was taken, nor with what, nor the words of who made it; and not the name of this program."""
+    extra = chunk(b"tEXt", b"Comment\0una foto") + chunk(b"tIME", bytes([7, 234, 12, 19, 1, 2, 3])) + chunk(b"prVt", b"private")
+    image = stego.hide(stego.prepare(raw_png(200, 200, 8, 2, rows(600), extra), len(SMALL)), SMALL, PW)
+    assert kinds(image) == {b"IHDR", b"IDAT", b"IEND"} and b"ital8" not in image.lower() and b"i8st" not in image.lower()
+
+
+def test_the_colour_profile_is_kept():
+    """Without it the colours would change; but the profile of another kind of colours would be wrong."""
+    source = opened(picture(200, 200))
+    for data, kept in ((saved(source, icc_profile=b"profilo"), b"profilo"), (saved(source.convert("CMYK"), "JPEG", icc_profile=b"profilo"), None)):
+        assert opened(data).info["icc_profile"] == b"profilo"
+        assert opened(png.write(stego.prepare(data, len(SMALL)).picture)).info.get("icc_profile") == kept
+
+
+@pytest.mark.parametrize("data", [saved(opened(picture(200, 200)).convert("P")), raw_png(200, 200, 16, 2, rows(1200)),
+                                  raw_png(200, 200, 8, 2, rows(600), chunk(b"tRNS", bytes(6))),
+                                  raw_png(200, 200, 8, 2, rows(600), chunk(b"acTL", struct.pack(">II", 1, 0)))],
+                         ids=["palette", "16-bit", "transparent-colour", "animated"])
+def test_any_colour_image_will_do(data):
+    """Of any kind: what is written is always a new image, of the simplest one."""
+    assert stego.reveal(stego.hide(stego.prepare(data, len(SMALL)), SMALL, PW), PW) == SMALL
+
+
+def test_transparency_becomes_white():
+    clear = Image.new("RGBA", (300, 300), (255, 0, 0, 0))
+    clear.paste(opened(picture(200, 300)), (100, 0))
+    copy = cover.reduced(saved(clear), 20_000)
+    assert copy.values[:3].tolist() == [255, 255, 255]
+
+
+def test_a_jpeg_would_lose_what_it_hides():
+    """The reason for writing a PNG: even at the highest quality the bits do not survive."""
+    image = stego.hide(stego.prepare(picture(200, 200), len(SMALL)), SMALL, PW)
+    with pytest.raises(CorruptError):
+        stego.reveal(saved(opened(saved(opened(image), "JPEG", quality=100, subsampling=0))), PW)
+
+
+def test_covers_refused_at_first_sight():
+    whole = picture(300, 200)
+    jpeg = saved(opened(whole), "JPEG")
+    assert cover.look(whole) == cover.look(jpeg) == (300, 200) and cover.look(whole, 60_000)
+    for bad, needed, key in ((b"GIF89a", 0, "not-cover"), (whole, 60_001, "image-too-small"), (jpeg, 60_001, "image-too-small"),
+                             (jpeg[:60], 0, "image"), (whole[:20], 0, "image")):
+        with pytest.raises((UsageError, CorruptError)) as refusal:
+            cover.look(bad, needed)
+        assert refusal.value.key == key
+    for cut in (whole[:-20000], jpeg[:-20000]):
+        with pytest.raises(CorruptError):
+            cover.reduced(cut, 1000)
+
+
+# ---- The image that is read -----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("mode", ["L", "P", "LA"])
-def test_other_colour_types_are_refused(mode):
+def test_other_colour_types_are_not_ours(mode):
     with pytest.raises(UsageError) as error:
-        stego.hide(picture(mode=mode), PAYLOAD, PW)
+        stego.reveal(picture(mode=mode), PW)
     assert error.value.key == "image-type"
 
 
-def test_16_bit_images_are_refused():
-    rows = (b"\0" + noise(500 * 6)) * 420
-    data = raw_png(500, 420, 16, 2, rows)
-    assert Image.open(io.BytesIO(data)).mode == "RGB"  # Pillow alone would not notice
+def test_16_bit_images_are_not_ours():
+    data = raw_png(500, 420, 16, 2, (b"\0" + noise(500 * 6)) * 420)
+    assert opened(data).mode == "RGB"  # Pillow alone would not notice
     with pytest.raises(UsageError) as error:
-        stego.hide(data, PAYLOAD, PW)
+        stego.reveal(data, PW)
     assert error.value.key == "image-type"
 
 
-def test_animated_and_colour_key_images_are_refused():
-    rows = (b"\0" + noise(1500)) * 420
-    for extra, key in ((chunk(b"acTL", struct.pack(">II", 1, 0)), "image-animated"),
-                       (chunk(b"tRNS", bytes(6)), "image-transparent-colour")):
-        with pytest.raises(UsageError) as error:
-            stego.hide(raw_png(500, 420, 8, 2, rows, extra), PAYLOAD, PW)
-        assert error.value.key == key
-
-
-def test_interlaced_images_are_read():
+def test_converted_without_loss():
+    """Interlaced, or with transparency added: the values are the same, and nothing is lost."""
+    image = stego.hide(stego.prepare(picture(200, 200), len(SMALL)), SMALL, PW)
+    assert stego.reveal(saved(opened(image).convert("RGBA"), optimize=True), PW) == SMALL
     # One Adam7 pass holds a 1 x 1 image: enough to prove that the reader accepts the flag.
-    assert png.read(raw_png(1, 1, 8, 2, b"\0abc", interlace=1)).pixels == b"abc"
-
-
-def test_metadata_are_copied():
-    info = chunk(b"gAMA", struct.pack(">I", 45455)) + chunk(b"pHYs", struct.pack(">IIB", 3780, 3780, 1))
-    info += chunk(b"tEXt", b"Comment\0una foto") + chunk(b"tIME", bytes([7, 234, 12, 19, 1, 2, 3]))
-    info += chunk(b"bKGD", bytes(6)) + chunk(b"prVt", b"private")
-    cover = raw_png(500, 420, 8, 2, (b"\0" + noise(1500)) * 420, info)
-    image, lost = stego.hide(cover, PAYLOAD, PW)
-    assert lost == []
-    result = Image.open(io.BytesIO(image))
-    assert result.text == {"Comment": "una foto"} and result.info["gamma"] == 0.45455
-    assert b"ital8" not in image.lower() and b"i8st" not in image.lower()
-
-
-def test_metadata_that_cannot_be_copied_are_declared():
-    aspect_only = chunk(b"pHYs", struct.pack(">IIB", 2, 1, 0))  # Pillow drops it
-    cover = raw_png(500, 420, 8, 2, (b"\0" + noise(1500)) * 420, aspect_only)
-    assert stego.hide(cover, PAYLOAD, PW)[1] == ["pHYs"]
+    assert png.read(raw_png(1, 1, 8, 2, b"\0abc", interlace=1)).values == b"abc"
 
 
 def test_damaged_images():
@@ -184,48 +327,3 @@ def test_damaged_images():
         png.read(b"GIF89a")
     with pytest.raises(UsageError):
         png.read(raw_png(20000, 20000, 8, 2, b""))
-
-
-def jpeg(width=700, height=500, orientation=1, mode="RGB", **options):
-    image = Image.frombytes("RGB", (width, height), noise(width * height * 3)).convert(mode)
-    exif, output = Image.Exif(), io.BytesIO()
-    exif[274], exif[271] = orientation, "Fotocamera"
-    image.save(output, "JPEG", exif=exif, quality=92, **options)
-    return output.getvalue()
-
-
-@pytest.mark.parametrize("mode", ["RGB", "L", "CMYK"])
-def test_a_photograph_becomes_a_png(mode):
-    """The same picture, upright, and nothing about where it comes from (R-STEGO-7)."""
-    photo = jpeg(orientation=6, mode=mode, icc_profile=b"profilo")
-    assert cover.look(photo) == cover.Look(500, 700, True)
-    made = cover.prepare(photo)
-    assert cover.look(made) == cover.Look(500, 700, False) and b"Fotocamera" in photo and b"Fotocamera" not in made
-    assert (b"iCCP" in made) == (mode == "RGB")  # the profile of another kind of colours would be wrong
-    upright = ImageOps.exif_transpose(Image.open(io.BytesIO(photo))).convert("RGB")
-    assert png.read(made).pixels == upright.tobytes()
-    image, lost = stego.hide(made, PAYLOAD, "pw")
-    assert stego.reveal(image, "pw") == PAYLOAD and lost == []
-
-
-def test_a_jpeg_would_lose_what_it_hides():
-    """The reason for the copy: even at the highest quality the bits do not survive."""
-    image, _ = stego.hide(cover.prepare(jpeg()), PAYLOAD, "pw")
-    again = io.BytesIO()
-    Image.open(io.BytesIO(image)).save(again, "JPEG", quality=100, subsampling=0)
-    with pytest.raises(CorruptError):
-        stego.reveal(cover.prepare(again.getvalue()), "pw")
-
-
-def test_covers_refused_at_first_sight():
-    whole = picture(300, 200)
-    assert cover.look(whole) == cover.Look(300, 200, False) and cover.prepare(whole) is whole
-    for bad, needed, key in ((b"GIF89a", 0, "not-cover"), (whole, 60001, "image-too-small"), (jpeg(), 350001, "image-too-small"), (jpeg()[:60], 0, "image")):
-        with pytest.raises(I8stError) as refusal:
-            cover.look(bad, needed)
-        assert refusal.value.key == key
-    animated = whole[:33] + chunk(b"acTL", bytes(8)) + whole[33:]
-    with pytest.raises(UsageError):
-        cover.look(animated)
-    with pytest.raises(CorruptError):
-        cover.prepare(jpeg()[:-20000])

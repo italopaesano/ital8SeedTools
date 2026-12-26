@@ -128,5 +128,8 @@ def parse(data: bytes) -> Recipe:
     )
     if not valid:
         raise CorruptError("no-recipe")
+    for item in layers:
+        if item["type"] == PNG:
+            check_format(item.get("method_version"), stego.METHOD_VERSION)
     canonical_json.parse_timestamp(value.get("created"))
     return Recipe(layers, value["created"], value["program"], value.get("fingerprint") or None, value.get("location") or None)

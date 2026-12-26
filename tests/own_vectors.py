@@ -15,7 +15,7 @@ from PIL import Image
 from replay_records import replay
 
 from ital8_seed_tools.base.errors import CorruptError
-from ital8_seed_tools.layers import archive, detect, envelope, kdf, pack, png, recipe, seedfile, stego
+from ital8_seed_tools.layers import archive, coins, detect, envelope, kdf, pack, png, recipe, seedfile, stego, stego_old
 from ital8_seed_tools.seed import extract
 
 VECTORS = Path(__file__).resolve().parent.parent / "vectors"
@@ -26,7 +26,9 @@ PROGRAM = {"commit": "0" * 40, "name": "ital8-seed-tools", "version": "0.0.0"}
 PW_INNER = "abandon ability able about above absent absorb abstract"
 PW_STEGO = "photo hidden layer test"
 PW_ACCENTS = b"perch\xc3\xa9 cos\xc3\xac".decode()
+PAYLOAD = b"I8STtest"
 WIDTH, HEIGHT = 80, 50
+WIDTH_2, HEIGHT_2 = 150, 130
 KDF = {
     "KDF-A-FAST": ("argon2id", {"memory_kib": 8192, "passes": 1, "lanes": 1, "version": 19}),
     "KDF-A-DEF": ("argon2id", {"memory_kib": 2097152, "passes": 1, "lanes": 4, "version": 19}),
@@ -82,7 +84,7 @@ def files() -> dict:
     wrapped = archive.read_7z((VECTORS / "wrap-1.7z").read_bytes(), key)
     chain = [
         recipe.layer("7z-outer", b"7z-outer", "backup.7z"),
-        {**recipe.stego_layer(b"png-lsb-perm", "foto.png")},
+        {**recipe.stego_layer(b"png-lsb-perm", "foto.png"), "method_version": 1},
         recipe.layer("envelope", b"envelope", "busta.i8st", kdf=name, params=params),
         recipe.layer("7z-inner", b"7z-inner"),
         recipe.layer("seed-json"),
@@ -115,56 +117,93 @@ def packed(file: str) -> dict:
     return {"entry": entry.name, "sha256": sha256(entry.content), "nfkd_rejected": refused}
 
 
-def cover(alpha: bool) -> bytes:
+def cover(alpha: bool = False, width: int = WIDTH, height: int = HEIGHT) -> bytes:
     pixels = bytearray()
-    for y in range(HEIGHT):
-        for x in range(WIDTH):
+    for y in range(height):
+        for x in range(width):
             pixels += bytes([(7 * x + 13 * y) % 256, (11 * x + 3 * y) % 256, x * y % 256])
             if alpha:
                 pixels.append((5 * x + 9 * y) % 256)
+    return saved(Image.frombytes("RGBA" if alpha else "RGB", (width, height), bytes(pixels)))
+
+
+def saved(image: Image.Image) -> bytes:
     output = io.BytesIO()
-    Image.frombytes("RGBA" if alpha else "RGB", (WIDTH, HEIGHT), bytes(pixels)).save(output, "PNG")
+    image.save(output, "PNG")
     return output.getvalue()
 
 
-def steganography(alpha: bool) -> dict:
-    payload = b"I8STtest"
+def rejected(image: bytes) -> bool:
+    try:
+        stego.reveal(image, "wrong password")
+        return False
+    except CorruptError:
+        return True
+
+
+def hidden_by_version_1(image: bytes, payload: bytes, key: bytes) -> bytes:
+    """The program no longer writes this way; whoever has such an image must still be able to open it."""
+    opened = Image.open(io.BytesIO(image))
+    pixels, channels = bytearray(opened.tobytes()), len(opened.mode)
+    stream = len(payload).to_bytes(4, "big") + payload
+    bits = f"{int.from_bytes(stream, 'big'):0{8 * len(stream)}b}"
+    for bit, place in zip(bits, stego_old.order(key, opened.width * opened.height * 3)):
+        offset = place // 3 * channels + place % 3
+        pixels[offset] = pixels[offset] & 0xFE | int(bit)
+    return saved(Image.frombytes(opened.mode, opened.size, bytes(pixels)))
+
+
+def version_1(alpha: bool) -> dict:
     picture = png.read(cover(alpha))
-    salt = stego.derive_salt(picture)
+    salt = stego_old.salt_of(picture)
     key = stego.derive_key(PW_STEGO, salt)
-    order = stego.carrier_order(key, picture.carriers)
-    word = next(stego.keystream(key))
-    first = [next(order) for _ in range(16)]
-    stego.embed(picture, payload, PW_STEGO)
-    image = png.read(png.write(picture)[0])
+    word = next(coins.words(coins.stream(key)))
+    image = hidden_by_version_1(cover(alpha), PAYLOAD, key)
     result = {
         "salt": salt.hex(), "key": key.hex(), "keystream4": word.to_bytes(4, "big").hex(), "first_word": word,
-        "order": first, "stego_sha256": sha256(stego.carrier_values(image)),
-        "payload": stego.extract(image, PW_STEGO).decode(),
+        "order": list(itertools.islice(stego_old.order(key, len(picture.values)), 16)),
+        "stego_sha256": sha256(png.read(image).values), "payload": stego.reveal(image, PW_STEGO).decode(),
     }
     if alpha:
-        result["alpha_unchanged"] = image.pixels[3::4] == png.read(cover(True)).pixels[3::4]
-    else:
-        try:
-            stego.extract(image, "wrong password")
-            result["wrong_password_rejected"] = False
-        except CorruptError:
-            result["wrong_password_rejected"] = True
-    return result
+        alphas = [Image.open(io.BytesIO(data)).tobytes()[3::4] for data in (cover(True), image)]
+        return {**result, "alpha_unchanged": alphas[0] == alphas[1]}
+    return {**result, "wrong_password_rejected": rejected(image)}
+
+
+def version_2() -> dict:
+    """Without coins, so that it can be done again on paper: of each bit that is not right, the first value is changed."""
+    picture = png.read(cover(False, WIDTH_2, HEIGHT_2))
+    salt = stego.salt_of(picture)
+    key = stego.derive_key(PW_STEGO, salt)
+    mask, shares = stego.layout(picture, key)
+    shares = list(shares)
+    parity, first = [0] * 8 * len(mask), {}
+    for index, bit in shares:
+        parity[bit] ^= picture.values[index] & 1
+        first.setdefault(bit, index)
+    found = int("".join(map(str, parity)), 2).to_bytes(len(mask), "big")
+    wanted = bytes(a ^ b for a, b in zip((len(PAYLOAD).to_bytes(4, "big") + PAYLOAD).ljust(len(mask), b"\0"), mask))
+    changed = sorted(first[bit] for bit, value in enumerate(parity) if value != wanted[bit // 8] >> 7 - bit % 8 & 1)
+    for index in changed:
+        picture.values[index] ^= 1
+    image = png.write(picture)
+    return {"salt": salt.hex(), "key": key.hex(), "mask": mask.hex(), "shares": [list(share) for share in shares[:8]],
+            "parities": found.hex(), "changed": changed, "stego_sha256": sha256(picture.values),
+            "payload": stego.reveal(image, PW_STEGO).decode(), "wrong_password_rejected": rejected(image)}
 
 
 def orders() -> dict:
     key = bytes(range(32))
-    return {"ORDER-1": list(stego.carrier_order(key, 40)),
-            "ORDER-2": list(itertools.islice(stego.carrier_order(key, 3_000_000_000), 8))}
+    return {"ORDER-1": list(stego_old.order(key, 40)),
+            "ORDER-2": list(itertools.islice(stego_old.order(key, 3_000_000_000), 8))}
 
 
 def everything() -> dict:
     keys = {name: kdf.derive(*value, PW_INNER, SALT).hex() for name, value in KDF.items()}
     keys["KDF-A-NFKD"] = kdf.derive(*KDF["KDF-A-FAST"], PW_ACCENTS, SALT).hex()
-    accents = stego.derive_key(PW_ACCENTS, stego.derive_salt(png.read(cover(False))))
-    return {**generation(), "KDF": keys, **files(), "STEGO-1": steganography(False),
-            "STEGO-3": steganography(True), "STEGO-4": {"key": accents.hex()}, **orders()}
+    accents = stego.derive_key(PW_ACCENTS, stego_old.salt_of(png.read(cover())))
+    return {**generation(), "KDF": keys, **files(), "STEGO-1": version_1(False),
+            "STEGO-3": version_1(True), "STEGO-4": {"key": accents.hex()}, "STEGO-5": version_2(), **orders()}
 
 
 def accepted() -> dict:
@@ -184,7 +223,7 @@ def everything_keys() -> dict:
         "PACK-2": "entry sha256 nfkd_rejected", "PACK-3": "entry sha256 open", "RECIPE-1": "json sha256",
         "STEGO-1": "salt key keystream4 first_word order stego_sha256 payload wrong_password_rejected",
         "STEGO-3": "salt key keystream4 first_word order stego_sha256 payload alpha_unchanged",
-        "STEGO-4": "key", "ORDER-1": "", "ORDER-2": "",
+        "STEGO-4": "key", "STEGO-5": "salt key mask shares parities changed stego_sha256 payload wrong_password_rejected", "ORDER-1": "", "ORDER-2": "",
     }
     return {name: fields.split() or None for name, fields in layout.items()}
 
