@@ -13,10 +13,13 @@ import sys
 import pytest
 from hypothesis import example, given
 from hypothesis import strategies as st
+from PIL import Image
 from samples import FAST, WORDS_12, picture
 
+from ital8_seed_tools.base.errors import CorruptError, UsageError
 from ital8_seed_tools.cli import check, common, hide, pack, reveal, show, terminal, unwrap, wrap
-from ital8_seed_tools.layers import chain, detect, kdf, recipe, seedfile
+from ital8_seed_tools.layers import chain, detect, kdf, recipe, seedfile, stego
+from ital8_seed_tools.layers import wrap as layers_wrap
 from ital8_seed_tools.layers.archive import Entry
 from ital8_seed_tools.system import envcheck
 
@@ -155,3 +158,101 @@ def test_the_outcome_does_not_depend_on_where_the_file_comes_from(folder, monkey
         answers = {"unwrap": ["s", "debole", "s", "nascosta", "abandon ability able"], "reveal": ["s", "nascosta"]}.get(name, [])
         one, other = run(folder, monkeypatch, name, [], source, None, answers), run(folder, monkeypatch, name, [], None, source, answers)
         assert one[:2] == other[:2] and one[0] == 0, (name, one, other)
+
+
+# --- each thing that a command does, or says ------------------------------------------------------------
+
+def test_what_is_delivered_is_really_there(folder, monkeypatch):
+    """An exit code of zero means that the file exists, and opens."""
+    own = "una password tutta mia"
+    code, _, _, seen = run(folder, monkeypatch, "wrap", ["--password", "propria", "-o", "nuovo"], "seed.json", None, ["s", own, own])
+    assert code == 0 and layers_wrap.unwrap((folder / "nuovo").read_bytes(), own).content == SEED and any("Quanto è forte lo sai solo tu" in text for text in seen)
+    code, _, said, _ = run(folder, monkeypatch, "hide", ["--copertura", "copertina.png", "-o", "nuovo"], "busta", None, ["s", "nascosta", "nascosta"])
+    assert code == 0 and stego.reveal((folder / "nuovo").read_bytes(), "nascosta") == ENVELOPE and "Tieni l'immagine com'è" in said
+    code, _, _, _ = run(folder, monkeypatch, "reveal", ["-o", "nuovo"], "foto.png", None, ["s", "nascosta"])
+    assert code == 0 and (folder / "nuovo").read_bytes() == ENVELOPE
+    code, out, _, _ = run(folder, monkeypatch, "unwrap", [], "testo", None, ["s"])
+    assert code == 3 and out == b""
+
+
+@pytest.mark.parametrize("name, source", [("wrap", "seed.json"), ("hide", "busta"), ("pack", "busta"), ("unwrap", "backup.7z"), ("reveal", "foto.png"), ("show", "seed.json")])
+def test_an_unsafe_computer_needs_a_yes(folder, monkeypatch, name, source):
+    """Whoever does not say it gets nothing, and has not been asked for any password (R-AMB-2)."""
+    chosen = {"hide": ["--copertura", "copertina.png"]}.get(name, [])
+    code, out, said, seen = run(folder, monkeypatch, name, chosen, source, None, [""])
+    assert code == 4 and out == b"" and said.strip() and any("swap" in text for text in seen) and not any("assword" in text for text in seen)
+
+
+@pytest.mark.parametrize("wrong", [0, 1, 2, 3])
+def test_three_attempts_and_no_more(folder, monkeypatch, wrong):
+    code, out, _, seen = run(folder, monkeypatch, "reveal", [], "foto.png", None, ["s", *["sbagliata"] * wrong, "nascosta"])
+    assert (code, out) == ((0, ENVELOPE) if wrong < 3 else (3, b""))
+    assert sum("Password" in text for text in seen) == min(wrong + 1, 3) and sum("nulla di nascosto" in text or "non nasconde" in text or "sbagliata" in text for text in seen) == min(wrong, 2)
+
+
+def test_accents_are_told_about(folder, monkeypatch):
+    """On another keyboard they may be missing: the password is accepted all the same."""
+    code, _, _, seen = run(folder, monkeypatch, "pack", ["-o", "nuovo"], "busta", None, ["s", "perché", "perché"])
+    assert code == 0 and any("accenti o simboli" in text for text in seen)
+
+
+def test_what_happens_to_the_cover_is_said(folder, monkeypatch):
+    """A photograph becomes a copy; metadata that cannot be copied are listed; settings that cannot be used too."""
+    def try_with(cover_name, data):
+        FILES[cover_name] = data
+        try:
+            return run(folder, monkeypatch, "hide", ["--copertura", cover_name, "-o", "nuovo"], "busta", None, ["s", "x", "x"])
+        finally:
+            del FILES[cover_name]
+
+    photograph = io.BytesIO()
+    Image.open(io.BytesIO(picture(700, 600))).save(photograph, "JPEG", quality=95)
+    assert "diventa una copia PNG" in try_with("foto.jpg", photograph.getvalue())[2]
+    monkeypatch.setattr(stego, "hide", lambda *arguments, real=stego.hide: (real(*arguments)[0], ["eXIf", "pHYs"]))
+    monkeypatch.setattr(hide.settings, "load", lambda: (hide.settings.Settings(), ["impostazione ignorata: prova"]))
+    said = try_with("altra.png", picture(700, 600))[2]
+    assert "eXIf, pHYs" in said and "impostazione ignorata: prova" in said
+
+
+@pytest.mark.parametrize("error, words", [(KeyboardInterrupt, "interrotto"), (EOFError, "terminale"), (BrokenPipeError, "chiuso il collegamento"),
+                                          (OSError(28, "No space left on device", "/x"), "No space left on device: /x"), (OSError("strano"), "strano")], ids=str)
+def test_what_can_interrupt_a_command(monkeypatch, error, words):
+    """A word on the terminal, exit code 1, and no trace of the program's insides."""
+    def broken(_):
+        raise error
+
+    monkeypatch.setattr(common.os, "dup2", lambda *_: None)
+    monkeypatch.setattr(common, "forbid_memory_dumps", lambda: None)
+    with open(os.devnull, "w") as nothing:
+        monkeypatch.setattr(sys, "stdout", nothing)
+        monkeypatch.setattr(sys, "argv", ["i8st-check"])
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            assert common.run(common.parser("check"), broken) == 1
+    assert words in said.getvalue() and "Traceback" not in said.getvalue()
+
+
+def test_the_program_says_when_it_does_not_trust_itself(folder, monkeypatch, capsys):
+    """`i8st-check --vettori`: one test that fails, or breaks, is enough (R-CLI-7)."""
+    def official():
+        return True
+
+    def generation():
+        return False
+
+    def steganography():
+        raise CorruptError("header")
+
+    monkeypatch.setattr(sys, "argv", ["i8st-check", "--vettori"])
+    for tests, code, words in (([official], 0, "superata"), ([official, generation], 5, "NON SUPERATA"), ([steganography, official], 5, "NON SUPERATA")):
+        monkeypatch.setattr(check.selftest, "TESTS", tests)
+        assert check.main() == code
+        assert words in capsys.readouterr().out
+
+
+def test_a_terminal_that_does_not_send_text(monkeypatch):
+    def broken(_):
+        raise UnicodeDecodeError("utf-8", b"\xe9", 0, 1, "x")
+
+    monkeypatch.setattr(terminal.getpass, "getpass", broken)
+    with pytest.raises(UsageError, match="caratteri non validi"):
+        terminal.Terminal.password(None, "Password")
