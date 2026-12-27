@@ -55,6 +55,18 @@ def number(r: Robot, before: str) -> int:
     return int(re.search(re.escape(before) + r"\s*(\d+)", r.texts())[1])
 
 
+def settled(r: Robot, before: str, more_than: int = 0) -> int:
+    """The same, once it has passed a value and has stopped growing: on a busy computer the last keys are still on their way."""
+    end, last = time.monotonic() + 30, -1
+    while time.monotonic() < end:
+        now = number(r, before)
+        if now == last > more_than:
+            return now
+        last = now
+        time.sleep(0.5)
+    raise TimeoutError(f"{before} {last}, and not more than {more_than}")
+
+
 def first_draws(r: Robot) -> None:
     """The computer draws by itself; its chip, if it can be read, only when told to."""
     r.wait("La mappa delle chiavi")
@@ -83,12 +95,10 @@ def play_keys(r: Robot) -> None:
     r.click("Vai alla tastiera")
     r.wait("Batti i tasti a caso")
     r.type("gattoverde slfjwoeiqpz")
-    end = time.monotonic() + 20
-    while (before := number(r, "stima:")) <= 30 and time.monotonic() < end:
-        time.sleep(0.1)  # on a busy computer the last keys are still on their way
-    assert 30 < before <= 50
+    before = settled(r, "stima:", more_than=30)
+    assert before <= 50
     r.press("Return", "Tab", "BackSpace", "space")  # keys like the others: none of them leaves the page
-    assert r.title() == "Batti i tasti a caso" and number(r, "stima:") > before
+    assert settled(r, "stima:", more_than=before) and r.title() == "Batti i tasti a caso"
     r.shot("tasti")
     r.click("Avanti")
     r.wait("La mappa delle chiavi")
@@ -1682,7 +1692,7 @@ def leaving(r: Robot) -> None:
     r.click("Vai alla tastiera")
     r.wait("Batti i tasti a caso")
     r.type("qualcosa")
-    bits = number(r, "stima:")
+    bits = settled(r, "stima:")
     r.click("Interrompi")
     assert "Interrompere?" in r.texts() and "Nessun file è stato scritto" in r.texts()
     r.type("ancora")  # not a game while the question is open
@@ -1690,7 +1700,7 @@ def leaving(r: Robot) -> None:
     r.click("Resta qui")
     assert number(r, "stima:") == bits and r.exists("Avanti")
     r.type("altri tasti")
-    assert number(r, "stima:") > bits
+    settled(r, "stima:", more_than=bits)
     r.click_close()
     r.wait_text("Interrompere?")
     r.click("Resta qui")
