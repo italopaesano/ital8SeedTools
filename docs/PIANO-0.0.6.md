@@ -42,7 +42,7 @@
 - [x] **4.2** « Copia » negli appunti, provato anche sul vero GNOME
 - [x] **4.3** Due codici QR, letti da un vero lettore
 - [x] **4.4** Ordine nelle cartelle
-- [ ] **4.5** Verifica completa
+- [x] **4.5** Verifica completa, immagine live compresa
 - [ ] **4.6** Ok del maintainer per `main`
 
 ## Difetti trovati e corretti

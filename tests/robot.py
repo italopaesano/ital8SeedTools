@@ -154,6 +154,9 @@ class Robot:
     # --- acting ------------------------------------------------------------
 
     def click(self, value: str, wait_until_active: float = 5) -> None:
+        end = time.monotonic() + 10
+        while not self.exists(value) and time.monotonic() < end:
+            time.sleep(0.05)  # on a busy computer a menu takes a while to open
         end = time.monotonic() + wait_until_active
         while not on_screen(lambda: self._find(value)[0].get_sensitive()):
             if time.monotonic() > end:
