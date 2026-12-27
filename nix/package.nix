@@ -1,4 +1,4 @@
-{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, tt2020, makeFontsCache, writeText, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
+{ lib, runCommand, python3Packages, wrapGAppsHook4, gobject-introspection, gtk4, rubik, libre-baskerville, paratype-pt-serif, tt2020, makeFontsCache, writeText, desktop-file-utils, _7zz, openssl, strace, bash, commit, lockHash }:
 
 let
   buildinfo = builtins.readFile ../src/ital8_seed_tools/base/buildinfo.py;
@@ -10,6 +10,8 @@ let
     ln -s ${rubik}/share/fonts $out/fonts/rubik
     # Not its OpenType files: in a PDF cairo cuts some of their letters in half (seen on 2026-12-27, « l » and « n »).
     ln -s ${libre-baskerville}/share/fonts/truetype $out/fonts/libre-baskerville
+    # The one above has no Cyrillic letters.
+    ln -s ${paratype-pt-serif}/share/fonts/truetype $out/fonts/pt-serif
     # Of the typewriter only the face in use: the whole family takes almost 300 MB.
     install -Dm444 ${tt2020}/share/fonts/truetype/TT2020StyleE-Regular.ttf -t $out/fonts/tt2020
   '';

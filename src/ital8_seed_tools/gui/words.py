@@ -153,8 +153,8 @@ class WordsPage(BoardPage):
         note = self._outcome or self._note
         board.panel(c, 48, 76, 864, 62, theme.hollow, 14)
         board.panel(c, 48, 76, 6, 62, note.colour(theme), 3)
-        board.write(c, note.statement, 72, 96, 16.5, theme.text, bold=True, align=0)
-        board.write(c, note.detail, 72, 119, 14.5, theme.muted, align=0)
+        board.write(c, note.statement, 72, 96, 16.5, theme.text, bold=True, align=0, room=828)
+        board.write(c, note.detail, 72, 119, 14.5, theme.muted, align=0, room=828)
         if self._code:
             draw_code(c, theme, self._words, self._code)
         else:
@@ -245,7 +245,7 @@ class SecretPage(WordsPage):
                 board.write(c, self._words[number], x + 136, 272, 42, theme.text, bold=True)
             else:
                 board.panel(c, x + 46, 267, 180, 10, theme.edge, 5)
-        board.write(c, text("gui.secret.letters"), 480, 372, 15, theme.muted)
+        board.write(c, text("gui.secret.letters"), 480, 372, 15, theme.muted, room=864)
 
 
 class RetypePage(FormPage):

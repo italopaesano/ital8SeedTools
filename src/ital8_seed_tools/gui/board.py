@@ -105,8 +105,13 @@ def width(c, value: str, size: float, font: str = "Rubik", bold: bool = False) -
 
 
 def write(c, value: str, x: float, y: float, size: float, colour: Colour | str, font: str = "Rubik", bold: bool = False,
-          align: float = 0.5, alpha: float = 1) -> float:
-    """Centred vertically on y; `align` 0 is left, 1 is right. Returns the width."""
+          align: float = 0.5, alpha: float = 1, room: float = 0) -> float:
+    """Centred vertically on y; `align` 0 is left, 1 is right. Returns the width.
+
+    Where there is only so much `room`, a longer text has smaller letters: some languages need more words than others.
+    """
+    if room:
+        size *= min(1, room / width(c, value, size, font, bold))
     c.select_font_face(font, 0, 1 if bold else 0)
     c.set_font_size(size)
     height = c.text_extents("H").height
@@ -116,10 +121,10 @@ def write(c, value: str, x: float, y: float, size: float, colour: Colour | str, 
     total = sum(widths) + space * (len(words) - 1)
     x -= total * align
     ink(c, colour, alpha)
-    for word, width in zip(words, widths):
+    for word, wide in zip(words, widths):
         c.move_to(x, y + height / 2)
         c.show_text(word)
-        x += width + space
+        x += wide + space
     return total
 
 
@@ -129,7 +134,7 @@ def paragraph(c, value: str, x: float, y: float, width: float, size: float, colo
     c.select_font_face("Rubik", 0, 1 if bold else 0)
     c.set_font_size(size)
     lines, line, room = [], "", width - start
-    for word in value.split():
+    for word in value.split(" "):  # not at any space: in French one keeps « : » next to the word before it
         longer = f"{line} {word}".strip()
         if line and c.text_extents(longer).x_advance > room:
             lines.append(line)

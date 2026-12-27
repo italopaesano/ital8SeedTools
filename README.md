@@ -68,7 +68,7 @@ Ogni comando spiega le sue opzioni con `--help`.
 
 ## Lingua e tema
 
-Italiano e inglese: si cambia con le bandiere della prima pagina, e vale finché il programma è aperto. Per fissarla si scrive `language = "en"` in cima al file delle impostazioni.
+Italiano, inglese, francese, spagnolo, portoghese, tedesco e russo: si cambia con le bandiere della prima pagina, e vale finché il programma è aperto. Per fissarla si scrive `language = "en"` in cima al file delle impostazioni; le altre sigle sono `fr`, `es`, `pt`, `de`, `ru`.
 
 Quattro temi: `scacchi-chiaro` (quello iniziale), `tavolo-chiaro`, `scacchi`, `tavolo`. Dal menu « Tema » la scelta vale finché il programma è aperto; per fissarla si scrive in `~/.config/ital8-seed-tools/settings.toml`:
 
@@ -155,7 +155,7 @@ Per ora il programma è preparato e provato solo con Nix. **Chi vuole impegnarsi
 | Lettura di `/dev/tpmrm0` | Di solito basta mettere l'utente nel gruppo che la distribuzione riserva al TPM, spesso `tss` |
 | Lettura di `/dev/hwrng` | La regola udev scritta qui sopra e il gruppo `i8st-rng` |
 | `udisks2` | Per montare le chiavette senza essere root |
-| Caratteri Rubik, Libre Baskerville e TT2020 Style E | Facoltativi: senza, si usano quelli del sistema |
+| Caratteri Rubik, Libre Baskerville, PT Serif e TT2020 Style E | Facoltativi: senza, si usano quelli del sistema |
 | Voce di menu e icona | Nella cartella [`share/`](share/) |
 
 [`nix/package.nix`](nix/package.nix) è l'esempio da seguire: mostra ogni passo della preparazione. Un adattamento si considera riuscito quando passano `pytest` e `i8st-check --vettori`.
@@ -196,7 +196,7 @@ Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](test
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D90 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 2.0 (bozza): requisiti e decisioni D1–D91 | Italiano |
 | `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
@@ -227,7 +227,8 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.6 | Cifratura che si può togliere (D64, D73), ricetta su carta in tre stili e stampa (D71, D72); nel formato, lo zip aperto e un vettore in più |
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80), due avvisi (D81, D82); vettori della generazione sostituiti, formato dei file invariato |
-| v1.9 | Licenza GPL versione 3, suite di prove estesa (D83, D84) |
+| v1.9 | Licenza GPL versione 3, suite di prove estesa, immagini che non parlano, parole negli appunti, due codici QR (D83–D90) |
+| v2.0 | Sette lingue (D91) |
 
 ## Licenza
 
@@ -237,4 +238,4 @@ Questo programma è software libero: si può usare, studiare, modificare e ridis
 
 È distribuito **senza alcuna garanzia**, nella speranza che sia utile.
 
-I caratteri tipografici (Rubik, Libre Baskerville, TT2020) non sono in questo repository: li aggiunge il pacchetto, e hanno la loro licenza, la OFL.
+I caratteri tipografici (Rubik, Libre Baskerville, PT Serif, TT2020) non sono in questo repository: li aggiunge il pacchetto, e hanno la loro licenza, la OFL.

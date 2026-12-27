@@ -170,7 +170,7 @@ def test_numbered_words_keep_their_order(words, columns):
 
 @given(st.text(st.characters(codec=None)))
 def test_printable(value):
-    assert printable(value).isprintable() and len(printable(value)) == len(value) and printable(printable(value)) == printable(value)
+    assert printable(value).replace("\N{NO-BREAK SPACE}", "").isprintable() and len(printable(value)) == len(value) and printable(printable(value)) == printable(value)
 
 
 @given(names, st.integers(0, 5))

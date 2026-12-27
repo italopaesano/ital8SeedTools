@@ -285,9 +285,9 @@ def above(room: int) -> tuple[float, float]:
 
 
 def write_place(c, theme: Theme, name: str, note: str, x: float, y: float, dark: bool = False) -> None:
-    colour = theme.ivory[0] if dark else theme.text
-    board.write(c, name, x, y, 15, colour, theme.title_font, theme.title_bold, 0)
-    board.write(c, note, x, y + 17, 12.5, colour, align=0, alpha=0.8)
+    colour, room = theme.ivory[0] if dark else theme.text, SHEET[0] + SHEET[2] - 16 - x  # up to the frame
+    board.write(c, name, x, y, 15, colour, theme.title_font, theme.title_bold, 0, room=room)
+    board.write(c, note, x, y + 17, 12.5, colour, align=0, alpha=0.8, room=room)
 
 
 def write_bare(c, theme: Theme, site: Site, dark: bool = False) -> None:

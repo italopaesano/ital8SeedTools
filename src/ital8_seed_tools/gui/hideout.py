@@ -29,7 +29,7 @@ def _box(room: int, state: str, kind: str = "") -> Box:
     """`kind` is the password of the crypt, when it is known."""
     name = STAGES[room]
     what = text(f"gui.boxes.kind.{kind}") if room == CRYPT and kind else text(f"gui.boxes.{name}")
-    said = text("gui.ground.open") if state == OPEN else f"{what}: {text(f'gui.boxes.{name}-role')}"
+    said = text("gui.ground.open") if state == OPEN else text("gui.boxes.both", what=what, role=text(f"gui.boxes.{name}-role"))
     return text(f"gui.ground.{name}"), said, state
 
 
@@ -42,10 +42,12 @@ def draw_boxes(c, theme: Theme, boxes: list[Box], said: str) -> None:
     """One inside the other, as whoever digs finds them. Only the crypt has a real lock."""
     x, y, w, h = BAND
     board.panel(c, x, y, w, h, theme.hollow, 14)
-    board.write(c, said, x + 18, y + 16, 13, theme.muted, align=0)
+    board.write(c, said, x + 18, y + 16, 13, theme.muted, align=0, room=w - 36)
     step, middle = {1: 0, 2: 330, 3: 226}[len(boxes)], y + 31 + (h - 41) / 2
     for number, (name, what, state) in enumerate(boxes):
+        box_inside = number < len(boxes) - 1
         left, top = x + 14 + number * step, y + 31 + number * 6
+        room = step - 24 if box_inside else x + w - 84 - (left + 18)  # up to the next box, or to the lock
         board.rounded(c, left, top, w - 28 - number * (step + 10), h - 41 - number * 12, 10)
         if state != TO_DO:
             board.ink(c, mix(rgb(theme.hollow), rgb(theme.accent[0]), 0.16 + 0.10 * number) if state == SHUT else mix(rgb(theme.hollow), rgb(theme.board), 0.75))
@@ -53,7 +55,7 @@ def draw_boxes(c, theme: Theme, boxes: list[Box], said: str) -> None:
         dash = {TO_DO: (0.55, (5, 5)), BARE: (1, (5, 5))}.get(state, ())
         board.stroke(c, {SHUT: theme.accent[0], OPEN: theme.good, TO_DO: theme.muted, BARE: theme.stop[0]}[state], 1.8, *dash)
         board.write(c, name, left + 18, middle - 11, 15.5, theme.text, bold=True, align=0)
-        board.write(c, what, left + 18, middle + 11, 12.5, theme.good if state == OPEN else theme.muted, bold=state == OPEN, align=0)
+        board.write(c, what, left + 18, middle + 11, 12.5, theme.good if state == OPEN else theme.muted, bold=state == OPEN, align=0, room=room)
     if boxes[-1][0] != "?":
         shut = boxes[-1][2] == SHUT
         lock(c, x + w - 66, middle + 3, 28, theme, piece(*theme.accent), closed=shut, full=shut)
@@ -210,7 +212,7 @@ class Design(BoardPage):
             board.panel(c, 480 - wide / 2, 486, wide, 28, theme.stop[0], 9)
             board.write(c, said, 480, 500, 15, "#ffffff", bold=True)
         else:
-            board.write(c, text(f"gui.design.passwords.{doors}"), 480, 500, 15, theme.text, bold=True)
+            board.write(c, text(f"gui.design.passwords.{doors}"), 480, 500, 15, theme.text, bold=True, room=864)
 
     def _card(self, c, theme: Theme, number: int, room: int, chosen: bool) -> None:
         left, top, name = BAND[0] + number * self.PITCH, self.TOP, STAGES[room]
@@ -225,11 +227,11 @@ class Design(BoardPage):
             board.mark(c, "✓", left + 30, top + 29, 15, theme.ink)
         else:
             board.stroke(c, theme.stop[0] if missing else theme.muted, 1.8)
-        board.write(c, text(f"gui.ground.{name}"), left + 54, top + 29, 17, theme.text, bold=True, align=0)
+        board.write(c, text(f"gui.ground.{name}"), left + 54, top + 29, 17, theme.text, bold=True, align=0, room=self.WIDE - 90)
         board.write(c, str(number + 1), left + self.WIDE - 20, top + 29, 13, theme.muted)
-        board.write(c, text(f"gui.design.{name}"), left + 18, top + 58, 13.5, theme.text, align=0)
+        board.write(c, text(f"gui.design.{name}"), left + 18, top + 58, 13.5, theme.text, align=0, room=self.WIDE - 32)
         role = text(f"gui.design.missing.{name}" if missing else f"gui.design.{name}-role")
-        board.write(c, role, left + 18, top + 76, 13, theme.text if missing else theme.muted, bold=missing, align=0)
+        board.write(c, role, left + 18, top + 76, 13, theme.text if missing else theme.muted, bold=missing, align=0, room=self.WIDE - 32)
 
 
 class GroundMap(MapPage):

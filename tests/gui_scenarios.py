@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 from pdf import read_pdf
-from robot import Robot, descendants, edges, on_screen, perform, tool
+from robot import Robot, cramped, descendants, edges, on_screen, perform, places, tool
 from samples import FAST, WORDS_12, noise, photograph, picture
 
 from ital8_seed_tools.base import messages
@@ -31,7 +31,7 @@ from ital8_seed_tools.seed.generation import Generation
 from ital8_seed_tools.system import envcheck
 
 import cairo
-from gi.repository import Gdk, Gio, Graphene, Gtk
+from gi.repository import Gdk, Gio, Graphene, Gtk, Pango, PangoCairo
 from PIL import Image, ImageChops, ImageFilter
 
 HOME = Path(os.environ["HOME"])
@@ -891,20 +891,20 @@ def really_printed(r: Robot) -> None:
     r.shot("stampata")
 
 
-def whole_letters(r: Robot) -> None:
-    """The sheets, looked at and not only read: in the PDF every letter has the shape that it has on the screen (R-TEST-14).
-
-    cairo can leave out a part of a letter, with one font and only if some other letters are missing: so these are real sheets.
-    """
+def _usual_recipe(**options) -> recipe.Recipe:
+    """The three doors."""
     crypt = recipe.layer("envelope", b"c", "busta.i8st", kdf="argon2id", params=kdf.DEFAULTS["argon2id"], password="words")
-    value = recipe.Recipe([recipe.layer("7z-outer", b"a", "vacanza.7z"), recipe.stego_layer(b"b", "gatto.png"), crypt, recipe.layer("7z-inner", b"d"),
-                           recipe.layer("seed-json")], fingerprint="73c5da0a", location="nella scatola dei bottoni", created="2026-03-08T09:10:11Z")
-    dots = 3  # for each point of the sheet
+    layers = [recipe.layer("7z-outer", b"a", "vacanza.7z"), recipe.stego_layer(b"b", "gatto.png"), crypt, recipe.layer("7z-inner", b"d"), recipe.layer("seed-json")]
+    return recipe.Recipe(layers, fingerprint="73c5da0a", created="2026-03-08T09:10:11Z", **options)
 
-    def draw(style, sheet):
-        document = treasure.compose(value, style, paper.SHEETS[sheet])
+
+def _same_shapes(value: recipe.Recipe, style: str, sheet: str) -> None:
+    """Every letter of the PDF has the shape that it has on the screen."""
+    dots, size = 3, paper.SHEETS[sheet]  # for each point of the sheet
+
+    def draw():
+        document = treasure.compose(value, style, size)
         (HOME / "foglio.pdf").write_bytes(document.pdf("Prova", value.created))
-        size = paper.SHEETS[sheet]
         for number in range(len(document)):
             screen = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(size.width * dots), math.ceil(size.height * dots))
             c = cairo.Context(screen)
@@ -915,40 +915,160 @@ def whole_letters(r: Robot) -> None:
             screen.write_to_png(str(HOME / f"schermo-{number + 1}.png"))
         return len(document)
 
+    for page_ in range(1, on_screen(draw) + 1):
+        subprocess.run(["pdftoppm", "-r", str(72 * dots), "-f", str(page_), "-singlefile", "-png", HOME / "foglio.pdf", HOME / "carta"], check=True)
+        carta, screen = Image.open(HOME / "carta.png").convert("L"), Image.open(HOME / f"schermo-{page_}.png").convert("L")
+        screen = screen.crop((0, 0, *carta.size))
+        # An edge can fall half a dot away, and gives at most 112 (measured); a piece of a letter that is missing gives up to 180.
+        differs = ImageChops.difference(carta.filter(ImageFilter.BoxBlur(1)), screen.filter(ImageFilter.BoxBlur(1)))
+        wrong = sum(differs.histogram()[125:])
+        assert wrong < 5, (messages.spoken(), style, sheet, page_, wrong)
+
+
+def whole_letters(r: Robot) -> None:
+    """The sheets, looked at and not only read: in the PDF every letter has the shape that it has on the screen (R-TEST-14).
+
+    cairo can leave out a part of a letter, with one font and only if some other letters are missing: so these are real sheets.
+    """
     for style in treasure.STYLES:
         for sheet in paper.SHEETS:
-            pages = on_screen(lambda style=style, sheet=sheet: draw(style, sheet))
-            for page_ in range(1, pages + 1):
-                subprocess.run(["pdftoppm", "-r", str(72 * dots), "-f", str(page_), "-singlefile", "-png", HOME / "foglio.pdf", HOME / "carta"], check=True)
-                carta, screen = Image.open(HOME / "carta.png").convert("L"), Image.open(HOME / f"schermo-{page_}.png").convert("L")
-                screen = screen.crop((0, 0, *carta.size))
-                # An edge can fall half a dot away, and gives at most 112 (measured); a piece of a letter that is missing gives up to 180.
-                differs = ImageChops.difference(carta.filter(ImageFilter.BoxBlur(1)), screen.filter(ImageFilter.BoxBlur(1)))
-                wrong = sum(differs.histogram()[125:])
-                assert wrong < 5, (style, sheet, page_, wrong)
+            _same_shapes(_usual_recipe(location="nella scatola dei bottoni"), style, sheet)
+
+
+def _written(value: recipe.Recipe, style: str, sheet: str, usual: bool = True) -> tuple[str, int]:
+    """What a sheet says, and how many pages it takes; every word is inside the margins, and none covers another."""
+    pages = read_pdf(on_screen(lambda: treasure.compose(value, style, paper.SHEETS[sheet]).pdf("Prova", value.created)))
+    size, where = paper.SHEETS[sheet], (messages.spoken(), style, sheet)
+    for page in pages:
+        assert (round(page.width), round(page.height)) == (round(size.width), round(size.height))
+        number = rf"\d/{len(pages)}"  # in the margin
+        words = [word for word in page.words if not re.fullmatch(number, word[0])]
+        outside = [word for word in words if min(word[1], word[2]) < 0.9 * size.margin or word[3] > size.width - 0.9 * size.margin
+                   or word[4] > size.height - 0.9 * size.margin]
+        assert not outside, (where, outside)
+        assert (len(words) < len(page.words)) == (len(pages) > 1), where
+        covered = [(one[0], other[0]) for index, one in enumerate(words) for other in words[index + 1:] if _overlap(one, other) > 0.12]
+        assert not covered, (where, covered)
+    if usual and len(pages) == 2:  # what is technical goes together on the back
+        back = text("gui.paper.letter.postscript" if style == "letter" else "gui.paper.by-hand").split()[:3]
+        assert [word[0] for word in pages[1].words[:3]] == back, (where, pages[1].text[:40])
+        if style == "map":  # and the drawing grows to fill the front
+            last = text("gui.paper.warning").split()[-1]
+            assert max(word[4] for word in pages[0].words if word[0] == last) > 0.85 * pages[0].height, where
+    return " ".join(page.text for page in pages), len(pages)
+
+
+def letters_of_every_language(r: Robot) -> None:
+    """The fonts of the program have every letter: one that is missing would come from another font, or not at all."""
+    def missing(face, wanted):
+        context = PangoCairo.FontMap.get_default().create_context()
+        font = context.load_font(Pango.FontDescription.from_string(face + " 12"))
+        assert face.startswith(font.describe().get_family()), (face, font.describe().to_string())  # and not one that takes its place
+        coverage = font.get_coverage(Pango.Language.get_default())
+        return "".join(sorted(c for c in wanted if coverage.get(ord(c)) != Pango.CoverageLevel.EXACT))
+
+    def leaves(node):
+        for value in node.values():
+            yield from leaves(value) if isinstance(value, dict) else [value]
+
+    for language in messages.LANGUAGES:
+        on_screen(lambda language=language: messages.speak(language))
+        letters = {c for value in leaves(messages._load(language)) for c in value if c.isalpha() or c in "«»„“”’…–—·×"}
+        serif = text("gui.font.serif")
+        for face in ("Rubik", "Rubik Bold", "Rubik Black", serif, f"{serif} Bold", f"{serif} Italic", treasure.TYPEWRITER):
+            lost = on_screen(lambda face=face, letters=letters: missing(face, letters))
+            assert not lost, (language, face, lost)
+        assert set(home.FLAGS) == set(messages.LANGUAGES)
+
+
+def sheets_in_every_language(r: Robot) -> None:
+    """The printed sheets: as many pages as in the first language, every word in its place, every letter whole."""
+    for language in messages.LANGUAGES[1:]:
+        on_screen(lambda language=language: messages.speak(language))
+        value = _usual_recipe(location="Rua do Carmo 5, Köln")
+        value.author["commit"] = "0123456789abcdef" * 2 + "01234567"
+        for style in treasure.STYLES:
+            for sheet, limit in (("a4", 1), ("letter", 1), ("a5", 2), ("a6", 2)):
+                found, pages = _written(value, style, sheet)
+                assert pages <= limit, (language, style, sheet, pages)
+                assert "vacanza.7z" in found and "73c5da0a" in found and "Köln" in found
+                assert all(item["sha256"] in found.replace(" ", "") for item in value.layers[:-1]), (language, style, sheet)
+                if sheet in ("a4", "a6"):
+                    _same_shapes(value, style, sheet)
+                r._number += 1
+                if r._shots and sheet == "a4":
+                    (r._shots / f"{language}-{style}.pdf").write_bytes(on_screen(lambda style=style: treasure.compose(value, style, paper.SHEETS["a4"]).pdf("Prova", value.created)))
+
+
+def there_and_back_in_every_language(r: Robot) -> None:
+    """From the flag to the files, whose names are in that language too; what they contain does not depend on it."""
+    for language in messages.LANGUAGES[2:]:
+        r.click(home.FLAGS[language][1])
+        r.wait(messages._load(language)["gui"]["home"]["title"])
+        r.click(text("gui.home.generate"))
+        time.sleep(0.2)
+        if r.exists(text("gui.env.accept")):
+            r.click(text("gui.env.accept"))
+        r.click(text("gui.intro.skip"))
+        r.wait(text("gui.sea.title"))
+        time.sleep(0.5)
+        if r.exists(text("gui.sea.chip.go")):
+            r.click(text("gui.sea.chip.go"))
+        r.wait_text(text("gui.sea.keys.go"))
+        r.click(text("gui.sea.skip"))
+        r.wait(text("gui.crossroads.title"))
+        r.click(text("gui.crossroads.hide"))
+        r.wait(text("gui.design.title"))
+        assert touch(r, "parete", "botola") == [ground.CRYPT]
+        r.click(text("gui.design.go"))
+        r.wait(text("gui.ground.title"))
+        r.click(text("gui.ground.go.crypt"))
+        r.wait(text("gui.kind.title"))
+        r.click(text("gui.kind.words"))
+        r.wait(text("gui.secret.title"))
+        r.click(text("gui.words.uncover"))
+        password = " ".join(r.words())
+        r.click(text("gui.secret.close"))
+        r.wait(text("gui.ground.title"))
+        r.click(text("gui.ground.go.file"))
+        r.wait(text("gui.save.backup-title"))
+        backup, card = text("gui.names.backup") + ".i8st", text("gui.names.recipe") + ".md"
+        assert r.fields() == [backup]
+        r.click(text("gui.files.save"))
+        _anyway(r, text("gui.ground.title"))
+        r.click(text("gui.ground.go.map"))
+        r.wait(text("gui.recipe.title"))
+        r.click(text("gui.next"))
+        r.wait(text("gui.treasure.title"))
+        r.shot(f"{language}-mappa")
+        r.click(text("gui.treasure.save"))
+        r.wait(text("gui.save.recipe-title"))
+        assert r.fields() == [card]
+        r.click(text("gui.files.save"))
+        _anyway(r, text("gui.buried.title"))
+        known = (HOME / card).read_bytes()
+        assert text("recipe.title").encode() in known and text("gui.paper.map-title") in " ".join(page.text for page in read_pdf((HOME / card).with_suffix(".pdf").read_bytes()))
+        assert opening.whole((HOME / backup).read_bytes(), lambda *_: password, recipe.parse(known)).seed
+        r.click(text("gui.buried.later"))
+        r.wait(text("gui.finish.title"))
+        r.shot(f"{language}-fine")
+        r.click(text("gui.finish.again"))
+        r.wait(text("gui.home.title"))
+        r.shot(f"{language}-inizio")
+        for made in HOME.glob("*.*"):  # two languages can give the same name
+            if made.stem in (text("gui.names.backup"), text("gui.names.recipe")):
+                made.unlink()
+
+
+def _anyway(r: Robot, expected: str) -> None:
+    while r.title() != expected:
+        if r.title() == text("gui.save.warning"):
+            r.click(text("gui.save.anyway"))
+        time.sleep(0.1)
 
 
 def printed_page(r: Robot) -> None:
     """What the sheets say, and that every word stays in its place, for every map, style and size (R-TEST-14)."""
-    def written(value, style, sheet, usual=True):
-        pages = read_pdf(on_screen(lambda: treasure.compose(value, style, paper.SHEETS[sheet]).pdf("Prova", value.created)))
-        size = paper.SHEETS[sheet]
-        for page in pages:
-            assert (round(page.width), round(page.height)) == (round(size.width), round(size.height))
-            number = rf"\d/{len(pages)}"  # in the margin
-            words = [word for word in page.words if not re.fullmatch(number, word[0])]
-            outside = [word for word in words if min(word[1], word[2]) < 0.9 * size.margin or word[3] > size.width - 0.9 * size.margin
-                       or word[4] > size.height - 0.9 * size.margin]
-            assert not outside, (style, sheet, outside)
-            assert (len(words) < len(page.words)) == (len(pages) > 1), (style, sheet)
-            covered = [(one[0], other[0]) for index, one in enumerate(words) for other in words[index + 1:] if _overlap(one, other) > 0.12]
-            assert not covered, (style, sheet, covered)
-        if usual and len(pages) == 2:  # what is technical goes together on the back
-            assert pages[1].text.startswith(("Per chi lo apre", "P.S.")), (style, sheet, pages[1].text[:40])
-            if style == "map":  # and the drawing grows to fill the front
-                assert max(word[4] for word in pages[0].words if word[0] == "file.") > 0.85 * pages[0].height, sheet
-        return " ".join(page.text for page in pages), len(pages)
-
     doors = {"7z-outer": recipe.layer("7z-outer", b"a", "backup.7z"), "png": recipe.stego_layer(b"b", "immagine.png")}
     for chosen in ((), ("png",), ("7z-outer",), ("7z-outer", "png")):
         for kind, said in (("words", "8 parole"), ("code", "18 caratteri"), ("own", "scelta da te"), (None, "Non è cifrato")):
@@ -960,7 +1080,7 @@ def printed_page(r: Robot) -> None:
             value.author["commit"] = "0123456789abcdef" * 2 + "01234567"  # as long as in the package
             for style in treasure.STYLES:
                 for sheet in paper.SHEETS:
-                    found, pages = written(value, style, sheet)
+                    found, pages = _written(value, style, sheet)
                     assert said.lower() in found.lower() and ("2 GiB" in found) == bool(kind), (style, sheet)
                     assert all(item["sha256"] in found.replace(" ", "") for item in layers[:-1]), (style, sheet)
                     assert ("73c5da0a" in found) == ("Fingerprint" in found) == (kind == "words") and ("bottoni" in found) == (kind == "code")
@@ -981,7 +1101,7 @@ def printed_page(r: Robot) -> None:
         value = recipe.Recipe(layers, author={}, location=strange if layers == odd else None, fingerprint="</b>" if layers == odd else None)
         for style in treasure.STYLES:
             for sheet in paper.SHEETS:
-                found, _ = written(value, style, sheet, usual=False)
+                found, _ = _written(value, style, sheet, usual=False)
                 assert all(item["sha256"] in found.replace(" ", "") for item in layers), (style, sheet)
                 assert found.split().count("lungo") == (400 if layers == odd else 0), (style, sheet)
                 assert found.count("Apri la botola") == sum("outer" in item["type"] for item in layers), (style, sheet)
@@ -2041,6 +2161,15 @@ def readable_colours(r: Robot) -> None:
 
 def every_page_in_every_theme(r: Robot) -> None:
     """Each page drawn in each theme and in two sizes, with every button inside the window."""
+    _look_at_every_page(r, ("it", (1010, 700), themes.THEMES), ("it", (820, 600), themes.THEMES))
+
+
+def every_page_in_every_language(r: Robot) -> None:
+    """Each page in the smallest window, in the theme with the widest titles: what fits in one language can be too long in another."""
+    _look_at_every_page(r, *((language, (820, 600), ["scacchi-chiaro"]) for language in messages.LANGUAGES[1:]))
+
+
+def _look_at_every_page(r: Robot, *rounds) -> None:
     session = Generation()
     session.add_chip()
     session.add_keys(b"x", bytes(17))
@@ -2112,7 +2241,17 @@ def every_page_in_every_theme(r: Robot) -> None:
         result._choose(1)
         return result
 
-    note = words.Note("Una frase abbastanza lunga da riempire la striscia in alto, o quasi.", "E un dettaglio.")
+    ours = lambda **options: words.SeedPage(text("gui.words.title"), seed, words.Note(text("gui.words.mine-note"), text("gui.words.mine-detail")), can_go_back=True, **options)
+
+    def found_again(problem=None):
+        note = words.Note(text("gui.words.found-note"), text("gui.words.found-dark"), "good")
+        if problem:
+            note = words.Note(text("gui.words.damaged-note", problem=text(problem)), text("gui.words.damaged-detail"), "stop")
+        return words.SeedPage(text("gui.words.found"), seed, note, damaged=bool(problem))
+
+    def asking(place, buttons, *paragraphs, **values):
+        return page.ConfirmPage(text(place), [text(key, **values) for key in paragraphs], *(text(key) for key in buttons))
+
     pages = {
         "inizio": home.HomePage,
         "scopo": lambda: explanation(0),
@@ -2126,11 +2265,13 @@ def every_page_in_every_theme(r: Robot) -> None:
         "dadi-virtuali": with_journey(rolls, virtual_dice),
         "dadi-password": lambda: dice.DicePage(games.Match(), enough=35),
         "bivio": with_journey(lambda: at_sea(5, current=5), lambda trip: crossroads.Crossroads(session, trip, 24)),
-        "parole-coperte": lambda: words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True),
-        "parole": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True)),
-        "seedqr": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True), "numbers"),
-        "parole-copiate": lambda: copied(words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True)),
-        "qr-parole": lambda: uncovered(words.SeedPage("Le tue parole", seed, note, can_go_back=True, seen=True), "words"),
+        "parole-coperte": lambda: ours(seen=True),
+        "parole": lambda: uncovered(ours()),
+        "parole-ritrovate": lambda: uncovered(found_again()),
+        "parole-dubbie": lambda: uncovered(found_again("error.checksum")),
+        "seedqr": lambda: uncovered(ours(), "numbers"),
+        "parole-copiate": lambda: copied(ours(seen=True)),
+        "qr-parole": lambda: uncovered(ours(seen=True), "words"),
         "password": lambda: uncovered(words.SecretPage("words", " ".join(seed[:8]))),
         "codice": lambda: uncovered(words.SecretPage("code", "mwmwmwmwmwmwmwmwmw")),
         "controllo-3": lambda: words.CheckPage(["zoo"] * 24, 3),
@@ -2147,7 +2288,7 @@ def every_page_in_every_theme(r: Robot) -> None:
         "scavo": with_journey(lambda: digging(2, *reversed(whole)), lambda dig: hideout.GroundMap(dig, ground.HATCH, False)),
         "scavo-senza-cripta": with_journey(lambda: digging(1, ground.WALL, ground.HATCH), lambda dig: hideout.GroundMap(dig, ground.HATCH, False)),
         "solo-cripta": with_journey(lambda: digging(1, ground.CRYPT), lambda dig: hideout.GroundMap(dig, ground.FILE, True)),
-        "con-cosa": lambda: protection.KindPage(True, "memoria insufficiente: servono 2048 MiB liberi, ce ne sono 1000"),
+        "con-cosa": lambda: protection.KindPage(True, text("error.memory", needed=2048, available=1000)),
         "password-mia": protection.OwnPasswordPage,
         "contenitore": lambda: protection.ContainerPage("contenuto.i8st"),
         "ricetta": lambda: protection.RecipePage(True),
@@ -2157,14 +2298,17 @@ def every_page_in_every_theme(r: Robot) -> None:
         "ritorno": with_journey(lambda: coming_back(2, True, whole), lambda back: hideout.ReturnMap(back, 3)),
         "ritorno-senza-cripta": with_journey(lambda: coming_back(2, True, whole[:2]), lambda back: hideout.ReturnMap(back, 3)),
         "al-buio": with_journey(lambda: coming_back(2, False, whole), lambda back: hideout.ReturnMap(back, 3)),
-        "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", "password sbagliata o archivio corrotto", protection.NEW, "words"),
-        "apri": lambda: files.OpenPage("Hai la mappa del tesoro?", "Dice quali porte ci sono.", skip="No, vado a tentoni"),
-        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels="480.000"), str, back="Indietro"),
+        "porta": lambda: protection.DoorPage(ground.CRYPT, "envelope", text("error.password-or-corrupt"), protection.NEW, "words"),
+        "apri": lambda: files.OpenPage(text("gui.recover.recipe-title"), text("gui.recover.recipe-intro"), skip=text("gui.recover.no-recipe")),
+        "immagine": lambda: files.LookPage(text("gui.cover.title"), text("gui.cover.intro", pixels=f"480{text('gui.thousands')}000"), str, back=text("gui.intro.back")),
         "esiste": lambda: files.TakenPage(["/run/media/persona/CHIAVETTA/ricetta.md", "/run/media/persona/CHIAVETTA/ricetta.pdf"], "ricetta-2.md"),
-        "salva": lambda: files.SavePage("Dove salvo il file?", "Scegli una chiavetta.", "backup.7z"),
-        "conferma": lambda: page.ConfirmPage("Sei sicuro?", ["Questa cartella è in memoria."], "Salva qui lo stesso", "Scegli un altro posto"),
-        "attesa": lambda: page.BusyPage("Chiudo la cripta…"),
-        "fine": lambda: protection.FinishPage([("File", "/run/media/persona/CHIAVETTA/" + "a" * 40)], ["Un avviso."]),
+        "salva": lambda: files.SavePage(text("gui.save.recipe-title"), text("gui.save.recipe-intro"), "backup.7z"),
+        "conferma": lambda: asking("gui.save.warning", ("gui.save.anyway", "gui.save.change"), "gui.save.volatile", "gui.save.same-device"),
+        "stessa-password": lambda: asking("gui.same-password.title", ("gui.same-password.change", "gui.same-password.keep"), "gui.same-password.envelope", "gui.same-password.how"),
+        "nasconde": lambda: asking("gui.open.image-title", ("gui.open.image-yes", "gui.open.image-no"), "gui.open.image-text"),
+        "cosa-proteggere": lambda: page.ChoicePage(text("gui.content.title"), "", [(key, text(f"gui.content.{key}"), text(f"gui.content.{key}-text")) for key in ("words", "file")]),
+        "attesa": lambda: page.BusyPage(text("gui.encrypting")),
+        "fine": lambda: protection.FinishPage([("File", "/run/media/persona/CHIAVETTA/" + "a" * 40)], [text("gui.finish.not-tried"), text("gui.finish.bare"), text("gui.finish.image-alone")]),
     }
 
     turned: set[str] = set()  # texts whose coordinates lean with the signs
@@ -2179,26 +2323,42 @@ def every_page_in_every_theme(r: Robot) -> None:
                 if min(left, top) < -2 or right > width + 2 or bottom > height + 2:
                     name = next((w.get_label() for w in descendants(widget) if isinstance(w, Gtk.Label)), "without text")
                     found.append(f"button « {name} » at {left, top, right, bottom} in {width, height}")
+            view = widget.get_ancestor(Gtk.ScrolledWindow) if isinstance(widget, Gtk.Label) and widget.get_mapped() else None
+            if view and not widget.get_ancestor(Gtk.GridView) and (end := r._centre(widget, widget.get_width(), 0)[0]) > (edge := r._centre(view, view.get_width(), 0)[0]) + 1:
+                found.append(f"« {widget.get_label()} » is cut: it ends at {end}, and its frame at {edge}")
+        if isinstance(r._page(), home.HomePage):
+            view = next(w for w in descendants(r._page()) if isinstance(w, Gtk.ScrolledWindow)).get_vadjustment()
+            found += ["not everything is in sight"] * (view.get_upper() > view.get_page_size() + 1)
         if hasattr(r._page(), "area"):
             found += [f"text « {value} » {left:.0f}-{right:.0f}" for value, left, right in edges if len(value) > 2 and value not in turned and not 36 <= left <= right <= 924]
+            found += [f"a line starts with « {value} »" for value, _, _ in edges if len(value) > 1 and value[0] in ":;!?»"]
+            found += [f"« {value} » is written too small" for value in {*cramped}]
+            read = [place for place in places if len(place[0]) > 3 and place[0] not in turned]
+            found += [f"« {one[0]} » under « {other[0]} »" for index, one in enumerate(read) for other in read[index + 1:] if _overlap(one, other) > 0.02]
         return found
 
-    for language, size in (("it", (1010, 700)), ("it", (820, 600)), ("en", (820, 600))):
+    problems = []  # all of them, and not only the first: a language that has just been written can have many
+    for language, size, looks in rounds:
         on_screen(lambda: (messages.speak(language), r.main._build()))
         turned |= {text(f"gui.crossroads.{key}") for key in ("stay-sign", "stay-note", "hide-sign", "hide-note")}
         on_screen(lambda: r.main.set_default_size(*size))
-        for theme in themes.THEMES if language == "it" else ["scacchi-chiaro"]:
+        for theme in looks:
             on_screen(lambda: r.main._dress(theme))
             for name, make in pages.items():
+                cramped.clear()
                 on_screen(lambda: r.main._show(make()))
                 time.sleep(0.25)
                 real = on_screen(lambda: (r.main.get_width(), r.main.get_height()))
-                assert real[0] <= size[0] and real[1] <= size[1], f"{theme}, {name}: the window grew from {size} to {real}"
-                found = on_screen(outside)
-                assert not found, f"{language}, {size}, {theme}, {name}: {found}"
+                grown = [f"the window grew to {real}"] if real[0] > size[0] or real[1] > size[1] else []
+                if found := grown + on_screen(outside):
+                    problems.append(f"{language}, {size}, {theme}, {name}: {found}")
+                    on_screen(lambda: r.main.set_default_size(*size))  # or the next pages would be in a larger one
                 if theme == "scacchi-chiaro" or name in ("scopo", "mare", "bivio", "progetto", "ritorno", "al-buio", "parole", "mappa"):
                     r.shot(f"{language}-{size[0]}-{theme}-{name}")
     on_screen(session.wipe)
+    if r._shots:
+        (r._shots / "problems.txt").write_text("\n".join(problems))
+    assert not problems, "\n".join(problems)
 
 
 def _scrolls(widget) -> bool:
@@ -2251,7 +2411,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, whole_letters, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, every_page_in_every_language, letters_of_every_language, sheets_in_every_language, there_and_back_in_every_language, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

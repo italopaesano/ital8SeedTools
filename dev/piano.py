@@ -5,7 +5,7 @@ import re
 import sys
 from pathlib import Path
 
-PIANO = Path(__file__).resolve().parent.parent / "docs" / "PIANO-0.0.6.md"
+PIANO = Path(__file__).resolve().parent.parent / "docs" / "PIANO-0.0.7.md"
 VOCE = re.compile(r"^- \[([ x!])\] \*\*(\d+\.\d+)\*\* (.*)$", re.MULTILINE)
 
 

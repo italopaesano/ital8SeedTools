@@ -101,6 +101,9 @@
 - [x] **Versione 0.0.6 — Prove, e un'immagine che non parla**
   Licenza, suite di prove estesa, nuovo modo di nascondere nell'immagine: [piano 0.0.6](PIANO-0.0.6.md), decisioni D83–D90.
 
+- [ ] **Versione 0.0.7 — Sette lingue**
+  Francese, spagnolo, portoghese, tedesco e russo: [piano 0.0.7](PIANO-0.0.7.md), decisione D91.
+
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
   Requisiti: R-TEST-6, 10.

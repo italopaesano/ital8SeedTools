@@ -19,11 +19,14 @@ from gi.repository import GLib, Graphene, Gtk
 # drawn, not made of labels.
 drawn: list[str] = []
 edges: list[tuple[str, float, float]] = []
+cramped: list[str] = []  # written so small that they are hard to read
+places: list[tuple[str, float, float, float, float]] = []  # as they come out, leaning or not: left, top, right, bottom
 
 
 def _read_what_is_drawn() -> None:
     write, draw = board.write, table.BoardPage._draw
     frame: list[tuple[str, float, float]] = []
+    boxes: list[tuple[str, float, float, float, float]] = []
 
     def reading_write(c, value, x, y, *arguments, **options):
         width = write(c, value, x, y, *arguments, **options)
@@ -31,11 +34,19 @@ def _read_what_is_drawn() -> None:
         given.apply_defaults()
         left = x - width * given.arguments["align"]
         frame.append((value, left, left + width))
+        if (room := given.arguments["room"]) and board.width(c, value, *(given.arguments[name] for name in ("size", "font", "bold"))) > 1.25 * room:
+            cramped.append(value)
+        half = given.arguments["size"] * 0.36
+        across, down = zip(*(c.user_to_device(*corner) for corner in ((left, y - half), (left + width, y - half), (left, y + half), (left + width, y + half))))
+        if given.arguments["alpha"] > 0.3:
+            boxes.append((value, min(across), min(down), max(across), max(down)))
         return width
 
     def reading_draw(self, *arguments):
         frame.clear()
+        boxes.clear()
         draw(self, *arguments)
+        places[:] = boxes
         edges[:] = frame
         drawn[:] = [value for value, _, _ in frame]
 

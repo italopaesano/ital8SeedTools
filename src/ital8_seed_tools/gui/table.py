@@ -73,8 +73,8 @@ class BoardPage(Page):
         c.scale(self._scale, self._scale)
         board.panel(c, 14, 13, self.WIDTH - 28, self.HEIGHT - 24, theme.edge, 24)
         board.panel(c, 14, 8, self.WIDTH - 28, self.HEIGHT - 24, theme.board, 24)
-        size = 27 if theme.title_font.startswith("Rubik") else 24
+        size = 24 if theme.title_serif else 27
         board.write(c, self.title, 48, 50, size, theme.text, theme.title_font, theme.title_bold, 0)
         if self.hint:
-            board.write(c, self.hint, 48, 82, 15, theme.muted, align=0)
+            board.write(c, self.hint, 48, 82, 15, theme.muted, align=0, room=864)
         self.draw(c, theme)

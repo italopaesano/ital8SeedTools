@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 1.9 (bozza) · 27/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 2.0 (bozza) · 27/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -18,7 +18,7 @@ Questo documento è la base dell'implementazione: chi scrive il codice non deve 
 
 Precedenza: per tutto ciò che riguarda i byte dei file prevale la Format Specification; per il resto prevale questo documento. Il manifesto prevale su entrambi: un requisito che lo contraddice è un errore da correggere. La versione principale di tutti i documenti è questo repository (D39).
 
-Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in italiano e in inglese (D74).
+Convenzioni di scrittura: "deve" indica un obbligo, "dovrebbe" una raccomandazione, "può" una facoltà. Identificatori, nomi dei comandi e codice sono in inglese; testi e messaggi per l'utente sono in sette lingue (D74, D91).
 
 ## 1. Ambito
 
@@ -107,7 +107,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 - **R-DEP-1.** Python 3.11 o successivo (`tomllib`, `hashlib`, `hmac`, `secrets`, `os.getrandom` sono nella libreria standard).
 - **R-DEP-2.** Librerie esterne, tutte fissate da `flake.lock`: PyGObject con GTK4 (interfaccia), `mnemonic` di Trezor (BIP39), `py7zr` (7z), `argon2-cffi` (Argon2id), `cryptography` (scrypt, D21; ChaCha20; curva secp256k1 per il fingerprint, D35), `Pillow` (PNG), `segno` (SeedQR), `pyzipper` (zip cifrato, D31).
 - **R-DEP-3.** `hashlib.scrypt` non si usa: non accetta un limite di memoria di 2^31 byte o più, quindi non calcola i parametri predefiniti (verificato il 19/12/2026).
-- **R-DEP-5.** I caratteri dei temi e dei fogli, Rubik, Libre Baskerville e TT2020 Style E (licenza OFL), stanno in una cartella di sola lettura che solo il programma guarda; se manca, si usano quelli del sistema.
+- **R-DEP-5.** I caratteri dei temi e dei fogli, Rubik, Libre Baskerville, PT Serif (per il russo) e TT2020 Style E (licenza OFL), stanno in una cartella di sola lettura che solo il programma guarda; se manca, si usano quelli del sistema.
 - **R-DEP-4.** Nessun programma esterno viene avviato durante il funzionamento normale: nessuna password passa mai a un altro processo (C6).
 
 ## 4. Ambiente di esecuzione
@@ -150,7 +150,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 | `gui.theme` | `scacchi-chiaro`, `tavolo-chiaro`, `scacchi`, `tavolo` | `scacchi-chiaro` | Tema all'apertura dell'interfaccia (R-GUI-7) |
 | `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine scelta, in aggiunta a quelli che servono al contenuto (D24) |
 
-| `language` | `it`, `en` | `it` | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
+| `language` | `it`, `en`, `fr`, `es`, `pt`, `de`, `ru` | `it` | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
 
 - **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
 
@@ -414,7 +414,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 - **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
 - **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. Sono già scelte tutte e tre (D78): si toglie ciò che non si vuole. Chi arriva alla parete senza un'immagine torna alla mappa, e da lì al bivio o, se la seed esisteva già, al progetto, dove ritrova la stessa password generata. Senza la cripta la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
-- **R-GUI-13.** Nella prima pagina due bandiere cambiano la lingua di tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Una prova controlla che le lingue dicano le stesse cose.
+- **R-GUI-13.** Nella prima pagina una bandiera per lingua, col nome sotto, cambia tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Le prove controllano che le lingue abbiano gli stessi testi, che ogni pagina ci stia nella finestra più piccola e che i caratteri abbiano tutte le lettere. Dove lo spazio è fisso, un testo più lungo si scrive un po' più piccolo.
 
 ## 10. Ricetta
 
@@ -584,6 +584,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D88 Ordine nelle cartelle | Nome, ultima modifica, tipo, dimensione, nei due versi (R-GUI-6) | Decisa |
 | D89 Due codici QR | Uno con i numeri (SeedQR), uno con le parole separate da spazi (R-EST-1) | Decisa |
 | D90 Versioni delle librerie | Una tabella leggibile accanto a `flake.lock`, controllata a ogni verifica, e le versioni vere nella ricetta (R-VER-7) | Decisa |
+| D91 Altre cinque lingue | Francese, spagnolo, portoghese (del Portogallo), tedesco e russo. I valori delle opzioni dei comandi (`parole`, `codice`, `propria`) restano gli stessi in ogni lingua | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -599,3 +600,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
 | 1.9 (bozza) | 27/12/2026 | Versione 0.0.6: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89), versioni delle librerie (D90) |
+| 2.0 (bozza) | 27/12/2026 | Versione 0.0.7: francese, spagnolo, portoghese, tedesco e russo (D91, R-GUI-13) |

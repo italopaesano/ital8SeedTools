@@ -5,6 +5,7 @@ Shapes and rules are the same in every theme: a theme is only a set of values.
 
 from dataclasses import dataclass, replace
 
+from ..base.messages import text
 from ..system import settings
 
 Colour = tuple[float, float, float]
@@ -37,12 +38,16 @@ class Theme:
     stop: tuple[str, str]
     machine: tuple[str, str]  # what comes from the computer
     good: str
-    title_font: str
+    title_serif: bool
     title_bold: bool
     gloss: float  # light on the pieces
     tilt: float  # how untidy the pieces fall, in radians
     depth: float
     grain: bool = False  # wood
+
+    @property
+    def title_font(self) -> str:
+        return text("gui.font.serif") if self.title_serif else "Rubik Black"
 
 
 TABLE = Theme(
@@ -50,7 +55,7 @@ TABLE = Theme(
     piece("#f3ead7", "#c9bb9b"),
     (piece("#c8614f", "#94402f"), piece("#dba745", "#a27424"), piece("#5f9e7c", "#3d7254"),
      piece("#5a89b8", "#385f88"), piece("#8f78aa", "#665180")), (1,),
-    ("#e2ad48", "#a67a26"), ("#bb5543", "#8a3a2a"), ("#8fa3c4", "#5f7397"), "#7cc29b", "Rubik Black", False, 0.10, 0.12, 0.8,
+    ("#e2ad48", "#a67a26"), ("#bb5543", "#8a3a2a"), ("#8fa3c4", "#5f7397"), "#7cc29b", False, False, 0.10, 0.12, 0.8,
 )
 TABLE_LIGHT = replace(
     TABLE, name="Tavolo chiaro", dark=False, table=("#eef1f6", "#d9e0ea"), board="#ffffff", edge="#c6cfde", hollow="#e8ecf3",
@@ -62,7 +67,7 @@ CHESS = Theme(
     piece("#f1e4cb", "#bfa980"),
     (piece("#e6d3ae", "#b39c70"), piece("#c0925a", "#8b6336"), piece("#7b5334", "#53351e"),
      piece("#4f7058", "#334c3b"), piece("#8a4640", "#5f2b27")), (0, 1),
-    ("#cda650", "#8f6d29"), ("#8a4640", "#5f2b27"), ("#a99b87", "#776a58"), "#9dbf8f", "Libre Baskerville", True, 0.05, 0.03, 0.65, True,
+    ("#cda650", "#8f6d29"), ("#8a4640", "#5f2b27"), ("#a99b87", "#776a58"), "#9dbf8f", True, True, 0.05, 0.03, 0.65, True,
 )
 CHESS_LIGHT = replace(
     CHESS, name="Scacchi chiaro", dark=False, table=("#efe4d1", "#d8c4a1"), board="#fbf5e9", edge="#c9b088", hollow="#ebdfc8",
@@ -78,7 +83,7 @@ def css(theme: Theme) -> str:
     veil = lambda strength: f"rgba({shade},{strength})"
     button = lambda face, side, text: f"background: {face}; color: {text}; box-shadow: 0 4px 0 {side};"
     weight = 700 if theme.title_bold else 400
-    size = 27 if theme.title_font.startswith("Rubik") else 24
+    size = 24 if theme.title_serif else 27
     return f"""
 window {{ font-family: Rubik, sans-serif; font-size: 15px; background: linear-gradient({theme.table[0]}, {theme.table[1]}); color: {theme.text}; }}
 headerbar {{ background: transparent; box-shadow: none; border: none; min-height: 52px; padding: 0 12px; color: inherit; }}
@@ -94,7 +99,7 @@ button.piece.quiet {{ {button(veil(0.09), veil(0.09), 'inherit')} }}
 button.piece:hover {{ filter: brightness(1.08); }}
 button.piece:active {{ margin-top: 3px; margin-bottom: 1px; box-shadow: none; }}
 button.piece:disabled {{ {button(veil(0.06), veil(0.05), veil(0.35))} }}
-box.crowded button.piece, box.crowded menubutton.piece > button {{ padding-left: 11px; padding-right: 11px; }}
+box.crowded button.piece, box.crowded menubutton.piece > button {{ padding-left: 9px; padding-right: 9px; }}
 button.piece .small {{ font-size: 11.5px; font-weight: 400; opacity: 0.8; }}
 button.round, menubutton > button {{ border: none; box-shadow: none; background: {veil(0.09)}; color: inherit; border-radius: 999px; padding: 5px 13px; font-weight: 500; }}
 menubutton.small > button {{ font-size: 14px; padding: 3px 11px; }}
@@ -146,7 +151,7 @@ gridview.gallery > child:selected {{ background: {theme.accent[0]}; color: {them
 button.stick {{ font-weight: 700; font-size: 15px; padding: 3px 14px; border-bottom: 3px solid {theme.accent[0]}; }}
 button.step {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 7px; padding: 2px 6px; font-size: 14px; font-weight: 600; min-height: 0; }}
 button.step:hover {{ background: {veil(0.09)}; }}
-button.language {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 11px; padding: 6px 12px; font-weight: 600; }}
+button.language {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 11px; padding: 5px 9px; font-weight: 600; font-size: 12.5px; }}
 button.language:hover {{ background: {veil(0.09)}; }}
 button.language.current {{ background: {veil(0.14)}; }}
 .list {{ background: transparent; color: inherit; }}

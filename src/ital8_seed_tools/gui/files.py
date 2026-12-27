@@ -134,8 +134,8 @@ class LookPage(OpenPage):
         board.rounded(c, 6, 6, width - 12, height - 12, 10)
         board.stroke(c, theme.accent[0] if over else theme.muted, 2.5 if over else 1.6, dash=(7, 6))
         if not self._path or over:
-            board.write(c, text("gui.files.drop"), width / 2, height / 2 - 10, 16, theme.text, bold=True)
-            board.write(c, text("gui.files.drop-or"), width / 2, height / 2 + 13, 13, theme.muted)
+            board.write(c, text("gui.files.drop"), width / 2, height / 2 - 10, 16, theme.text, bold=True, room=width - 36)
+            board.write(c, text("gui.files.drop-or"), width / 2, height / 2 + 13, 13, theme.muted, room=width - 36)
 
     def _go_on(self) -> None:
         if self._selected is not None:

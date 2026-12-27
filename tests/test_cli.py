@@ -9,6 +9,7 @@ from console import converse, shown_code, shown_words
 from samples import FAST, WORDS_12, noise, photograph, picture
 from traces import CALLS, written
 
+from ital8_seed_tools.base import messages
 from ital8_seed_tools.layers import archive, envelope, kdf, recipe, seedfile, wrap
 from ital8_seed_tools.layers.archive import Entry
 
@@ -377,6 +378,24 @@ def test_a_trace_is_read_correctly():
 11 <... openat resumed>)            = 4
 12 rename("/a/old", "/a/changed") = 0"""
     assert written(trace) == {"/a/new", "/a/old", "/a/changed"}
+
+
+@pytest.mark.parametrize("language", messages.LANGUAGES)
+def test_every_language_explains_every_command(language, tmp_path, monkeypatch):
+    """A stray « % » in a translation would stop the help; and the letter that says yes must be the one that is offered."""
+    folder = tmp_path / "ital8-seed-tools"
+    folder.mkdir()
+    (folder / "settings.toml").write_text(f'language = "{language}"\n')
+    monkeypatch.setattr(messages, "_language", language)
+    for command in ("gen", *COMMANDS):
+        script = f"from ital8_seed_tools.cli.{command} import main; import sys; sys.exit(main())"
+        run = subprocess.run([sys.executable, "-c", script, "--help"], env={**os.environ, "XDG_CONFIG_HOME": str(tmp_path)}, capture_output=True, text=True)
+        said = " ".join(run.stdout.split())
+        assert run.returncode == 0 and not run.stderr, (command, run.stderr)
+        assert all(" ".join(text.split()) in said for text in (messages.text(f"help.{command}.description"), messages.text("help.version"))), (command, said)
+        assert said.startswith(" ".join(messages.table("argparse")["usage: "].split())), said[:60]
+    offered, accepted = messages.text("cli.yes-no"), messages.text("cli.yes").split()
+    assert re.fullmatch(r"\[\w/N\]", offered) and offered[1].lower() in accepted and "n" not in accepted
 
 
 def test_commands_speak_the_language_of_the_settings(tmp_path):

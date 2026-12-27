@@ -250,6 +250,10 @@ rolls-enough = "Real dice: {done}, enough"
 thousands = ","
 unexpected = "Unexpected error ({kind}). The secrets of this session have been erased."
 
+# The font of titles and of the map: it must have every letter of this language.
+[gui.font]
+serif = "Libre Baskerville"
+
 [gui.leave]
 stop = "Stop"
 quit = "Quit"
@@ -523,6 +527,7 @@ file = "Get out with the file"
 map = "Draw the map"
 
 [gui.boxes]
+both = "{what}: {role}"
 said = "What whoever digs finds, from the outside in. Only the crypt really protects: the rest hides."
 said-one = "What whoever digs finds: a single door, but the one that really protects."
 said-bare = "What whoever digs finds, from the outside in. Without the crypt nothing really protects."

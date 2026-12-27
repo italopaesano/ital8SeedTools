@@ -9,5 +9,5 @@ fi
 sha256sum SPEC.md OLD_SPEC.md docs/0*.md > SHA256SUMS
 git add -A
 printf '%s\n\n%s\n\nCo-Authored-By: Claude Code <noreply@anthropic.com>\n' "$1" "${2:-}" | git commit -q -F -
-git push -q origin HEAD:collaudo-0.0.6
+git push -q origin HEAD:lingue-0.0.7
 git log --oneline | head -1

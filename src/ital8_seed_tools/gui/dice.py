@@ -103,11 +103,11 @@ class DicePage(GamePage):
         board.write(c, str(count), 820, 146, 46, theme.text, theme.title_font, theme.title_bold)
         caption = text("gui.dice.password-count", enough=self._enough) if self._enough else text(
             "gui.dice.real-count" if self._real else "gui.dice.virtual-count", limit=limit)
-        board.write(c, caption, 820, 184, 14.5, theme.muted)
+        board.write(c, caption, 820, 184, 14.5, theme.muted, room=190)
         board.panel(c, 46, 226, 868, 150, theme.hollow)
         if not self._landed:
             board.write(c, text("gui.dice.password-empty" if self._enough else "gui.dice.empty", enough=self._enough),
-                        480, 301, 15, theme.muted, alpha=0.75)
+                        480, 301, 15, theme.muted, alpha=0.75, room=830)
         kinds = {"real": theme.ivory, "user": piece(*theme.accent), "computer": piece(*theme.machine)}
         for index, (value, kind, born) in enumerate(self._landed[-self.SHOWN:]):
             fall = (1 - settle((now - born) / 0.28)) * 40

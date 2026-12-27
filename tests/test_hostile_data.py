@@ -17,6 +17,7 @@ from PIL import Image
 from samples import FAST, WORDS_12, photograph, picture
 
 from ital8_seed_tools.base.errors import I8stError
+from ital8_seed_tools.base.messages import LANGUAGES
 from ital8_seed_tools.cli import check
 from ital8_seed_tools.cli.show import drawn
 from ital8_seed_tools.cli.terminal import numbered
@@ -70,7 +71,7 @@ def ours():
 
 
 def harmless(shown: str) -> None:
-    assert not [c for c in shown if not c.isprintable() and c != "\n"], repr(shown[:200])
+    assert not [c for c in shown if not c.isprintable() and c not in "\n\N{NO-BREAK SPACE}"], repr(shown[:200])
 
 
 def as_envelope(header: dict, payload: bytes) -> bytes:
@@ -210,7 +211,7 @@ def test_photographs_with_any_exif(exif):
 def test_settings_with_any_value(data):
     """Whatever somebody writes there, the program starts, with values that it can use."""
     found, warnings = preferences._interpret(data, "settings.toml")
-    assert found.theme in preferences.THEMES and found.language in ("it", "en") and 0 <= found.min_pixels <= png.MAX_PIXELS
+    assert found.theme in preferences.THEMES and found.language in LANGUAGES and 0 <= found.min_pixels <= png.MAX_PIXELS
     for warning in warnings:
         harmless(warning)
 

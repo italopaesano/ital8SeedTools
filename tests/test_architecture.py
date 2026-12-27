@@ -101,7 +101,7 @@ def test_every_language_says_the_same_things():
     for other in others:
         assert other.keys() == first.keys()
         assert not [key for key in first if not key.startswith("argparse/") and holes(first[key]) != holes(other[key])]
-        same = {key for key in first if first[key] == other[key] and len(re.sub(r"\{[^}]*\}", "", first[key]).split()) > 2 and not key.startswith("argparse/")}
+        same = {key for key in first if first[key] == other[key] and len(re.findall(r"[^\W\d_]{2,}", re.sub(r"\{[^}]*\}", "", first[key]))) > 2 and not key.startswith("argparse/")}
         assert not same, same
         assert all(len(other[f"gui/paper/{key}"].split()) == len(first[f"gui/paper/{key}"].split()) for key in ("months", "numbers"))
 

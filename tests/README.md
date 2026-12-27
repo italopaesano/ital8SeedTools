@@ -60,6 +60,10 @@ In una costruzione i casi inventati sono sempre gli stessi, perché non fallisca
 
 Un riconoscitore più bravo di questi può esistere. Per questo non basta provare: che un'immagine col segreto e una senza escano con la stessa probabilità è dimostrato nella [specifica del formato](../docs/03%20Format%20Specification%20v1.md), sezione 7.1.
 
+## Le lingue
+
+`python dev/lingue.py` controlla in un secondo che una traduzione abbia gli stessi testi e gli stessi valori da riempire dell'italiano, e in francese mette gli spazi che non vanno a capo. Le prove della finestra aprono poi ogni pagina e ogni foglio in ogni lingua (`every_page_in_every_language`, `sheets_in_every_language`), e dicono in una volta sola tutto quello che non ci sta. Che cosa dicono le frasi, e se suonano bene, lo può dire solo chi parla la lingua.
+
 ## Chi controlla le prove
 
 `python dev/mutate_all.py seed` rompe il codice da solo, una cosa per volta, in ogni riga, e dice quali guasti nessuna prova vede. Ognuno è un buco nelle prove, oppure una modifica che non cambia niente: va guardato da una persona.

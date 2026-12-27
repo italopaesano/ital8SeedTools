@@ -55,7 +55,7 @@ class PaperPage(FormPage):
         choices = box(VERTICAL, self._intro, self._said, spacing=9)
         first = None
         for name in STYLES:
-            words = box(VERTICAL, caption(text(f"gui.treasure.{name}"), "strong"), caption(text(f"gui.treasure.{name}-text"), "note"), spacing=0)
+            words = box(VERTICAL, caption(text(f"gui.treasure.{name}"), "strong"), label(text(f"gui.treasure.{name}-text"), "note"), spacing=0)
             choice = Gtk.CheckButton(child=words, active=name == style, group=first)
             first = first or choice
             choice.connect("toggled", lambda widget, name=name: self._choose(style=name) if widget.get_active() else None)

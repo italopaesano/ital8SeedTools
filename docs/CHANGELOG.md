@@ -2,6 +2,14 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
+## 0.0.7 — in corso
+
+**Non ancora per una seed vera.** I file sono gli stessi: i backup della 0.0.6 si aprono, e viceversa.
+
+- **Altre cinque lingue:** francese, spagnolo, portoghese, tedesco e russo, con le bandiere nella prima pagina. Cambia tutto: finestra, comandi, ricette, fogli da stampare, nomi proposti per i file. Un backup fatto in una lingua si apre in tutte. Le traduzioni aspettano la lettura di chi parla quelle lingue.
+- **Russo:** i titoli e la mappa usano il carattere PT Serif, perché Libre Baskerville non ha le lettere cirilliche. Dove si scrivono le parole, un errore ricorda di controllare la tastiera: le parole BIP39 vogliono quella latina.
+- **Scritte che non ci stanno:** dove lo spazio è fisso, una frase più lunga si rimpicciolisce quanto basta.
+
 ## 0.0.6 — 27/12/2026
 
 **Non ancora per una seed vera.** I backup fatti con le versioni precedenti si aprono, tranne le immagini, e ora una prova lo controlla a ogni modifica.

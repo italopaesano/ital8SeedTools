@@ -4,7 +4,7 @@ import tomllib
 from functools import cache
 from importlib.resources import files
 
-LANGUAGES = "it", "en"  # one file each, with the same keys; the first is the one to start from
+LANGUAGES = "it", "en", "fr", "es", "pt", "de", "ru"  # one file each, with the same keys; the first is the one to start from
 _language = LANGUAGES[0]
 
 
@@ -24,8 +24,11 @@ def _load(language: str) -> dict:
 
 
 def printable(value: str) -> str:
-    """Names and headers come from files: no terminal commands, no characters that cannot be shown."""
-    return "".join(c if c.isprintable() else "\N{REPLACEMENT CHARACTER}" for c in value)
+    """Names and headers come from files: no terminal commands, no characters that cannot be shown.
+
+    The space that does not end a line, usual in French, is the only one that Python wrongly puts among them.
+    """
+    return "".join(c if c.isprintable() or c == "\N{NO-BREAK SPACE}" else "\N{REPLACEMENT CHARACTER}" for c in value)
 
 
 def _plain(value: object) -> object:

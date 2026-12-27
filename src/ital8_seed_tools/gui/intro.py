@@ -77,15 +77,15 @@ class Intro(BoardPage):
         self._draw_lights(c, theme)
         for y, key in ((126, "title"), (160, "title-end")):
             board.write(c, text(f"gui.intro.{key}"), 48, y, 26.5, theme.text, theme.title_font, theme.title_bold, 0)
-        board.write(c, text("gui.intro.rule"), 48, 196, 17, theme.accent[0 if theme.dark else 1], bold=True, align=0)
-        board.write(c, text("gui.intro.entropy"), 48, 221, 14, theme.muted, align=0)
+        board.write(c, text("gui.intro.rule"), 48, 196, 17, theme.accent[0 if theme.dark else 1], bold=True, align=0, room=864)
+        board.write(c, text("gui.intro.entropy"), 48, 221, 14, theme.muted, align=0, room=864)
         for left, name, steps in ((48, "key", NAMES[:4]), (494, "hide", STAGES)):
             board.write(c, text(f"gui.intro.{name}"), left, 259, 18, theme.text, theme.title_font, theme.title_bold, 0)
             for number, step in enumerate(steps):
                 y = 291 + number * 47
                 self._bullet(c, theme, str(number + 1), left + 12, y)
                 board.paragraph(c, text(f"gui.intro.{step}-text"), left + 34, y, 384, 13.8, theme.text, lead=text(f"gui.intro.{step}"))
-            board.write(c, text(f"gui.intro.{name}-end"), left, 488, 14, theme.text, bold=True, align=0)
+            board.write(c, text(f"gui.intro.{name}-end"), left, 488, 14, theme.text, bold=True, align=0, room=424)
 
     def _draw_lights(self, c, theme: Theme) -> None:
         x, y, w, h = self.BOX
@@ -122,9 +122,9 @@ class Intro(BoardPage):
             for row, step in enumerate(steps):
                 y = 268 + row * 41
                 self._bullet(c, theme, marks[number][row], left + 17, y)
-                board.write(c, text(f"gui.intro.{journey}.{step}"), left + 38, y - 8, 14.5, theme.text, bold=True, align=0)
-                board.write(c, text(f"gui.intro.{journey}.{step}-text"), left + 38, y + 10, 12.5, theme.muted, align=0)
-        board.write(c, text("gui.intro.crossroads"), 480, 496, 14.5, theme.text, bold=True)
+                board.write(c, text(f"gui.intro.{journey}.{step}"), left + 38, y - 8, 14.5, theme.text, bold=True, align=0, room=400)
+                board.write(c, text(f"gui.intro.{journey}.{step}-text"), left + 38, y + 10, 12.5, theme.muted, align=0, room=400)
+        board.write(c, text("gui.intro.crossroads"), 480, 496, 14.5, theme.text, bold=True, room=864)
 
     def _break_the_locks(self, c, theme: Theme) -> None:
         """As long as one lock is left, the chest is closed: the rule of the whole first journey."""

@@ -6,7 +6,7 @@ from importlib import metadata
 from importlib.resources import files
 
 NAME = "ital8-seed-tools"
-VERSION = "0.0.6"
+VERSION = "0.0.7"
 FORMAT_VERSION = 1
 LIBRARIES = ("argon2-cffi", "cryptography", "pillow", "py7zr", "pyzipper")  # the ones that close the files, and open them
 

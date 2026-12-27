@@ -44,7 +44,7 @@ def lanes(c, x: float, y: float, w: float, h: float, rows: list[Lane], theme: Th
         high = middle - side / 2
         if row.active:
             board.panel(c, x + 5, middle - pitch / 2 + 1, w - 10, pitch - 3, mix(rgb(theme.hollow), rgb(theme.accent[0]), 0.20), 8)
-        board.write(c, row.name, x + 16, middle, 14.5, theme.muted if row.absent else theme.text, bold=True, align=0)
+        board.write(c, row.name, x + 16, middle, 14.5, theme.muted if row.absent else theme.text, bold=True, align=0, room=left - x - 21)
         colour = piece(*(theme.machine if row.machine else theme.accent))
         for place in range(SQUARES):
             full = row.full >= row.order[place] + 0.99
@@ -62,7 +62,7 @@ def lanes(c, x: float, y: float, w: float, h: float, rows: list[Lane], theme: Th
                     board.stroke(c, theme.muted, 1, 0.35)
         lock(c, square(SQUARES) + 17, middle + 4.5, 20, theme, colour, closed=row.closed, full=row.badly or row.full >= 1,
              striped=row.kind == ESTIMATED, badly=row.badly, absent=row.absent)
-        board.write(c, row.said, square(SQUARES) + 44, middle, 12.5, theme.muted, align=0)
+        board.write(c, row.said, square(SQUARES) + 44, middle, 12.5, theme.muted, align=0, room=x + w - 12 - square(SQUARES) - 44)
     for words in WORD_COUNTS:
         end = square(words - 1)
         board.write(c, text(f"gui.lanes.{words}"), end + side, y + 8, 11.5, theme.good, bold=True, align=1)

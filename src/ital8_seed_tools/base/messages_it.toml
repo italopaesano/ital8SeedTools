@@ -250,6 +250,10 @@ rolls-enough = "Dadi veri: {done}, bastano"
 thousands = "."
 unexpected = "Errore imprevisto ({kind}). I segreti della sessione sono stati cancellati."
 
+# Il carattere dei titoli e della mappa: deve avere tutte le lettere di questa lingua.
+[gui.font]
+serif = "Libre Baskerville"
+
 [gui.leave]
 stop = "Interrompi"
 quit = "Esci"
@@ -523,6 +527,7 @@ file = "Esci con il file"
 map = "Disegna la mappa"
 
 [gui.boxes]
+both = "{what}: {role}"
 said = "Cosa incontra chi scava, da fuori verso dentro. Solo la cripta protegge davvero: il resto nasconde."
 said-one = "Cosa incontra chi scava: una porta sola, ma è quella che protegge davvero."
 said-bare = "Cosa incontra chi scava, da fuori verso dentro. Senza la cripta niente protegge davvero."

@@ -1,0 +1,977 @@
+# Texte auf Deutsch: dieselben Schlüssel wie in messages_it.toml, von den Tests geprüft.
+
+[error]
+checksum = "die Wörter sind kein gültiger Seed: die BIP39-Prüfsumme stimmt nicht"
+empty-input = "keine Eingabedaten: ist der vorige Befehl abgebrochen?"
+dice-for-nothing = "Würfel nützen nur für ein vom Programm erzeugtes Passwort: lass --dadi weg oder ändere --password"
+entry-name = "ungültiger Name: nötig ist ein einfacher Dateiname ohne Schrägstriche"
+environment = "Vorgang abgebrochen: Warnungen zur Umgebung nicht bestätigt"
+file-exists = "die Datei gibt es schon, sie wird nicht überschrieben: {path}"
+fingerprint = "der gespeicherte Fingerprint passt nicht zu den Wörtern"
+header = "beschädigter Kopf"
+image = "beschädigtes Bild"
+image-method = "das Bild nutzt Version {version} der Versteckmethode, die dieses Programm nicht liest"
+image-size = "Bild nicht verwendbar: die Grenze liegt bei {limit} Millionen Pixeln"
+image-too-plain = "zu viele gleichmäßige oder farblose Flächen im Bild: hier würden die Änderungen auffallen. Nötig ist ein Farbfoto"
+image-too-small = "zu kleines Bild: nötig sind mindestens {pixels} Pixel"
+image-type = "nötig ist ein PNG mit 8 Bit pro Kanal, RGB oder RGBA"
+json = "beschädigte Daten: der Inhalt ist kein gültiges JSON"
+kdf = "Passwort-Parameter ungültig oder außerhalb der Grenzen"
+memory = "zu wenig Speicher: nötig sind {needed} MiB frei, vorhanden sind {available}"
+name-needed = "gib den Dateinamen mit --nome an"
+needs-unwrap = "um einen Container oder ein Bild zu prüfen, nimm zuerst i8st-unwrap"
+newer-format = "die Datei nutzt Version {version} des Formats: nötig ist ein neueres Programm"
+no-display = "nötig ist eine grafische Oberfläche"
+no-input = "die Eingabe fehlt: gib eine Datei an oder verbinde einen anderen Befehl"
+no-layers = "wähle mindestens eine Schutzschicht"
+no-recipe = "das Rezept ist beschädigt, oder es ist keines enthalten"
+no-terminal = "nötig ist ein Terminal: Passwörter werden nur von dort gelesen"
+not-completed = "Erzeugung nicht abgeschlossen: {reason}"
+just-saved = "hier liegt die eben gespeicherte Datei: {path}. Wähle einen anderen Namen"
+not-cover = "nötig ist ein PNG- oder JPEG-Bild"
+not-container = "die Datei ist kein 7z- oder zip-Container"
+not-hideable = "verstecken lassen sich nur Umschläge, 7z- oder zip-Archive und PNG-Bilder"
+not-png = "die Datei ist kein PNG-Bild"
+nothing-hidden = "falsches Passwort, oder das Bild versteckt nichts"
+one-entry = "das Archiv darf nur eine einzige Datei enthalten"
+parameter = "ungültiger Parameter: {parameter} (Parameter: {known})"
+password-or-corrupt = "falsches Passwort oder beschädigte Datei"
+password-text = "das Passwort enthält ungültige Zeichen"
+read-back = "das erneute Lesen ergibt nicht die ursprünglichen Daten: das Ergebnis ist nicht verlässlich"
+recipe-files = "eine Datei passt nicht zum Rezept"
+recipe-mismatch = "das Rezept beschreibt eine andere Datei"
+recipe-name = "wähle einen Namen, der nicht auf .pdf endet: der gehört zur Druckseite, die daneben gespeichert wird"
+reserved-name = "der Name {name} ist für Seeds reserviert: benenne die Datei um"
+seed-on-disk = "ein unverschlüsselter Seed wird nicht in eine Datei geschrieben: verbinde die Ausgabe mit einem anderen Befehl, zum Beispiel i8st-show"
+seed-file = "die Datei des Seeds ist beschädigt"
+terminal-output = "die Ausgabe ist im Terminal nicht lesbar: gib mit -o eine Datei an oder verbinde einen anderen Befehl"
+terminal-small = "Terminalfenster zu klein für den Code: nötig sind mindestens {rows} Zeilen und {columns} Spalten"
+too-large = "zu großer Inhalt: die Grenze liegt bei {limit} MiB"
+too-many-attempts = "zu viele Versuche"
+too-much-to-hide = "zu großer Inhalt für ein Bild: höchstens {limit} Byte passen hinein"
+truncated = "unvollständige Datei"
+unverified-seed = "der Seed hat die Prüfungen nicht bestanden: der Inhalt wurde trotzdem ausgegeben"
+vectors = "einige Tests nicht bestanden: benutze dieses Programm nicht mit einem echten Seed"
+write = "{path} lässt sich nicht schreiben: {reason}"
+
+[recipe]
+title = "# Rezept des Backups"
+created = "Erstellt am {created} mit ital8-seed-tools {version} (Commit `{commit}`)."
+libraries = "Verwendete Bibliotheken, falls man sie eines Tages wiederfinden muss: {libraries}."
+warning = "Dieses Rezept sagt, wie das Backup gemacht ist. Es enthält weder Passwörter noch Hinweise darauf. **Es gehört weit weg vom Backup:** zusammen gefunden, verrät es, dass das Bild etwas versteckt."
+image-alone = "**Das Bild muss bleiben, wie es ist:** umgewandelt, verkleinert oder in einem Chat verschickt, verliert es die Daten."
+fingerprint = "Erwarteter Fingerprint des Seeds: {fingerprint}"
+location = "Ort des Backups: {location}"
+chain = "## Schichten, von außen nach innen"
+file = "Datei: {file}"
+kdf = "Passwort gestreckt mit {kdf}: {params}"
+sha256 = "SHA-256: {sha256}"
+block = "## Daten für das Programm"
+
+[recipe.layer]
+7z-outer = "**7z-Container** (die Luke): lässt sich mit `7zz` und seinem Passwort öffnen."
+zip-outer = "**zip-Container** (die Luke): lässt sich mit `7zz` und seinem Passwort öffnen."
+png-lsb-perm = "**PNG-Bild mit versteckten Daten** (die Wand): lesbar mit dem Passwort der Steganografie, Abschnitt 7 der Formatbeschreibung."
+open-zip = "**Zip ohne Passwort** (die Truhe, ohne Krypta): lässt sich mit jedem Programm öffnen."
+envelope = "**Umschlag** (die Krypta): lesbarer Kopf, danach das innere Archiv."
+7z-inner = "**Inneres 7z-Archiv**: lässt sich mit dem Schlüssel öffnen, der aus dem Passwort des Umschlags entsteht."
+seed-json = "**`seed.json`**: der Schatz aus Wörtern."
+file = "**Geschützte Datei**: der ursprüngliche Inhalt."
+
+[recipe.password]
+words = "Passwort: die 8 vom Programm erzeugten Wörter. Kleingeschrieben, mit genau einem Leerzeichen dazwischen."
+code = "Passwort: der vom Programm erzeugte Code mit 18 Zeichen. Kleingeschrieben, ohne Leerzeichen und Bindestriche."
+own = "Passwort: das von dir gewählte, mit mindestens 14 Zeichen, geschrieben wie damals."
+
+[password]
+own-warning = "Wie stark es ist, weißt nur du: kein Programm kann messen, wie leicht ein ausgedachtes Passwort zu erraten ist. Gegen gewöhnliche Diebe hält ein eigener Satz lange; gegen Angreifer mit großen Mitteln kann er schnell fallen. Im Zweifel nimm die 8 Wörter."
+
+[settings]
+invalid = "Einstellung übergangen, ungültiger Wert: {key} in {path}"
+unknown = "Einstellung übergangen, unbekannter Schlüssel: {key} in {path}"
+unreadable = "Einstellungen übergangen, Datei nicht lesbar: {path}"
+
+[layer]
+7z = "7z-Container"
+zip = "zip-Container"
+png = "Bild"
+envelope = "innere Schicht"
+
+[source]
+hwrng = "Hardware-Generator (/dev/hwrng)"
+tpm = "TPM direkt gelesen (geschlossene Firmware, im selben Chip wie die CPU)"
+kernel = "Kernel als Reserve, der dem ersten Lesen nichts hinzufügt"
+
+[source.short]
+hwrng = "/dev/hwrng"
+tpm = "TPM"
+
+[trust]
+dice = "Deine Würfel genügen."
+dice-detail = "Der Schlüssel bliebe auch mit einem defekten Generator stark."
+two-generators = "Du vertraust zwei Generatoren."
+two-generators-detail = "Dem des Systems und dem des Chips ({source}): beide müssten versagen."
+computer = "Du vertraust dem Generator des Computers."
+computer-detail = "Um nicht von ihm abzuhängen, fehlen {count} Würfe mit echten Würfeln."
+
+[env]
+title = "Nicht bestandene Prüfungen der Umgebung:"
+network = "Netzwerk aktiv: {detail}"
+swap = "Swap aktiv, Geheimnisse könnten auf der Festplatte landen: {detail}"
+disks = "interne Laufwerke eingehängt: {detail}"
+chip-missing = "kein Generator-Chip, weder in /dev/hwrng noch als TPM"
+chip-denied = "der Generator-Chip ist da, aber dein Benutzerkonto darf ihn nicht lesen. Bis zum Neustart genügt: sudo setfacl -m u:$USER:rw /dev/tpmrm0"
+explanation = "Auf einem installierten System sind die ersten drei normal. Für einen echten Seed nimm das Live-System, ohne Netzwerk."
+question = "Trotzdem weitermachen?"
+
+[cli]
+again = "Passwort wiederholen"
+broken-pipe = "der folgende Befehl hat die Verbindung geschlossen"
+dice = "Wurf {done} von {count}: drücke die geworfene Zahl (1-6) "
+different = "Die beiden Eingaben sind verschieden."
+empty-password = "Das Passwort darf nicht leer sein."
+failed-layer = "Schicht nicht geöffnet: {layer}"
+fingerprint = "Fingerprint: {fingerprint}"
+found = "Gefunden: {layer}"
+hide = "Drücke eine Taste, um zu verdecken. Nach {seconds} Sekunden geschieht es von selbst."
+interrupted = "abgebrochen"
+image-alone = "Lass das Bild, wie es ist: umgewandelt, verkleinert oder in einem Chat verschickt, verliert es die Daten. In einem Archiv (i8st-pack) ist es sicher."
+cover-copy = "Das Bild ist eine zugeschnittene und verkleinerte Kopie des gewählten. Wenn du kannst, lösche das Original und schicke es niemandem: Wer beide hat, sieht, dass die Kopie verändert wurde."
+new-container-password = "Passwort des Containers"
+new-stego-password = "Passwort der Steganografie"
+no-photos = "Fotografiere den Code nicht mit einem Gerät, das im Netz ist."
+non-ascii = "Achtung: das Passwort enthält Umlaute oder Sonderzeichen, die auf einer anderen Tastatur fehlen können."
+original-name = "ursprünglicher Dateiname: {name}"
+new-inner-password = "Passwort der inneren Schicht"
+retype = "Gib das Passwort noch einmal ein, vom Blatt abgelesen"
+short-password = "Zu kurz: nötig sind mindestens {least} Zeichen."
+source = "Zweiter Generator: {source}"
+try-image = "Versuchen, versteckte Daten aus dem Bild zu holen?"
+unverified = "ACHTUNG: {problem}. Prüfe die Wörter eines nach dem anderen."
+version = "{version} (Commit {commit}), Format {format}"
+yes = "j ja"
+yes-no = "[j/N]"
+
+[cli.same-password]
+envelope = "Achtung: dieses Passwort öffnet auch die innere Schicht, die jetzt nur so viel wert ist wie dieses hier."
+png = "Achtung: dieses Passwort öffnet auch das Bild darin."
+7z = "Achtung: dieses Passwort öffnet auch das Archiv darin."
+zip = "Achtung: dieses Passwort öffnet auch das Archiv darin."
+
+[cli.write-down]
+words = "Passwort der inneren Schicht: schreib diese 8 Wörter auf Papier, in dieser Reihenfolge."
+code = "Passwort der inneren Schicht: schreib diesen Code auf Papier. Er enthält nie die Buchstaben i, l, o, u."
+
+[cli.password]
+7z = "Passwort des Containers (Enter, um hier aufzuhören)"
+zip = "Passwort des Containers (Enter, um hier aufzuhören)"
+png = "Passwort der Steganografie (Enter, um hier aufzuhören)"
+envelope = "Passwort der inneren Schicht (Enter, um hier aufzuhören)"
+
+[check]
+old = "älter als 10 Jahre"
+weak = "Parameter unter den empfohlenen"
+renew = "Neu verschlüsseln: {reasons}"
+recent = "Kein Grund, neu zu verschlüsseln."
+seed = "Gültiger Seed: {count} Wörter, Fingerprint {fingerprint}"
+envelope = "Umschlag außen unversehrt, erstellt am {created} mit Version {version} (Commit {commit}); {kdf}: {params}"
+recipe = "Gültiges Rezept, erstellt am {created}. Schichten von außen:"
+file-ok = "{file}: Hash richtig"
+file-wrong = "{file}: Hash ANDERS"
+passed = "bestanden"
+failed = "NICHT BESTANDEN"
+
+[check.test]
+official = "Offizielle Werte (HKDF, BIP32, SeedQR)"
+generation = "Erzeugung"
+key_derivation = "Ableitung der Schlüssel"
+file_formats = "Dateiformate"
+steganography = "Steganografie"
+round_trip = "Hin und zurück"
+
+[help]
+epilog = "Passwörter werden nur im Terminal eingegeben. Rückgabewerte: 0 Erfolg, 1 Fehler, 2 falscher Aufruf, 3 falsches Passwort oder beschädigte Daten, 4 Warnung nicht bestätigt, 5 Prüfung fehlgeschlagen."
+file = "Eingabedatei; fehlt sie, wird die Standardeingabe gelesen"
+output = "Ausgabedatei, die es noch nicht geben darf; fehlt sie, wird die Standardausgabe benutzt"
+recipe = "Rezept der Kette von Schichten"
+help = "zeigt diese Hilfe"
+version = "zeigt Version, Commit und Formatversion"
+
+[help.gen]
+description = "Erzeugt einen Seed mit der geführten Oberfläche; gibt ihn nur an einen anderen Befehl weiter."
+words = "Anzahl der Wörter; fehlt sie, fragt die Oberfläche danach"
+
+[help.show]
+description = "Zeigt die Wörter eines Seeds im Terminal, für begrenzte Zeit."
+qr = "zeigt statt der Wörter einen SeedQR: die Nummer jedes Wortes in der BIP39-Liste"
+qr-words = "zeigt einen QR-Code mit den Wörtern, durch Leerzeichen getrennt"
+
+[help.wrap]
+description = "Innere Schicht: verschlüsselt einen Seed oder eine Datei."
+name = "Name der zu schützenden Datei; Pflicht, wenn sie von der Standardeingabe kommt und kein Seed ist"
+password = "8 Wörter (parole) oder ein Code mit 18 Zeichen (codice), vom Programm erzeugt, oder ein eigenes Passwort mit mindestens 14 Zeichen (propria); Vorgabe: parole"
+dice = "mischt dem erzeugten Passwort 35 Würfe mit echten Würfeln bei"
+kdf = "Funktion, die das Passwort streckt (Vorgabe: argon2id)"
+parameter = "ändert einen Parameter der Funktion, zum Beispiel memory_kib=1048576; wiederholbar"
+fingerprint = "schreibt den Fingerprint des Seeds ins Rezept"
+location = "schreibt ins Rezept, wo das Backup liegt: eine sehr heikle Angabe"
+
+[help.hide]
+description = "Versteckt einen Umschlag oder ein Archiv in einem PNG-Bild."
+cover = "dein Bild, PNG oder JPEG: benutzt wird eine zugeschnittene und verkleinerte Kopie. Am besten ein Farbfoto, das sonst niemand hat"
+
+[help.pack]
+description = "Äußerer verschlüsselter Container: schreckt Neugierige ab und schützt das Bild, bringt aber keine zusätzliche Sicherheit."
+format = "Format des Containers (Vorgabe: 7z)"
+name = "Name der Datei im Container; Pflicht, wenn sie von der Standardeingabe kommt"
+
+[help.reveal]
+description = "Holt heraus, was ein Bild versteckt."
+
+[help.unwrap]
+description = "Nimmt die Schichten eine nach der anderen ab, bis zum geschützten Inhalt."
+
+[help.check]
+description = "Prüft einen Seed, einen Umschlag oder ein Rezept."
+vectors = "prüft das Programm selbst mit den Testvektoren (nötig sind etwa 2 GiB Speicher)"
+age = "meldet, ob neues Verschlüsseln ratsam ist: älter als 10 Jahre oder schwache Parameter"
+
+[gui]
+carrying = "Ich bereite den Inhalt vor…"
+encrypting = "Ich schließe die Krypta und prüfe, ob sie wieder aufgeht…"
+hiding = "Ich bemale die Wand…"
+next = "Weiter"
+opening = "Ich öffne die Tür…"
+packing = "Ich schließe die Luke…"
+played = "Tastatur: {keys} · Würfel: {dice}"
+reading = "Ich lese den Generator…"
+rolls = "Echte Würfel: {done} von {enough}"
+rolls-enough = "Echte Würfel: {done}, das genügt"
+thousands = "."
+unexpected = "Unerwarteter Fehler ({kind}). Die Geheimnisse der Sitzung sind gelöscht."
+
+# Die Schrift der Titel und der Karte: sie muss alle Buchstaben dieser Sprache haben.
+[gui.font]
+serif = "Libre Baskerville"
+
+[gui.leave]
+stop = "Aufhören"
+quit = "Beenden"
+stop-question = "Aufhören?"
+quit-question = "Willst du beenden?"
+unsaved = "Alles bisher Gemachte wird gelöscht. Es wurde keine Datei geschrieben."
+saved = "Alles bisher Gemachte wird gelöscht. Die schon gespeicherten Dateien bleiben."
+stay = "Hier bleiben"
+erase = "Beenden und löschen"
+
+[gui.env]
+passed = "Umgebung: alle Prüfungen bestanden."
+failed = "Umgebung nicht geeignet für einen echten Seed: {details}"
+question = "Dieser Computer ist nicht geeignet für einen echten Seed."
+explanation = "Der Grund steht hier unten. Zum Ausprobieren reicht es; für einen echten Seed nimm das Live-System, ohne Netzwerk."
+unlock = "Der Chip ist da: damit dein Benutzerkonto ihn bis zum Neustart lesen darf, gib im Terminal „sudo setfacl -m u:$USER:rw /dev/tpmrm0“ ein."
+back = "Zurück"
+accept = "Trotzdem weitermachen"
+
+[gui.env.short]
+network = "Netzwerk aktiv"
+swap = "Swap aktiv"
+disks = "interne Laufwerke eingehängt"
+chip-missing = "kein Generator-Chip"
+chip-denied = "Chip vorhanden, aber ohne Erlaubnis"
+
+[gui.theme]
+title = "Aussehen"
+tavolo = "Tisch"
+tavolo-chiaro = "Heller Tisch"
+scacchi = "Schach"
+scacchi-chiaro = "Helles Schach"
+
+[gui.lanes]
+12 = "12 Wörter"
+24 = "24 Wörter"
+machine = "Computer"
+chip = "Chip"
+keys = "Tastatur"
+dice = "Würfel"
+first = "zieht zuerst"
+alone = "wartet auf deinen Klick"
+drawn = "gezogen: 256 Bit"
+absent = "hier nicht lesbar"
+optional = "wenn du magst"
+skipped = "übersprungen: bleibt offen"
+estimate = "Schätzung: {bits} Bit"
+by-computer = "schlecht zu: der Computer"
+virtual = "schlecht zu: virtuelle"
+rolls = "{done} Würfe von {enough}"
+enough = "{done} Würfe: das genügt"
+
+[gui.home]
+title = "Was möchtest du tun?"
+generate = "Einen neuen Seed erzeugen"
+generate-text = "Der Computer zieht, du machst ihn stärker. Dann verwahrst oder versteckst du die Wörter."
+protect = "Einen Seed oder eine Datei schützen"
+protect-text = "Was du schon hast, kommt in ein Versteck, mit einer Karte zum Wiederfinden."
+recover = "Ein Backup wiederherstellen"
+recover-text = "Zurück zum Versteck: Tür für Tür geht auf, mit deinen Passwörtern."
+back = "Zurück zum Anfang"
+print = "Eine Karte drucken"
+print-text = "Aus einem gespeicherten Rezept: Schatzkarte, Brief oder einfaches Blatt."
+
+[gui.intro]
+ask = "Warum?"
+back = "Zurück"
+skip = "Überspringen"
+start = "Los geht’s"
+return = "Zurück zum Spiel"
+title = "Dieses Programm erzeugt deinen geheimen Schlüssel"
+title-end = "und hilft dir, wenn du willst, ihn zu verstecken."
+rule = "Jede gezogene Zahl macht ihn stärker oder lässt ihn, wie er war: nie schwächer."
+entropy = "Das Unvorhersehbare heißt Entropie: von Etappe zu Etappe wächst sie oder bleibt gleich, sie nimmt nie ab."
+key = "Wie der Schlüssel entsteht"
+machine = "Der Computer"
+machine-text = "zieht zuerst eine riesige Zahl: er allein hat schon die größte mögliche Stärke, 256 Bit."
+chip = "Der Chip,"
+chip-text = "falls vorhanden, zieht, wenn du es sagst: ein anderer Generator, um nicht nur einem zu vertrauen."
+keys = "Die Tastatur:"
+keys-text = "du drückst Tasten auf gut Glück und gibst etwas hinein, das niemand vorhersehen kann."
+dice = "Die Würfel:"
+dice-text = "du wirfst echte Würfel, die einzige Quelle außerhalb des Computers und darum die kostbarste."
+key-end = "Am Ende werden daraus 24 Wörter für dein Blatt Papier."
+hide = "Wie man ihn versteckt (nach Wunsch)"
+crypt = "Die Verschlüsselung, empfohlen:"
+crypt-text = "ein Passwort macht die Datei unlesbar. Nur dieser Schritt schützt wirklich."
+wall = "Das Bild,"
+wall-text = "wenn du es willst: die Datei verschwindet in einem beliebigen Foto."
+hatch = "Das Archiv,"
+hatch-text = "wenn du es willst: eine Datei mit einem beliebigen Namen, die Neugierige abschreckt."
+map = "Die Karte"
+map-text = "sagt, wie du alles wiederfindest. Die Passwörter nicht: die stehen nur auf deinem Blatt."
+hide-end = "Dann holst du ihn zurück: so weißt du, dass es klappt."
+maps = "Zwei Reisen, zwei Karten"
+crossroads = "Dazwischen liegt eine Kreuzung: bleib bei der Truhe und bewahre die Wörter selbst auf, oder steig hinab."
+locks = "Probier es: brich die Schlösser auf"
+locks-start = "Tippe auf ein Schloss, um es aufzubrechen."
+locks-one = "{broken} aufgebrochen, und die Truhe bleibt zu."
+locks-many = "{broken} aufgebrochen, und die Truhe bleibt zu."
+locks-keys = "Nur die Tastatur ist übrig: zu, aber niemand kann sagen, wie fest."
+locks-open = "Alle aufgebrochen: erst jetzt geht sie auf."
+locks-first = "Diebe müssen alle öffnen: ein schwaches macht die anderen nicht schwächer."
+locks-second = "Darum kann eine Etappe mehr nie schaden, auch dann nicht, wenn diese Quelle defekt wäre."
+
+[gui.intro.sea]
+title = "Zuerst zur See: der Schlüssel"
+machine = "Der Computer"
+machine-text = "zieht zuerst, schon mit der größten möglichen Stärke"
+chip = "Der Chip"
+chip-text = "ein zweiter Generator, falls vorhanden: nie nur einem vertrauen"
+keys = "Die Tastatur"
+keys-text = "etwas von dir, das niemand vorhersehen kann"
+dice = "Die Würfel"
+dice-text = "die einzige Quelle außerhalb des Computers, darum die kostbarste"
+chest = "Die Truhe"
+chest-text = "deine 24 Wörter: sie sind sicher, solange auch nur ein Schloss hält"
+
+[gui.intro.ground]
+title = "Dann unter die Erde: das Versteck"
+crypt = "Die Krypta, empfohlen"
+crypt-text = "ganz unten: ein Passwort verschlüsselt und schützt wirklich"
+wall = "Die Wand, wenn du willst"
+wall-text = "ein beliebiges Bild, das den Durchgang verbirgt"
+hatch = "Die Luke, wenn du willst"
+hatch-text = "ein beliebiges Archiv, das Neugierige abschreckt"
+map = "Die Schatzkarte"
+map-text = "sagt, wo man graben muss, enthält aber keine Passwörter"
+back = "Der Rückweg"
+back-text = "du holst den Schatz herauf: so weißt du, dass es klappt"
+
+[gui.sea]
+title = "Die Karte der Schlüssel"
+skip = "Direkt zur Truhe"
+drawn = "hat gezogen"
+both-drew = "Beide haben gezogen, der Computer und der Chip. Jetzt bist du dran, wenn du magst."
+chip-denied = "Der Computer hat gezogen. Der Chip ist da, aber dein Benutzerkonto darf ihn nicht lesen: das Schiff fährt vorbei."
+chip-failed = "Der Chip hat nicht geantwortet: an seiner Stelle hat noch einmal der Computer gezogen, und jenes Schloss bleibt offen."
+no-chip = "Der Computer hat gezogen. Der Chip ist hier nicht lesbar: das Schiff fährt vorbei, und sein Schloss bleibt offen."
+
+[gui.sea.done]
+user = "von dir gemacht"
+computer = "vom Computer"
+skipped = "übersprungen"
+
+[gui.sea.machine]
+name = "Der Computer"
+note = "zieht immer"
+hint = "Die erste Ziehung macht immer der Computer."
+go = "Weiter"
+
+[gui.sea.chip]
+name = "Der Chip"
+note = "zieht auf deinen Klick, falls da"
+hint = "Der Computer hat gezogen: 256 Bit. Jetzt der Chip, ein anderer Generator: wann er zieht, entscheidest du."
+go = "Zum Chip"
+
+[gui.sea.keys]
+name = "Die Tastatur"
+note = "wenn du magst"
+hint = "Jetzt bist du dran, wenn du magst: die Tastatur."
+go = "Zur Tastatur"
+
+[gui.sea.dice]
+name = "Die Würfel"
+note = "wenn du magst"
+hint = "Nächste Etappe: die Würfel, die einzige Quelle außerhalb des Computers."
+go = "Zu den Würfeln"
+
+[gui.sea.chest]
+name = "Die Truhe"
+note = "deine Wörter"
+hint = "Die Etappen sind geschafft: die Truhe wartet auf dich."
+go = "Zur Truhe"
+
+[gui.crossroads]
+title = "Die Kreuzung"
+ready = "Die Truhe ist voll: dein Schlüssel ist fertig, in {count} Wörtern. Wohin gehst du?"
+seen = "Du hast deine {count} Wörter schon gesehen, also ändern sie sich nicht mehr. Wohin gehst du?"
+not-final = "Keiner der beiden Wege ist endgültig: solange es keine Datei gibt, kannst du immer zu dieser Kreuzung zurück."
+dice = "Zu den Würfeln"
+back = "Zur\nKreuzung"
+stay = "Schluss"
+stay-sign = "HIER IST SCHLUSS"
+stay-note = "die Wörter bewahre ich auf"
+hide = "Verstecken"
+hide-sign = "VERSTECKEN"
+hide-note = "mit einer Schatzkarte"
+
+[gui.design]
+title = "Zeichne das Versteck"
+hint = "Die drei Türen sind schon gewählt: nimm weg, was du nicht willst, und die Karte ändert sich mit."
+image-alone = "Ohne Luke lass das Bild, wie es ist: Chats, soziale Netze und Online-Alben wandeln es um, der Schatz ist dann weg."
+bare = "Ohne die Krypta schützt nichts wirklich: wer die Datei findet, kann am Ende alles lesen."
+nothing = "So gibt es keine einzige Tür: wähle mindestens einen Schritt."
+go = "Hinab"
+back = "Zurück zur Zeichnung"
+crypt = "Verschlüsselt alles mit Passwort."
+crypt-role = "Schützt wirklich: empfohlen."
+wall = "Steckt alles in ein Bild von dir."
+wall-role = "Versteckt: man sieht nur das Bild."
+hatch = "Schließt alles in ein Archiv."
+hatch-role = "Schreckt Neugierige ab."
+
+[gui.design.missing]
+crypt = "Empfohlen: nur sie schützt."
+hatch = "Empfohlen: schützt das Bild."
+
+[gui.design.passwords]
+1 = "Ein Passwort für das Blatt. Ohne es ist der Schatz verloren."
+2 = "Zwei Passwörter für das Blatt: eines pro Tür. Fehlt eines, ist der Schatz verloren."
+3 = "Drei Passwörter für das Blatt: eines pro Tür. Fehlt eines, ist der Schatz verloren."
+
+[gui.same-password]
+title = "Dieses Passwort öffnet schon eine andere Tür"
+envelope = "Es ist dasselbe wie bei der Krypta. Wer es sucht, probiert es hier, wo es viel schneller geht: so schützt die Krypta weniger."
+png = "Es ist dasselbe wie bei der Wand: wer eine öffnet, öffnet beide."
+how = "Das Programm merkt sich keine Passwörter: es hat dieses nur an den schon geschlossenen Türen probiert."
+change = "Ein anderes wählen (empfohlen)"
+keep = "Trotzdem dieses nehmen"
+checking = "Ich prüfe, ob es schon eine andere Tür öffnet…"
+
+[gui.bare]
+title = "Willst du wirklich auf die Krypta verzichten?"
+risk = "Ein Bild und ein Archiv verstecken, sie schützen nicht: wer die Datei findet und ihre Passwörter errät, liest sofort, was darin ist. Mit einem Computer und ernster Absicht ist das viel leichter als mit der Krypta."
+advice = "Die Krypta ist die einzige Tür, die auch solchen Angriffen standhalten soll. Sie kostet ein Passwort mehr auf dem Blatt."
+back = "Krypta wieder einbauen (empfohlen)"
+go = "Ohne sie weitermachen"
+
+[gui.ground]
+title = "Das Versteck"
+crypt = "Die Krypta"
+wall = "Die Wand"
+hatch = "Die Luke"
+file = "Die Datei"
+map = "Die Karte"
+chest = "Die Truhe"
+open = "offen"
+
+[gui.ground.note]
+crypt = "Verschlüsselung"
+wall = "ein Bild"
+hatch = "ein Archiv"
+file = "das Backup"
+map = "das Rezept"
+chest = "ohne Tür"
+
+[gui.ground.done]
+crypt = "abgeschlossen"
+wall = "bemalt"
+hatch = "geschlossen"
+file = "gespeichert"
+map = "gezeichnet"
+
+[gui.ground.hint]
+crypt = "Der Schatz soll versteckt werden. Es beginnt ganz unten: die Krypta, die einzige, die wirklich schützt."
+wall = "Der Schacht ist zu. Auf dem Weg nach oben wird die Wand bemalt: ein Bild, das den Durchgang verbirgt."
+hatch = "Fast an der Oberfläche kommt die Luke: ein Archiv, das ganz gewöhnlich aussieht."
+file = "Das Versteck ist fertig. Draußen bleibt dir eine einzige Sache in der Hand: eine Datei."
+map = "Du stehst genau über dem Schatz: es fehlt nur die Karte, um ihn wiederzufinden."
+
+[gui.ground.first]
+wall = "Die Truhe bleibt unten, ohne Tür. Auf dem Weg nach oben wird die Wand bemalt: ein Bild, das sie verbirgt."
+hatch = "Die Truhe bleibt unten, ohne Tür. Fast an der Oberfläche kommt die Luke: ein Archiv."
+
+[gui.ground.go]
+crypt = "Hinab zur Krypta"
+wall = "Zur Wand"
+hatch = "Zur Luke"
+file = "Mit der Datei hinaus"
+map = "Die Karte zeichnen"
+
+[gui.boxes]
+both = "{what}: {role}"
+said = "Was man beim Graben findet, von außen nach innen. Nur die Krypta schützt wirklich: der Rest versteckt."
+said-one = "Was man beim Graben findet: eine einzige Tür, aber die, die wirklich schützt."
+said-bare = "Was man beim Graben findet, von außen nach innen. Ohne die Krypta schützt nichts wirklich."
+said-back = "Von außen nach innen, eine Tür nach der anderen. Die Passwörter stehen nur auf deinem Blatt."
+unknown = "noch zu entdecken"
+crypt = "ein Passwort"
+crypt-role = "schützt wirklich"
+wall = "ein Bild"
+wall-role = "versteckt"
+hatch = "ein Archiv"
+hatch-role = "hält Neugierige fern"
+chest = "unverschlüsselt: sofort lesbar"
+
+[gui.boxes.kind]
+words = "8 Wörter"
+code = "ein Code"
+own = "dein Passwort"
+
+[gui.game]
+alone = "Mach du es"
+alone-note = "besser, wenn du spielst"
+
+[gui.keys]
+title = "Drück Tasten auf gut Glück"
+hint = "Wörter, Sätze oder beliebige Tasten: ganz ohne Plan ist es noch besser. Je länger, desto besser."
+empty = "Fang an zu tippen"
+
+[gui.dice]
+title = "Wirf die Würfel"
+real = "Echte Würfel"
+virtual = "Virtuelle Würfel"
+real-hint = "Am besten Casinowürfel. Wirf bis zu fünf auf einmal und drück dann die geworfenen Augen, eine Zahl nach der anderen."
+virtual-hint = "Bis zu {limit} Würfe. Der Wert kommt vom Computer: von dir kommt der Augenblick, in dem du drückst."
+real-count = "echte"
+virtual-count = "virtuelle von {limit}"
+password-count = "Würfe von {enough}"
+empty = "Hier enden die Würfe: 100 echte genügen allein für 24 Wörter, 50 für 12."
+password-empty = "Hier enden die Würfe: {enough} genügen allein für das Passwort."
+roll = "Tippe auf den Würfel"
+roll-note = "wann du willst, so oft du willst"
+
+[gui.played-by]
+user = "du"
+computer = "der Computer"
+skipped = "nein"
+
+[gui.length]
+title = "Wie viele Wörter?"
+intro = "Die Wörter gehen an den folgenden Befehl, ohne auf dem Bildschirm zu erscheinen."
+12 = "128 Bit, schon außer Reichweite roher Rechenkraft."
+24 = "256 Bit, der größte Spielraum."
+
+[gui.words]
+title = "Deine Wörter"
+mine-note = "Schreib sie auf Papier: wenn du gehst, vergisst das Programm sie."
+mine-detail = "Ab jetzt bewahrst du sie auf. Keine Fotos und keine Dateien auf dem Computer."
+found = "Der wiedergefundene Schatz"
+found-note = "Der Rückweg hat geklappt: die Datei ist aufgegangen."
+found-detail = "Karte und Blatt funktionieren: diese Wörter kannst du benutzen. Wenn du gehst, vergisst das Programm sie."
+found-dark = "Das Blatt funktioniert, auch ohne Karte: diese Wörter kannst du benutzen. Wenn du gehst, vergisst das Programm sie."
+damaged-note = "Achtung: {problem}."
+damaged-detail = "Die Wörter sind trotzdem zu sehen: sie könnten die einzige Kopie sein. Prüfe sie eines nach dem anderen."
+covered = "Verdeckt. Achte vor dem Aufdecken darauf, dass niemand den Bildschirm sieht."
+by-itself = "Verdeckt sich am Ende der Zeit von selbst."
+more = "Mehr Zeit"
+more-note = "{seconds} Sekunden"
+no-photos = "Fotografiere den Code nicht mit einem Gerät, das im Netz ist."
+uncover = "Aufdecken"
+cover = "Verdecken"
+qr = "QR-Code"
+copy = "Kopieren"
+copy-note = "die Wörter"
+copied = "Die Wörter sind für {seconds} Sekunden in der Zwischenablage."
+copied-detail = "Solange kann jedes offene Programm sie lesen. Danach verschwinden sie von selbst, auch wenn du dieses Programm schließt."
+take-back = "Entfernen"
+take-back-note = "die Kopie"
+returned = "Die Wörter sind nicht mehr in der Zwischenablage."
+returned-detail = "Wenn du sie noch brauchst, kopiere sie noch einmal."
+plain = "Wörter"
+check = "Prüfen"
+check-some = "Drei zufällige Wörter"
+check-all = "Alle Wörter"
+done = "Fertig"
+
+[gui.words.codes]
+numbers = "Mit den Nummern (SeedQR)"
+words = "Mit den Wörtern"
+
+[gui.words.code]
+numbers = "Das ist ein SeedQR: statt jedes Wortes steht darin seine Nummer in der BIP39-Liste, mit vier Ziffern. Eine Wallet, die SeedQR liest, findet die {count} Wörter wieder; ein gewöhnlicher Leser zeigt nur die Zahl."
+words = "Das sind die {count} Wörter, durch Leerzeichen getrennt. Jeder QR-Code-Leser zeigt sie vollständig."
+
+[gui.secret]
+title = "Das Passwort der Krypta"
+close = "Schließen"
+words = "Schreib diese 8 Wörter auf das Blatt: auf dem Rückweg öffnen sie die Krypta."
+words-detail = "Danach vergisst das Programm sie. Im Zweifel drück „Prüfen“, bevor du schließt."
+code = "Schreib diesen Code auf das Blatt: auf dem Rückweg öffnet er die Krypta."
+code-detail = "Danach vergisst das Programm ihn. Groß- und Kleinschreibung ist egal. Im Zweifel drück „Prüfen“."
+letters = "Die Buchstaben i, l, o, u kommen nie vor: wenn du einen siehst, ist es 1 oder 0."
+
+[gui.retype]
+title = "Prüfe das Blatt"
+intro = "Gib das Passwort noch einmal ein, vom Blatt abgelesen, nicht auswendig. Jetzt lässt sich ein Fehler beheben; später nicht mehr."
+back = "Zurück"
+right = "Es stimmt: das Blatt wird die Krypta öffnen."
+right-detail = "Jetzt kannst du sie schließen."
+wrong = "Es stimmt nicht überein."
+wrong-detail = "Deck das Passwort noch einmal auf und geh das Blatt durch, Buchstabe für Buchstabe."
+
+[gui.own]
+intro = "Mindestens {least} Zeichen. Ein Satz, den nur du benutzen würdest, ist besser als ein kompliziertes Wort."
+short = "{count} Zeichen, nötig sind mindestens {least}"
+enough = "{count} Zeichen: die Länge ist in Ordnung"
+
+[gui.check]
+title = "Prüfung der Abschrift"
+intro = "Lies auf dem Blatt nach und gib die verlangten Wörter ein."
+word = "Wort {number}"
+back = "Zurück zu den Wörtern"
+verify = "Prüfen"
+right = "Die Abschrift ist richtig."
+right-detail = "Auf dem Blatt stehen genau diese Wörter."
+wrong = "Wort {numbers} stimmt nicht."
+many-wrong = "Die Wörter {numbers} stimmen nicht."
+wrong-detail = "Deck sie noch einmal auf und verbessere das Blatt."
+
+[gui.enter]
+title = "Gib die Wörter des Seeds ein"
+intro = "Eines nach dem anderen: die ersten Buchstaben genügen, dann Enter."
+placeholder = "Nächstes Wort"
+undo = "Letztes entfernen"
+unknown = "Kein Wort der Liste fängt so an."
+partial = "{count} Wörter. Nötig sind 12 oder 24."
+valid = "{count} Wörter, Prüfung bestanden."
+invalid = "{count} Wörter, aber die Prüfsumme stimmt nicht: sieh die Abschrift noch einmal durch."
+
+[gui.content]
+title = "Was möchtest du schützen?"
+words = "Einen Seed"
+words-text = "Gib die 12 oder 24 Wörter ein, die du schon hast."
+file = "Eine Datei"
+file-text = "Irgendeine Datei, mit denselben Schichten."
+choose = "Wähle die Datei, die geschützt werden soll"
+
+[gui.kind]
+title = "Womit schließt du die Krypta?"
+intro = "Damit geht sie wieder auf, auch in vielen Jahren. Ohne es ist der Schatz verloren."
+words = "8 Wörter (empfohlen)"
+words-text = "Das Programm erzeugt sie. Niemand kann alle durchprobieren, auch nicht mit großen Mitteln."
+code = "Ein Code mit 18 Zeichen"
+code-text = "Das Programm erzeugt ihn. Stark wie die 8 Wörter, schneller geschrieben."
+own = "Ein eigenes Passwort"
+own-text = "Mindestens 14 Zeichen. Du merkst es dir leichter, aber niemand kann dir sagen, wie stark es ist."
+dice = "Dem Passwort des Programms echte Würfel beimischen"
+advanced = "Erweiterte Einstellungen"
+strength = "Streckung des Passworts"
+argon2id = "Argon2id, {memory:g} GiB Speicher"
+scrypt = "scrypt, {memory:g} GiB Speicher"
+
+[gui.password]
+first = "Passwort"
+second = "Passwort wiederholen"
+
+[gui.cover]
+title = "Wähle das Bild"
+intro = "Es wird die Wand: wer hinsieht, sieht nur das. Nötig ist ein Farbfoto mit mindestens {pixels} Pixeln: die eines Handys sind gut. Am besten ein eigenes, das du nie jemandem geschickt hast."
+good = "{width} × {height} · gut, ich nehme eine kleinere Kopie"
+preparing = "Ich bereite das Bild vor…"
+impossible = "Hier lässt sich keine Wand bauen"
+go-back = "Geh zurück und nimm die Wand aus der Zeichnung: die Krypta schützt trotzdem."
+password-title = "Passwort der Wand"
+password-intro = "Damit findest du die im Bild versteckten Daten wieder. Wähle es selbst und schreib es auf das Blatt."
+password-bare = "Ohne die Krypta zählt dieses Passwort viel mehr: wer es errät, kommt an den Inhalt. Mach es lang, mindestens 14 Zeichen, und schreib es auf das Blatt."
+
+[gui.container]
+title = "Welche Luke?"
+intro = "Wer sie öffnet, soll etwas Glaubhaftes finden: wähle einen unauffälligen Namen."
+7z = "7z-Archiv: verbirgt auch den Dateinamen (empfohlen)"
+zip = "zip-Archiv: der Dateiname bleibt sichtbar"
+name = "Name der Datei darin"
+password-title = "Passwort der Luke"
+password-intro = "Es darf einfach sein: es soll nur Neugierige abschrecken. Nimm nicht noch einmal das der Wand. Schreib es auf das Blatt."
+password-bare = "Ohne die Krypta zählt dieses Passwort viel mehr: wer es errät, kommt an den Inhalt. Mach es lang, mindestens 14 Zeichen, anders als das der Wand, und schreib es auf das Blatt."
+
+[gui.recipe]
+title = "Was darf die Karte sagen?"
+intro = "Die Karte ist das Rezept des Backups: sie sagt, welche Türen es gibt und in welcher Reihenfolge sie aufgehen, ohne Passwörter. Sie hilft allen, die in vielen Jahren zurückkommen müssen."
+fingerprint = "Auch den Fingerprint des Seeds aufschreiben, um ihn auf dem Rückweg zu erkennen"
+location = "Wo du die Datei aufbewahren wirst (freiwillig, eine sehr heikle Angabe)"
+location-hint = "Leer lassen, wenn nicht nötig"
+
+[gui.treasure]
+choose = "Wähle das Rezept"
+choose-intro = "Es ist die Datei, die auf .md endet, gespeichert mit dem Backup oder danach. Passwörter stehen nicht darin: es wird ein Blatt zum Drucken oder zum Speichern als PDF."
+title = "Deine Schatzkarte"
+intro = "Es ist das Rezept des Backups: es sagt, wie man es wieder öffnet, enthält aber kein einziges Passwort."
+map = "Schatzkarte"
+map-text = "mit der Feder auf Pergament gezeichnet"
+letter = "Getippter Brief"
+letter-text = "an alle, die zurückkommen müssen, vielleicht dich"
+plain = "Einfaches Blatt"
+plain-text = "das Wesentliche, mit wenig Tinte"
+page = "{number} von {count}"
+two-files = "Rezept und PDF"
+no-printer = "Hier gibt es keinen Drucker: speichere das PDF und drucke es an einem anderen Computer."
+printer = "Wenn du von hier druckst, können Computer und Drucker eine Kopie behalten."
+closer = "Zum Vergrößern antippen"
+farther = "Zum Verkleinern antippen"
+printed = "An den Drucker geschickt."
+not-printed = "Das Drucken hat nicht geklappt: speichere das PDF und drucke es mit einem anderen Programm."
+saved = "Gespeichert: {path}"
+job = "Blatt"
+print = "Drucken"
+save = "Karte speichern"
+only-pdf = "Nur das PDF"
+save-pdf = "PDF speichern"
+
+[gui.treasure.sheet]
+a4 = "A4"
+a5 = "A5"
+a6 = "A6"
+letter = "Letter"
+
+[gui.treasure.size]
+a4 = "21 × 29,7 cm"
+a5 = "14,8 × 21 cm"
+a6 = "10,5 × 14,8 cm"
+letter = "21,6 × 27,9 cm"
+
+[gui.treasure.file-name]
+map = "karte"
+letter = "brief"
+plain = "blatt"
+
+[gui.paper]
+title = "Karte eines Backups"
+map-title = "Die Schatzkarte"
+plain-title = "Wie sich dieses Backup wieder öffnen lässt"
+intro = "Hier steht, welche Türen es gibt und in welcher Reihenfolge sie aufgehen. Die Passwörter stehen nicht hier: sie sind auf einem anderen Blatt. Mit dem Programm Ital8SeedTools genügt „Ein Backup wiederherstellen“."
+start = "Hier geht es los"
+file = "Suche die Datei „{file}“."
+location = "Hier findest du sie: {location}."
+hatch = "Öffne die Luke"
+wall = "Schau hinter die Wand"
+crypt = "Tritt in die Krypta"
+treasure = "Der Schatz"
+fingerprint = "Fingerprint {fingerprint}."
+encryption = "Verschlüsselung {kdf}, {memory} GiB."
+bare = "Er ist nicht verschlüsselt: sind die Türen offen, ist er sofort lesbar."
+image-alone = "Dieses Bild muss bleiben, wie es ist: umgewandelt, verkleinert oder in einem Chat verschickt, verliert es die Daten."
+warning = "Bewahre dieses Blatt nie zusammen mit der Datei auf."
+by-hand = "Für alle, die es ohne das Programm öffnen"
+by-hand-text = "Gängige Werkzeuge und die Anleitung zur Wiederherstellung von Hand aus dem Projekt Ital8SeedTools genügen. Das sind die Schichten, von außen nach innen, mit den nötigen Werten."
+made = "Erstellt am {created} mit ital8-seed-tools {version}, Commit {commit}."
+libraries = "Bibliotheken: {libraries}."
+date = "{day}. {month} {year}"
+months = "Januar Februar März April Mai Juni Juli August September Oktober November Dezember"
+numbers = "eine zwei drei vier fünf sechs"
+
+[gui.paper.content]
+seed-json = "Er besteht aus Wörtern."
+file = "Die Datei, die du geschützt hast."
+unknown = "Das, was du geschützt hast."
+
+[gui.paper.need]
+7z-outer = "Es ist ein 7z-Archiv. Nötig ist das Passwort der Luke."
+zip-outer = "Es ist ein zip-Archiv. Nötig ist das Passwort der Luke."
+png-lsb-perm = "Da hängt ein Bild, mit Daten darin. Nötig ist das Passwort der Wand."
+
+[gui.paper.kind]
+words = "Nötig sind die 8 Wörter."
+code = "Nötig ist der Code mit 18 Zeichen."
+own = "Nötig ist das von dir gewählte Passwort mit mindestens 14 Zeichen."
+unknown = "Nötig ist das Passwort der Krypta."
+
+[gui.paper.letter]
+greeting = "An mich morgen, oder an wen auch immer an meiner Stelle:"
+named = "in einer Datei namens „{file}“ (falls sie inzwischen nicht umbenannt wurde) habe ich etwas versteckt, das mir sehr am Herzen liegt."
+unnamed = "in einer Datei habe ich etwas versteckt, das mir sehr am Herzen liegt."
+location = "Hier findest du sie: {location}."
+passwords = "Zum Öffnen braucht es die Datei und das Blatt mit den Passwörtern. In diesem Brief steht kein Passwort, und das ist kein Versehen."
+one-door = "Es gibt nur eine Tür:"
+doors = "Es sind {count} Türen, und sie gehen in dieser Reihenfolge auf:"
+treasure = "Ganz unten liegt der Schatz: {treasure}"
+words = "ein Schatz aus Wörtern."
+program = "Wenn du das Programm Ital8SeedTools noch hast, wähle „Ein Backup wiederherstellen“: es öffnet eine Tür nach der anderen und fragt nur nach den Passwörtern. Wenn nicht, keine Sorge: weiter unten steht, wie es von Hand geht."
+warning = "Eine letzte Sache: lass diesen Brief nie zusammen mit der Datei liegen."
+farewell = "Viel Glück,"
+signature = "ich, heute"
+postscript = "PS: Für alle, die es ohne das Programm öffnen."
+
+[gui.save]
+backup-title = "Wo speichere ich die Datei?"
+backup-intro = "Alles, was du gebaut hast, steckt in einer einzigen Datei. Wähle einen USB-Stick: sie wird geschrieben und dann noch einmal gelesen."
+recipe-title = "Wo speichere ich die Karte?"
+recipe-intro = "Auf einem anderen USB-Stick: neben der Datei verrät sie, wo man graben muss. Daneben wird auch die Druckseite als PDF gespeichert."
+pdf-title = "Wo speichere ich das PDF?"
+pdf-intro = "Das Blatt, wie du es siehst, zum Drucken, wann du willst. Neben der Datei verrät es, wo man graben muss."
+file-title = "Wo speichere ich die wiedergefundene Datei?"
+file-intro = "Es ist kein Seed, sondern eine Datei mit {size}. Sie wird unverschlüsselt geschrieben."
+volatile = "Dieser Ordner liegt im Arbeitsspeicher: beim Ausschalten verschwindet die Datei."
+same-device = "Datei und Karte sind auf demselben Gerät: wer das eine findet, findet auch das andere."
+warning = "Bist du sicher?"
+anyway = "Trotzdem hier speichern"
+change = "Anderen Ort wählen"
+writing = "Ich schreibe und lese zum Vergleich noch einmal…"
+
+[gui.names]
+recipe = "rezept"
+backup = "backup"
+content = "inhalt"
+image = "bild"
+recovered = "wiederhergestellt"
+
+[gui.taken]
+title = "Gibt es schon. Überschreiben?"
+one = "„{names}“ gibt es schon in {folder}."
+many = "Es gibt schon „{names}“ in {folder}."
+lost = "Beim Überschreiben geht das Alte für immer verloren. War es ein Backup, vergewissere dich, dass du ein anderes hast."
+back = "Namen ändern"
+overwrite = "Überschreiben"
+keep = "Beide behalten"
+keep-note = "gespeichert als {name}"
+
+[gui.files]
+no-sticks = "Kein USB-Stick"
+home = "Persönlicher Ordner"
+desktop = "Schreibtisch"
+documents = "Dokumente"
+downloads = "Downloads"
+pictures = "Bilder"
+root = "Ganzer Computer"
+empty = "Dieser Ordner ist leer."
+empty-pictures = "Hier gibt es keine PNG- oder JPEG-Bilder."
+drop = "Zieh ein Bild hierher"
+drop-or = "oder wähle es rechts aus"
+not-dropped = "Es lässt sich nur eine Datei hierher ziehen, die auf diesem Computer liegt."
+none = "Keine Datei gewählt"
+chosen = "Gewählt: {name}"
+name = "Dateiname"
+save = "Speichern"
+eject = "Auswerfen"
+ejected = "{name}: jetzt kannst du den USB-Stick abziehen."
+mount-failed = "USB-Stick nicht verfügbar: {reason}"
+unreadable = "Nicht lesbar: {reason}"
+
+[gui.files.order]
+title = "In welcher Reihenfolge"
+name-up = "Name, A–Z"
+name-down = "Name, Z–A"
+changed-down = "Neueste zuerst"
+changed-up = "Älteste zuerst"
+kind-up = "Typ, A–Z"
+kind-down = "Typ, Z–A"
+size-down = "Größte zuerst"
+size-up = "Kleinste zuerst"
+
+[gui.recover]
+title = "Wähle das Backup"
+intro = "Die versteckte Datei: ein Archiv, ein Bild oder ein Umschlag."
+recipe-title = "Hast du die Schatzkarte?"
+recipe-intro = "Es ist die Datei des Rezepts: sie sagt, welche Türen es gibt und in welcher Reihenfolge sie aufgehen. Ohne sie geht es im Dunkeln: das Programm entdeckt eine Tür nach der anderen."
+no-recipe = "Nein, ich taste mich vor"
+
+[gui.return]
+title = "Der Rückweg"
+treasure = "Der Schatz"
+first = "Der Weg geht rückwärts. Die Karte sagt, wohin, das Blatt öffnet die Türen."
+right = "Die Tür ist offen: das Passwort auf dem Blatt stimmt. Weiter geht’s."
+dark = "Ohne Karte geht es im Dunkeln: das Programm sieht sich die Datei an und findet die nächste Tür."
+dark-more = "Eine Tür ist offen. Dahinter ist noch etwas, aber du weißt noch nicht, was."
+last = "Die letzte Tür ist offen: die Truhe steht vor dir."
+last-bare = "Alle Türen sind offen. Eine Krypta gibt es nicht: die Truhe steht ganz unten und geht von selbst auf."
+
+[gui.return.go]
+crypt = "Zur Krypta"
+wall = "Zur Wand"
+hatch = "Zur Luke"
+dark = "Weiter im Dunkeln"
+treasure = "Truhe öffnen"
+
+[gui.open]
+image-title = "Es ist ein Bild"
+image-text = "Ein Bild verrät nicht, ob es etwas versteckt. Sollen wir dahinter nachsehen?"
+image-yes = "Ja, versuchen"
+image-no = "Nein, diese Datei habe ich gesucht"
+
+[gui.door]
+7z = "Es ist ein 7z-Archiv, verschlossen. Gib das Passwort der Luke ein, vom Blatt abgelesen."
+zip = "Es ist ein zip-Archiv, verschlossen. Gib das Passwort der Luke ein, vom Blatt abgelesen."
+png = "Hinter diesem Bild ist ein Durchgang. Gib das Passwort der Wand ein, vom Blatt abgelesen."
+envelope = "Die letzte Tür, die echte. Gib das Passwort der Krypta ein, vom Blatt abgelesen."
+wrong = "die Tür geht nicht auf: {problem}. Lies das Blatt noch einmal, Buchstabe für Buchstabe, und versuch es erneut."
+stop = "Hier aufhören"
+again = "Von vorn anfangen"
+
+[gui.door.kind]
+words = "Es sind 8 Wörter, durch Leerzeichen getrennt."
+code = "Es ist ein Code mit 18 Zeichen."
+own = "Es ist ein von dir gewähltes Passwort."
+
+[gui.door.lost]
+new = "Wenn das Blatt falsch ist, kennt dieses Passwort niemand mehr: das Programm hat es schon vergessen. Verloren ist aber nichts: auf diesem Schlüssel liegt noch kein Cent. Fang von vorn an und erzeuge einen anderen; die eben gespeicherten Dateien kannst du wegwerfen."
+copy = "Wenn das Blatt falsch ist, kennt dieses Passwort niemand mehr: das Programm hat es schon vergessen. Verloren ist aber nichts: das Original hast du noch. Fang von vorn an; die eben gespeicherten Dateien kannst du wegwerfen."
+old = "Wenn das Blatt falsch ist, kennt dieses Passwort niemand mehr, auch das Programm nicht. Probiere Buchstaben, die man leicht verwechselt, oder suche eine andere Kopie des Blattes."
+
+[gui.door.open]
+crypt = "Krypta öffnen"
+wall = "Bild beiseiteschieben"
+hatch = "Luke öffnen"
+
+[gui.buried]
+title = "Der Schatz ist versteckt"
+intro = "Gespeichert und zur Kontrolle noch einmal gelesen: Namen und Orte stehen hier unten. Das Programm hat vergessen, was darin ist, und auch die Passwörter: es kann sie niemandem mehr zeigen, nicht einmal dir."
+now = "Ich hole ihn jetzt zurück (empfohlen)"
+now-text = "Geh den Weg rückwärts, mit dem Blatt in der Hand. So siehst du den Schatz wieder und weißt, dass das Versteck funktioniert."
+later = "Ich komme ein andermal wieder"
+later-text = "Datei, Karte und Blatt genügen. Aber solange du den Rückweg nicht probiert hast, verlass dich nicht auf dieses Versteck."
+
+[gui.finish]
+title = "Fertig"
+intro = "Die Geheimnisse dieser Sitzung wurden im Speicher des Programms überschrieben."
+fingerprint = "Fingerprint des Seeds, zum Notieren"
+created = "Erstellt am"
+backup = "Datei"
+recipe = "Karte"
+sheet = "Zum Drucken"
+file = "Wiedergefundene Datei"
+on-paper = "Jetzt stehen die Wörter nur noch auf deinem Blatt."
+not-tried = "Der Rückweg ist noch nicht probiert: bevor du dich auf dieses Versteck verlässt, geh ihn über „Ein Backup wiederherstellen“."
+bare = "Dieses Backup ist nicht verschlüsselt, nur versteckt: bewahre es auf wie das Original."
+image-alone = "Lass das Bild, wie es ist: wenn du es umwandelst, verkleinerst oder in einem Chat verschickst, geht der Schatz verloren. Zum Weitergeben pack es vorher in ein Archiv."
+memory = "Um jede Spur aus dem Speicher zu löschen, schalte den Computer aus."
+again = "Noch ein Vorgang"
+
+[argparse]
+"usage: " = "Aufruf: "
+"positional arguments" = "Argumente"
+"options" = "Optionen"
+"%(prog)s: error: %(message)s\n" = "%(prog)s: %(message)s\n"
+"argument %(argument_name)s: %(message)s" = "%(argument_name)s: %(message)s"
+"expected one argument" = "der Wert fehlt"
+"the following arguments are required: %s" = "fehlende Argumente: %s"
+"unrecognized arguments: %s" = "unbekannte Argumente: %s"
+"invalid choice: %(value)r (choose from %(choices)s)" = "ungültiger Wert: %(value)r (mögliche Werte: %(choices)s)"
+"ignored explicit argument %r" = "diese Option hat keinen Wert: %r"

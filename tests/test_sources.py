@@ -182,12 +182,14 @@ def test_language(config, monkeypatch):
     user, _ = config
     user.write_text('language = "en"\n[stego]\nmin_pixels = 7\n')
     assert settings.load() == (settings.Settings(7, language="en"), [])
-    user.write_text('language = "fr"\n')
+    user.write_text('language = "eo"\n')
     loaded, warnings = settings.load()
     assert loaded.language == "it" and len(warnings) == 1 and "language" in warnings[0]
     monkeypatch.setattr(messages, "_language", "it")
     messages.speak("en")
     assert messages.text("gui.next") == "Next" and messages.spoken() == "en"
+    messages.speak("fr")  # one text inside another: the space before the colon is not taken for something suspicious
+    assert "\N{REPLACEMENT CHARACTER}" not in messages.text("cli.unverified", problem=messages.text("error.checksum"))
     messages.speak("it")
     assert messages.text("gui.next") == "Avanti"
 

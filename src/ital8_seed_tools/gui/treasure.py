@@ -162,12 +162,9 @@ def _in_letters(count: int) -> str:
 
 # --- the map --------------------------------------------------------------------------
 
-OLD = "Libre Baskerville"
-
-
 def _map(value: recipe.Recipe, sheet: Sheet) -> Paper:
     """The ground cut open, drawn with a pen: beside every door, what opens it."""
-    writer = Writer(sheet, OLD, 9.6, INK, spacing=1.2)
+    writer = Writer(sheet, text("gui.font.serif"), 9.6, INK, spacing=1.2)
     rose, title = 66 * sheet.scale, writer.lay(f"<b>{text('gui.paper.map-title')}</b>", 2.3)
     intro = writer.lay(f"<i>{text('gui.paper.intro')}</i>", 1, writer.width - rose - writer.size)
 
@@ -351,7 +348,7 @@ def _parchment(c: cairo.Context, paper: Paper, number: int) -> None:
     board.fill(c, INK, 0.6)
     if len(paper) > 1:
         board.disc(c, w / 2, h - 0.59 * m, 0.24 * m, SKIN_LIGHT)
-        board.write(c, f"{number + 1}/{len(paper)}", w / 2, h - 0.59 * m, 8.5 * sheet.scale, INK, OLD)
+        board.write(c, f"{number + 1}/{len(paper)}", w / 2, h - 0.59 * m, 8.5 * sheet.scale, INK, text("gui.font.serif"))
 
 
 # --------------------------------------------------------------------------------------
