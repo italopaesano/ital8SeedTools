@@ -90,7 +90,7 @@ pkgs.testers.runNixOSTest {
 
     # --- eyes ------------------------------------------------------------------
 
-    def tokens():
+    def tokens(scale=3):
         """Words on the screen with their centre, read as they are, in negative, and once more the strip at the bottom."""
         found = []
         # A pointer resting on a button spoils the reading of everything around it: away with it.
@@ -99,11 +99,11 @@ pkgs.testers.runNixOSTest {
         time.sleep(0.2)
         with machine._managed_screenshot() as shot:
             for top, extra in ((0, []), (0, ["-negate"]), (690, [])):
-                run("magick", shot, "-crop", f"{WIDTH}x{HEIGHT - top}+0+{top}", "+repage", "-colorspace", "gray", "-resize", "300%", *extra, here / "big.png")
+                run("magick", shot, "-crop", f"{WIDTH}x{HEIGHT - top}+0+{top}", "+repage", "-colorspace", "gray", "-resize", f"{round(100 * scale)}%", *extra, here / "big.png")
                 table = run("tesseract", here / "big.png", "-", "-l", "ita+eng", "--psm", "11", "tsv").decode()
                 for row in csv.DictReader(io.StringIO(table), delimiter="\t", quoting=csv.QUOTE_NONE):
                     if (row["text"] or "").strip() and float(row["conf"]) > 20:
-                        x, y = ((int(row[a]) + int(row[b]) / 2) / 3 for a, b in (("left", "width"), ("top", "height")))
+                        x, y = ((int(row[a]) + int(row[b]) / 2) / scale for a, b in (("left", "width"), ("top", "height")))
                         found.append((row["text"].strip(), x, top + y))
         return found
 
@@ -201,8 +201,8 @@ pkgs.testers.runNixOSTest {
         left, top = on_board(48, 150)
         width, bottom = 864 * SCALE / columns, on_board(0, 500)[1]
         found = []
-        for _ in range(4):  # a word can be missed: it is looked for again, before the countdown ends
-            for text, x, y in tokens():
+        for scale in (3, 2.4, 4, 2, 3.5):  # a word can be missed: it is looked for again, larger or smaller, before the countdown ends
+            for text, x, y in tokens(scale):
                 if re.fullmatch(r"[a-z]{3,8}", text) and top < y < bottom and x > left:
                     close = difflib.get_close_matches(text, WORDS, 1, 0.6)
                     if close and not any(abs(x - a) < 40 and abs(y - b) < 20 for a, b, _ in found):  # read twice
