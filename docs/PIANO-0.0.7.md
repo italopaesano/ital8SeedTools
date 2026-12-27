@@ -26,7 +26,7 @@
 - [x] **1.5** Prove: ogni pagina in ogni lingua, ogni foglio in ogni lingua, tutte le lettere nei caratteri, un viaggio intero per lingua
 - [x] **2.1** Icona nuova, e voce del menu nelle sette lingue
 - [x] **2.2** Avviso di GTK sul terminale, tolto alla radice
-- [ ] **1.6** Verifica completa, immagine live compresa
+- [x] **1.6** Verifica completa, immagine live compresa
 - [ ] **1.7** Lettura di chi parla quelle lingue
 - [ ] **1.8** Ok del maintainer per `main`
 
