@@ -13,7 +13,7 @@ dev/interfaccia.sh               # le prove della finestra: meno di dieci minuti
 dev/interfaccia.sh two_codes     # una sola prova della finestra, per nome
 ```
 
-Alla fine `pytest` mostra una fila di puntini e `[100%]`; `dev/interfaccia.sh` scrive « passate 45 su 45 ». Se qualcosa non va compare `FAILED` con il nome della prova e il motivo.
+Alla fine `pytest` mostra una fila di puntini e `[100%]`; `dev/interfaccia.sh` scrive « passate 51 su 51 ». Se qualcosa non va compare `FAILED` con il nome della prova e il motivo.
 
 | Quando | Comando, dentro `nix develop` | Quanto dura |
 | --- | --- | --- |

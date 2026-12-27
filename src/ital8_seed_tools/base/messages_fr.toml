@@ -84,7 +84,7 @@ code = "Mot de passe : le code de 18 caractères créé par le programme. En mi
 own = "Mot de passe : celui que tu as choisi, d'au moins 14 caractères, écrit comme alors."
 
 [password]
-own-warning = "Toi seul sais à quel point il est fort : aucun programme ne peut mesurer à quel point un mot de passe inventé est prévisible. Contre un voleur ordinaire, une phrase à toi tient longtemps ; contre qui a de grands moyens, elle peut tomber vite. Dans le doute, prends les 8 mots."
+own-warning = "Personne d'autre que toi ne sait à quel point il est fort : aucun programme ne peut mesurer si un mot de passe inventé est prévisible. Contre un voleur ordinaire, une phrase à toi tient longtemps ; contre qui a de grands moyens, elle peut tomber vite. Dans le doute, prends les 8 mots."
 
 [settings]
 invalid = "réglage ignoré, valeur non valide : {key} dans {path}"
@@ -639,7 +639,7 @@ wrong = "Ça ne correspond pas."
 wrong-detail = "Découvre de nouveau le mot de passe et recontrôle la feuille, lettre par lettre."
 
 [gui.own]
-intro = "Au moins {least} caractères. Une phrase que toi seul utiliserais vaut mieux qu'un mot compliqué."
+intro = "Au moins {least} caractères. Une phrase que personne d'autre n'utiliserait vaut mieux qu'un mot compliqué."
 short = "{count} caractères, il en faut au moins {least}"
 enough = "{count} caractères : la longueur y est"
 
