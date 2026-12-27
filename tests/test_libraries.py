@@ -90,10 +90,22 @@ def test_a_new_set_of_libraries(tool, capsys):
     """A column more, for the version in progress only; and it is not enough: somebody has to write what changes."""
     run, folder = tool
     before = (folder / "docs/LIBRERIE.md").read_text("utf-8")
+    change(folder / "src/ital8_seed_tools/base/buildinfo.py", f'VERSION = "{buildinfo.VERSION}"', 'VERSION = "9.9.9"')
     change(folder / "versions.json", "1.1.3", "1.2.0")
     assert run("--scrivi") == 1 and "DA SCRIVERE" in capsys.readouterr().out
     after = (folder / "docs/LIBRERIE.md").read_text("utf-8")
     assert "|  | 1 | 2 |\n| --- | --- | --- |\n" in after and "| py7zr | 1.1.3 | 1.2.0 |" in after and "| segno | 1.6.6 | 1.6.6 |" in after
-    assert f"| {buildinfo.VERSION} | in corso | — | 2 |" in after and [line for line in before.splitlines() if "| 0.0.5 |" in line][0] in after
+    assert "| --- | --- | --- | --- |\n| 9.9.9 | in corso | — | 2 |\n" in after and [line for line in before.splitlines() if "| 0.0.5 |" in line][0] in after
     change(folder / "docs/LIBRERIE.md", "DA SCRIVERE: cosa cambia, e se i backup vecchi si aprono ancora", "py7zr più recente; i backup vecchi si aprono")
     assert run() == 0 and run("--scrivi") == 0
+
+
+@only_here
+def test_a_released_version_is_never_changed(tool, capsys):
+    """Its files have already been made with those libraries: other libraries want another version."""
+    run, folder = tool
+    before = (folder / "docs/LIBRERIE.md").read_text("utf-8")
+    change(folder / "src/ital8_seed_tools/base/buildinfo.py", f'VERSION = "{buildinfo.VERSION}"', 'VERSION = "0.0.5"')
+    change(folder / "versions.json", "1.1.3", "1.2.0")
+    assert run("--scrivi") == 1 and "è già pubblicata" in capsys.readouterr().out
+    assert (folder / "docs/LIBRERIE.md").read_text("utf-8") == before

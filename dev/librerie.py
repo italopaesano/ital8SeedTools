@@ -67,6 +67,8 @@ def con_colonna_nuova(testo: str, vere: dict[str, str], attuale: str) -> str:
              *([nome, *vecchie.get(nome, ["—"] * colonne), vere.get(nome, "—")] for nome in {**vere, **vecchie})]
     nuova = "\n".join("| " + " | ".join(riga) + " |" for riga in righe)
     testo = re.sub(r"(^## Librerie\n.*?)^\|.*?(?=\n\n)", lambda trovato: trovato[1] + nuova, testo, count=1, flags=re.MULTILINE | re.DOTALL)
+    if attuale not in {riga[0] for riga in tabella(testo, "Versioni")[1:]}:
+        testo = re.sub(r"(^## Versioni\n.*?^\| --- .*?\n)", rf"\g<1>| {attuale} | in corso | — | {numero} |\n", testo, count=1, flags=re.MULTILINE | re.DOTALL)
     testo = re.sub(rf"^(\| {re.escape(attuale)} \|.*\| )\d+ \|$", rf"\g<1>{numero} |", testo, flags=re.MULTILINE)
     return testo.rstrip("\n") + f"\n- **{numero}** — {DA_SCRIVERE}: cosa cambia, e se i backup vecchi si aprono ancora.\n"
 
@@ -79,6 +81,9 @@ def main() -> int:
     pubblicate = [riga.split()[1] for riga in storia.splitlines() if riga.startswith("## ") and "in corso" not in riga]
     attuale = re.search(r'^VERSION = "(.+)"', (RADICE / "src/ital8_seed_tools/base/buildinfo.py").read_text("utf-8"), re.MULTILINE)[1]
     if scrivi and {riga[0]: riga[-1] for riga in tabella(testo, "Librerie")[1:]} != vere:
+        if any(riga[0] == attuale and riga[2] != "—" for riga in tabella(testo, "Versioni")[1:]):
+            print(f"la versione {attuale} è già pubblicata, e la sua riga non si tocca: prima serve un numero nuovo in buildinfo.py")
+            return 1
         testo = con_colonna_nuova(testo, vere, attuale)
         documento.write_text(testo, "utf-8")
     trovati = errori(testo, vere, pubblicate, attuale)

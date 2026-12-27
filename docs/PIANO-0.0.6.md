@@ -45,7 +45,7 @@
 - [x] **4.5** Verifica completa, immagine live compresa
 - [x] **5.1** Versioni delle librerie, scritte per le persone e controllate
 - [x] **5.2** Verifica completa, immagine live compresa
-- [ ] **5.3** Ok del maintainer per `main`
+- [x] **5.3** Ok del maintainer per `main`, il 27/12/2026
 
 ## Difetti trovati e corretti
 

@@ -98,7 +98,7 @@
 - [x] **Versione 0.0.5 — Un programma che si può controllare**
   Dalle richieste del maintainer: [piano 0.0.5](PIANO-0.0.5.md), decisioni D77–D82.
 
-- [ ] **Versione 0.0.6 — Prove, e un'immagine che non parla**
+- [x] **Versione 0.0.6 — Prove, e un'immagine che non parla**
   Licenza, suite di prove estesa, nuovo modo di nascondere nell'immagine: [piano 0.0.6](PIANO-0.0.6.md), decisioni D83–D90.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
