@@ -39,11 +39,13 @@
 - [x] **3.2** Un secondo giro sulla steganografia
 - [x] **3.3** Verifica completa, immagine live compresa
 - [x] **4.1** Tolto il metodo vecchio delle immagini
-- [x] **4.2** « Copia » negli appunti, provato anche sul vero GNOME
+- [x] **4.2** « Copia » negli appunti, provato anche su GNOME e col gestore di MATE
 - [x] **4.3** Due codici QR, letti da un vero lettore
 - [x] **4.4** Ordine nelle cartelle
 - [x] **4.5** Verifica completa, immagine live compresa
-- [ ] **4.6** Ok del maintainer per `main`
+- [x] **5.1** Versioni delle librerie, scritte per le persone e controllate
+- [x] **5.2** Verifica completa, immagine live compresa
+- [ ] **5.3** Ok del maintainer per `main`
 
 ## Difetti trovati e corretti
 
@@ -66,6 +68,9 @@ Da chi li ha trovati, in ordine di gravità.
 | Su un computer lento il risultato di un lavoro non arrivava mai | La verifica completa, su macchine cariche |
 | La mappa salvata non si nominava nell'ultima pagina | Maintainer |
 | Un'immagine con un segreto si riconosceva | Domanda del maintainer |
+| Nella ricetta fatta da un altro sistema, l'impronta di librerie che non aveva usato | Domanda del maintainer sulle versioni |
+| Un pulsante che compare sotto il mouse fermo voleva due clic | Maintainer; il « robot » delle prove muoveva sempre il mouse |
+| Nel PDF della mappa, « l » e « n » disegnate a metà | Guardando il foglio; le prove leggevano solo il testo |
 
 ## Il mescolamento
 

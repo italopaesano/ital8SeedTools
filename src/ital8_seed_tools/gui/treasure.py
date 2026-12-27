@@ -90,7 +90,10 @@ def _by_hand(writer: Writer, value: recipe.Recipe, title: str, size: float, titl
         for detail in details:
             writer.say(detail, size * 0.92, gap=0.12, indent=1.4 * writer.size, keep=detail is not details[-1])
     author = {name: _safe(value.author.get(name, "?")) for name in ("version", "commit")}
-    writer.say(text("gui.paper.made", created=_safe(value.created), **author), size * 0.86, gap=1.1)
+    made = text("gui.paper.made", created=_safe(value.created), **author)
+    if value.made_with:
+        made += " " + text("gui.paper.libraries", libraries=_safe(value.made_with))
+    writer.say(made, size * 0.86, gap=1.1)
 
 
 def _page_number(c: cairo.Context, paper: Paper, number: int, family: str, colour: str) -> None:
@@ -178,7 +181,7 @@ def _map(value: recipe.Recipe, sheet: Sheet) -> Paper:
     writer.picture(max(tall(title) + tall(intro) + 0.4 * writer.size, rose), heading, keep=True)
     _ground(writer, value)
     writer.say(f"<b>{text('gui.paper.warning')}</b>", 1.05, gap=1.1, colour=RED, align=CENTRE)
-    _by_hand(writer, value, f"<b>{text('gui.paper.by-hand')}</b>", 0.83, title_size=1.15)
+    _by_hand(writer, value, f"<b>{text('gui.paper.by-hand')}</b>", 0.8, title_size=1.1)
     return writer.finish(_parchment)
 
 

@@ -284,7 +284,7 @@ Obiettivo T: 128 bit per 12 parole, 256 per 24, 88 per le 8 parole della passwor
 - **R-EST-3.** Dal controllo si torna sempre alle parole, che si possono rivedere e ricontrollare quante volte si vuole.
 - **R-EST-4.** Quando si esce o si finisce si sovrascrivono i `bytearray` dei segreti. La pagina finale ricorda che solo lo spegnimento cancella tutta la memoria; il programma non spegne il computer (D51).
 - **R-EST-5.** Insieme alle parole, e nella pagina finale, compare il fingerprint della chiave principale BIP32, 8 caratteri esadecimali, calcolato senza passphrase (D3, D35).
-- **R-EST-6.** Un pulsante copia le parole della seed negli appunti, anche senza mostrarle, per 60 secondi (D87). Gli appunti sono di tutti i programmi, e GNOME ne tiene una copia che rimette a posto quando il programma da cui venivano si chiude (misurato il 27/12/2026). Per questo le parole non si consegnano: si danno ogni volta a chi incolla. Chi le chiede nel primo mezzo secondo è un programma, non una persona, e riceve il vuoto; scaduto il tempo, premuto il pulsante o chiusa la finestra, riceve il vuoto chiunque. Chi copia ha avuto le parole, quindi può andare avanti come chi le ha viste. Le password non si copiano.
+- **R-EST-6.** Un pulsante copia le parole della seed negli appunti, anche senza mostrarle, per 60 secondi (D87). Gli appunti sono di tutti i programmi, e il sistema li fa sopravvivere al programma da cui venivano: GNOME ne tiene una copia dal primo istante, MATE se la fa dare alla chiusura (misurato il 27/12/2026 su tutti e due). Per questo le parole non si consegnano: si danno ogni volta a chi incolla. Chi le chiede nel primo mezzo secondo è un programma, non una persona, e riceve il vuoto; scaduto il tempo, premuto il pulsante o chiusa la finestra, riceve il vuoto chiunque. Chi copia ha avuto le parole, quindi può andare avanti come chi le ha viste. Le password non si copiano.
 
 ## 7. Strati di protezione
 
@@ -423,7 +423,7 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma. Sullo schermo la ricetta si chiama mappa del tesoro.
 - **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
-- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
+- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, versioni delle librerie in uso, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
 - **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite. La ricetta dice però di che tipo è la password della cifratura (8 parole, codice, propria): non è un indizio, serve a sapere cosa cercare tra le carte.
 - **R-RIC-6.** L'interfaccia mette la ricetta su carta, in tre stili (D71): mappa del tesoro, con le sole porte che ci sono; lettera scritta a macchina, a chi dovrà tornare; foglio semplice, con poco inchiostro. Quattro formati: A4, A5, A6 e Letter. Tutti gli stili dicono le stesse cose: cosa cercare, in che ordine si aprono le porte, cosa serve per ognuna, e i valori per chi apre il backup senza il programma. Se una pagina non basta, la parte tecnica va sul retro. L'anteprima mostra il foglio come uscirà.
 - **R-RIC-7.** Il foglio si può salvare in PDF quante volte si vuole. Accanto al file che il programma legge se ne scrive sempre uno, con lo stesso nome ed estensione `.pdf`: i due si scrivono insieme o per niente, e hanno nomi che non attirano l'attenzione.
@@ -438,6 +438,7 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze, modulo per altri sistemi NixOS (R-AMB-10) e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
 - **R-VER-5.** Un pacchetto Python per altre distribuzioni è facoltativo.
 - **R-VER-6.** Orizzonte di 10 anni (C17): `i8st-check --eta` segnala gli strati da ricifrare.
+- **R-VER-7.** `docs/LIBRERIE.md` dice alle persone, per ogni versione del programma, il commit e le versioni di tutte le librerie. Una verifica le confronta con quelle usate davvero, e fallisce se `flake.lock` cambia e la tabella no (D90). La ricetta riporta le versioni in uso, chieste alle librerie stesse; l'hash di `flake.lock` c'è solo se le librerie sono proprio quelle che fissa.
 
 ## 12. Requisiti di sicurezza trasversali
 
@@ -469,7 +470,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-11.** I vettori propri si accettano solo quando due implementazioni indipendenti coincidono.
 - **R-TEST-12.** Lettura del TPM: il parser si verifica su risposte registrate (successo, risposta corta, codici di riprova, errore, risposta troncata).
 - **R-TEST-13.** Nessuna scrittura su disco durante una sessione: verificato con una cartella temporanea vuota e il tracciamento delle chiamate di sistema (`strace -e trace=openat,creat`).
-- **R-TEST-14.** I fogli della ricetta si rileggono dal PDF, per ogni catena, stile e formato: ogni parola è al suo posto, dentro i margini e non coperta da altre. La stampa si prova in una macchina virtuale con il suo sistema di stampa.
+- **R-TEST-14.** I fogli della ricetta si rileggono dal PDF, per ogni catena, stile e formato: ogni parola è al suo posto, dentro i margini e non coperta da altre. La stampa si prova in una macchina virtuale con il suo sistema di stampa. I fogli si guardano anche, punto per punto: nel PDF ogni lettera ha la forma che ha sullo schermo.
 - **R-TEST-15.** I backup fatti da ogni versione pubblicata, con il programma di quella versione, stanno in `tests/backups` e si devono aprire sempre. Una versione senza i suoi non si pubblica. Unica eccezione, decisa quando nessuno ne aveva: le immagini fatte fino alla 0.0.5 (D86).
 - **R-TEST-16.** Qualunque file, comunque rovinato, produce un errore previsto, in poco tempo, e mai un comando per il terminale. Lo provano dati inventati, sempre uguali nelle costruzioni e sempre nuovi nella caccia ai difetti.
 - **R-TEST-17.** Ogni chiamata del sistema può fallire mentre si salva: l'errore si mostra, la sessione resta aperta, e il file di prima è intero.
@@ -582,6 +583,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D87 Parole negli appunti | Un pulsante, anche senza mostrarle; per 60 secondi, e date solo a chi incolla (R-EST-6) | Decisa; i modi e la durata da rivedere |
 | D88 Ordine nelle cartelle | Nome, ultima modifica, tipo, dimensione, nei due versi (R-GUI-6) | Decisa |
 | D89 Due codici QR | Uno con i numeri (SeedQR), uno con le parole separate da spazi (R-EST-1) | Decisa |
+| D90 Versioni delle librerie | Una tabella leggibile accanto a `flake.lock`, controllata a ogni verifica, e le versioni vere nella ricetta (R-VER-7) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -596,4 +598,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.6 (bozza) | 25/12/2026 | La cifratura si può togliere, con un avviso (D64, D73); ricetta su carta in tre stili e quattro formati, stampa dal programma (D71, D72) |
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
-| 1.9 (bozza) | 27/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89) |
+| 1.9 (bozza) | 27/12/2026 | Versione 0.0.6, in corso: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89), versioni delle librerie (D90) |

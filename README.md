@@ -196,7 +196,7 @@ Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](test
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D89 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 1.9 (bozza): requisiti e decisioni D1–D90 | Italiano |
 | `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
@@ -207,6 +207,7 @@ Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](test
 | `docs/ROADMAP.md` | Fasi dell'implementazione e loro stato | Italiano |
 | `docs/PIANO-0.0.2.md`, `docs/PIANO-0.0.3.md`, `docs/PIANO-0.0.4.md`, `docs/PIANO-0.0.5.md`, `docs/PIANO-0.0.6.md` | Scalette delle versioni, con le scelte da rivedere | Italiano |
 | `docs/CHANGELOG.md` | Storia delle versioni del programma | Italiano |
+| `docs/LIBRERIE.md` | Commit e librerie di ogni versione, e cosa fare se un file vecchio non si apre | Italiano |
 | `SHA256SUMS` | Hash SHA-256 di specifiche e allegati, verificabili con `sha256sum -c SHA256SUMS` | — |
 
 Ordine di lettura: manifesto (01, 02), poi `SPEC.md`; formato, procedura e vettori come allegati tecnici.

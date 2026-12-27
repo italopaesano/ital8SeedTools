@@ -1,11 +1,14 @@
 """Name, version and source commit of the program, fixed when the package is built."""
 
 import json
+import platform
+from importlib import metadata
 from importlib.resources import files
 
 NAME = "ital8-seed-tools"
 VERSION = "0.0.6"
 FORMAT_VERSION = 1
+LIBRARIES = ("argon2-cffi", "cryptography", "pillow", "py7zr", "pyzipper")  # the ones that close the files, and open them
 
 
 def _build_data() -> dict:
@@ -17,6 +20,17 @@ def _build_data() -> dict:
 
 COMMIT: str = _build_data().get("commit", "unknown")
 FLAKE_LOCK_SHA256: str = _build_data().get("flake_lock_sha256", "unknown")
+
+
+def libraries() -> dict[str, str]:
+    """The versions really in use, asked to the libraries themselves: another system can put its own in place of ours."""
+    found = {"python": platform.python_version()}
+    for name in LIBRARIES:
+        try:
+            found[name] = metadata.version(name)
+        except metadata.PackageNotFoundError:
+            found[name] = "unknown"
+    return found
 
 
 def program() -> dict:

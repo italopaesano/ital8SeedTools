@@ -6,6 +6,7 @@
 import gc
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -29,8 +30,9 @@ from ital8_seed_tools.seed import extract, sources
 from ital8_seed_tools.seed.generation import Generation
 from ital8_seed_tools.system import envcheck
 
+import cairo
 from gi.repository import Gdk, Gio, Graphene, Gtk
-from PIL import Image
+from PIL import Image, ImageChops, ImageFilter
 
 HOME = Path(os.environ["HOME"])
 QUICK = {"memory_kib": 8192, "lanes": 1}
@@ -879,6 +881,43 @@ def really_printed(r: Robot) -> None:
     r.shot("stampata")
 
 
+def whole_letters(r: Robot) -> None:
+    """The sheets, looked at and not only read: in the PDF every letter has the shape that it has on the screen (R-TEST-14).
+
+    cairo can leave out a part of a letter, with one font and only if some other letters are missing: so these are real sheets.
+    """
+    crypt = recipe.layer("envelope", b"c", "busta.i8st", kdf="argon2id", params=kdf.DEFAULTS["argon2id"], password="words")
+    value = recipe.Recipe([recipe.layer("7z-outer", b"a", "vacanza.7z"), recipe.stego_layer(b"b", "gatto.png"), crypt, recipe.layer("7z-inner", b"d"),
+                           recipe.layer("seed-json")], fingerprint="73c5da0a", location="nella scatola dei bottoni", created="2026-03-08T09:10:11Z")
+    dots = 3  # for each point of the sheet
+
+    def draw(style, sheet):
+        document = treasure.compose(value, style, paper.SHEETS[sheet])
+        (HOME / "foglio.pdf").write_bytes(document.pdf("Prova", value.created))
+        size = paper.SHEETS[sheet]
+        for number in range(len(document)):
+            screen = cairo.ImageSurface(cairo.FORMAT_RGB24, math.ceil(size.width * dots), math.ceil(size.height * dots))
+            c = cairo.Context(screen)
+            c.set_source_rgb(1, 1, 1)
+            c.paint()
+            c.scale(dots, dots)
+            document.draw(c, number)
+            screen.write_to_png(str(HOME / f"schermo-{number + 1}.png"))
+        return len(document)
+
+    for style in treasure.STYLES:
+        for sheet in paper.SHEETS:
+            pages = on_screen(lambda style=style, sheet=sheet: draw(style, sheet))
+            for page_ in range(1, pages + 1):
+                subprocess.run(["pdftoppm", "-r", str(72 * dots), "-f", str(page_), "-singlefile", "-png", HOME / "foglio.pdf", HOME / "carta"], check=True)
+                carta, screen = Image.open(HOME / "carta.png").convert("L"), Image.open(HOME / f"schermo-{page_}.png").convert("L")
+                screen = screen.crop((0, 0, *carta.size))
+                # An edge can fall half a dot away, and gives at most 112 (measured); a piece of a letter that is missing gives up to 180.
+                differs = ImageChops.difference(carta.filter(ImageFilter.BoxBlur(1)), screen.filter(ImageFilter.BoxBlur(1)))
+                wrong = sum(differs.histogram()[125:])
+                assert wrong < 5, (style, sheet, page_, wrong)
+
+
 def printed_page(r: Robot) -> None:
     """What the sheets say, and that every word stays in its place, for every map, style and size (R-TEST-14)."""
     def written(value, style, sheet, usual=True):
@@ -908,6 +947,7 @@ def printed_page(r: Robot) -> None:
                       recipe.layer("seed-json" if kind != "own" else "file")]
             value = recipe.Recipe(layers, fingerprint="73c5da0a" if kind == "words" else None, location="nella scatola dei bottoni" if kind == "code" else None,
                                   created="2026-03-08T09:10:11Z")
+            value.author["commit"] = "0123456789abcdef" * 2 + "01234567"  # as long as in the package
             for style in treasure.STYLES:
                 for sheet in paper.SHEETS:
                     found, pages = written(value, style, sheet)
@@ -919,6 +959,7 @@ def printed_page(r: Robot) -> None:
                     assert "Recupera un backup" in found and "accanto al file" in found and layers[0]["file"] in found
                     assert ("Cerca il file" in found, "in un file che si chiama" in found) == (style != "letter", style == "letter")
                     assert ("8 marzo 2026" in found) == (style == "letter") and "2026-03-08T09:10:11Z" in found
+                    assert f"py7zr {value.author['libraries']['py7zr']}" in found, (style, sheet)
                     assert pages <= {"a4": 1, "letter": 1, "a5": 2, "a6": 2}[sheet], (style, sheet, pages)
 
     # Recipes that this program does not write: they come from a file, and can say anything.
@@ -1877,6 +1918,27 @@ def folders_in_order(r: Robot) -> None:
     assert on_screen(lambda: gallery.Item("/x", "a.png", False, 1536, 0).description).startswith("a.png · 1.5 KiB · 19")
 
 
+def a_mouse_that_does_not_move(r: Robot) -> None:
+    """A button that appears under the mouse works at the first click: who follows the boat never has to move the hand (R-GUI-9)."""
+    pretend_a_chip()
+    begin(r, "Genera una nuova seed")
+    r.wait_text("mai più debole")
+    r.click("Salta")
+    r.wait_text("Il computer ha pescato")
+    r.click("Vai al chip")  # from here on the mouse stays where it is
+    r.wait_text("Vai alla tastiera")
+    time.sleep(1)
+    tool("click", 1)
+    r.wait("Batti i tasti a caso", 8)
+    r.type("qualche tasto a caso")
+    on_screen(lambda: r._page().done())
+    r.wait("La mappa delle chiavi")
+    r.wait_text("Vai ai dadi")
+    time.sleep(1)
+    tool("click", 1)
+    r.wait("Lancia i dadi", 8)
+
+
 def slow_computer(r: Robot) -> None:
     """Every drawing takes longer than the time between two of them, as on an old computer without a graphics card: results arrive all the same."""
     for kind in (page.BusyPage, sea.SeaMap, hideout.GroundMap):
@@ -2177,9 +2239,9 @@ def generation_command_asks(r: Robot) -> None:
 
 
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
-SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
+SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, whole_letters, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

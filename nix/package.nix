@@ -8,7 +8,8 @@ let
   fonts = runCommand "ital8-seed-tools-fonts" { } ''
     mkdir -p $out/fonts
     ln -s ${rubik}/share/fonts $out/fonts/rubik
-    ln -s ${libre-baskerville}/share/fonts $out/fonts/libre-baskerville
+    # Not its OpenType files: in a PDF cairo cuts some of their letters in half (seen on 2026-12-27, « l » and « n »).
+    ln -s ${libre-baskerville}/share/fonts/truetype $out/fonts/libre-baskerville
     # Of the typewriter only the face in use: the whole family takes almost 300 MB.
     install -Dm444 ${tt2020}/share/fonts/truetype/TT2020StyleE-Regular.ttf -t $out/fonts/tt2020
   '';
@@ -24,6 +25,8 @@ let
       <cachedir>${makeFontsCache { fontDirectories = [ "${fonts}/fonts" ]; }}</cachedir>
     </fontconfig>
   '';
+
+  ours = with python3Packages; [ argon2-cffi cryptography mnemonic pillow py7zr pygobject3 pyzipper segno ];
 in
 python3Packages.buildPythonApplication {
   pname = "ital8-seed-tools";
@@ -43,7 +46,7 @@ python3Packages.buildPythonApplication {
   build-system = [ python3Packages.hatchling ];
   nativeBuildInputs = [ wrapGAppsHook4 gobject-introspection desktop-file-utils ];
   buildInputs = [ gtk4 ];
-  dependencies = with python3Packages; [ argon2-cffi cryptography mnemonic pillow py7zr pygobject3 pyzipper segno ];
+  dependencies = ours;
 
   # Entry in the menu of the desktop, with its icon.
   postInstall = ''
@@ -65,7 +68,16 @@ python3Packages.buildPythonApplication {
   env.BIP39_VECTORS = "${python3Packages.mnemonic.src}/vectors.json";
 
   pythonImportsCheck = [ "ital8_seed_tools" ];
-  passthru = { inherit fonts fontsConf; };
+  passthru = {
+    inherit fonts fontsConf;
+    # What docs/LIBRERIE.md says, for people, of each version: see dev/librerie.py.
+    libraries = lib.listToAttrs (map (library: lib.nameValuePair library.pname library.version) ours) // {
+      python = python3Packages.python.version;
+      gtk4 = gtk4.version;
+      "7zz" = _7zz.version;
+      openssl = openssl.version;
+    };
+  };
 
   meta = {
     description = "Genera, protegge e recupera seed phrase BIP39 offline";

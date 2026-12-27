@@ -1,8 +1,8 @@
 """The words of a seed in the clipboard: only if somebody asks for it, and only for a while (R-EST-6).
 
-The clipboard belongs to every program. GNOME reads it as soon as it changes, keeps a copy, and puts the copy back when the
-program it came from is closed: whoever only empties the clipboard finds the words there again (measured on 2026-12-27). The
-tools that remember everything that has been copied read it at once too.
+The clipboard belongs to every program. The desktop wants it to outlive the program it came from: GNOME reads it as soon as it
+changes and puts its copy back afterwards, MATE asks for it when the program is closed. With both, the ordinary way leaves the
+words there (measured on 2026-12-27). The tools that remember everything that has been copied read it at once too.
 
 So the words are not handed over, they are given each time somebody pastes. Whoever asks in the first half second is a
 program, not a person, and gets nothing; when the time is over, nobody gets anything any more.

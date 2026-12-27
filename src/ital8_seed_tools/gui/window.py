@@ -51,6 +51,7 @@ class Window(Gtk.ApplicationWindow):
         keys.connect("key-released", self._key, RELEASED)
         self.add_controller(keys)
         self.connect("close-request", self._close_requested)
+        self.connect("realize", self._notice_what_changes)
         self._update_environment()
         self._timer = GLib.timeout_add_seconds(CHECK_SECONDS, self._update_environment)
         if single_path:
@@ -58,6 +59,15 @@ class Window(Gtk.ApplicationWindow):
             self._check_environment(self._fill_bar, self._leave)
         else:
             self._run(self._home())
+
+    def _notice_what_changes(self, _: object) -> None:
+        """A button that appears under a mouse that does not move must work at the first click.
+
+        GTK knows that it has to look again at what is under the mouse, but it waits for the next event: when that is the click,
+        it comes too late, and only the second one works. Here it looks as soon as it has finished drawing.
+        """
+        clock = self.get_surface().get_frame_clock()
+        clock.connect("after-paint", lambda _: clock.request_phase(Gdk.FrameClockPhase.FLUSH_EVENTS))
 
     def _build(self) -> None:
         self._strip = Strip()

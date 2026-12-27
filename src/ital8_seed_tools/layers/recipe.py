@@ -4,7 +4,7 @@ import hashlib
 import re
 from dataclasses import dataclass, field
 
-from ..base.buildinfo import FLAKE_LOCK_SHA256, program
+from ..base.buildinfo import FLAKE_LOCK_SHA256, libraries, program
 from ..base.errors import CorruptError, I8stError, UsageError
 from ..base.messages import text
 from ..seed.password import KINDS
@@ -42,7 +42,7 @@ def stego_layer(image: bytes, file: str | None) -> dict:
 class Recipe:
     layers: list[dict]
     created: str = field(default_factory=canonical_json.timestamp)
-    author: dict = field(default_factory=lambda: {**program(), "flake_lock_sha256": FLAKE_LOCK_SHA256})
+    author: dict = field(default_factory=lambda: {**program(), "flake_lock_sha256": FLAKE_LOCK_SHA256, "libraries": libraries()})
     fingerprint: str | None = None
     location: str | None = None
 
@@ -60,6 +60,12 @@ class Recipe:
         """The outermost layer is the image: whoever converts it loses what is inside (R-STEGO-8)."""
         return bool(self.layers) and self.layers[0]["type"] == PNG
 
+    @property
+    def made_with(self) -> str:
+        """The versions of the libraries, for whoever has to find them again; nothing, if the recipe does not have them."""
+        found = self.author.get("libraries")
+        return ", ".join(f"{name} {version}" for name, version in sorted(found.items())) if isinstance(found, dict) else ""
+
     def to_json(self) -> bytes:
         value: dict = {
             "recipe": VERSION, "created": self.created, "program": self.author, "layers": self.layers,
@@ -76,6 +82,7 @@ class Recipe:
             text("recipe.title"), "",
             text("recipe.created", created=self.created, version=self.author.get("version", "?"),
                  commit=self.author.get("commit", "?")), "",
+            *([text("recipe.libraries", libraries=_code(self.made_with)), ""] if self.made_with else []),
             text("recipe.warning"), "",
         ]
         if self.image_alone:
