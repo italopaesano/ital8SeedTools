@@ -585,6 +585,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D89 Due codici QR | Uno con i numeri (SeedQR), uno con le parole separate da spazi (R-EST-1) | Decisa |
 | D90 Versioni delle librerie | Una tabella leggibile accanto a `flake.lock`, controllata a ogni verifica, e le versioni vere nella ricetta (R-VER-7) | Decisa |
 | D91 Altre cinque lingue | Francese, spagnolo, portoghese (del Portogallo), tedesco e russo. I valori delle opzioni dei comandi (`parole`, `codice`, `propria`) restano gli stessi in ogni lingua | Decisa |
+| D92 Icona | Un lucchetto con il cappello dell'omino del bivio | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -600,4 +601,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.7 (bozza) | 25/12/2026 | Versione 0.0.4: inglese (D74), sovrascrittura su richiesta (D75), cartelle a icone con anteprima, trascinamento e JPEG (D76) |
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
 | 1.9 (bozza) | 27/12/2026 | Versione 0.0.6: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89), versioni delle librerie (D90) |
-| 2.0 (bozza) | 27/12/2026 | Versione 0.0.7: francese, spagnolo, portoghese, tedesco e russo (D91, R-GUI-13) |
+| 2.0 (bozza) | 27/12/2026 | Versione 0.0.7: francese, spagnolo, portoghese, tedesco e russo (D91, R-GUI-13); icona nuova (D92) |

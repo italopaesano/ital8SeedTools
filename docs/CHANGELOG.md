@@ -8,6 +8,8 @@
 
 - **Altre cinque lingue:** francese, spagnolo, portoghese, tedesco e russo, con le bandiere nella prima pagina. Cambia tutto: finestra, comandi, ricette, fogli da stampare, nomi proposti per i file. Un backup fatto in una lingua si apre in tutte. Le traduzioni aspettano la lettura di chi parla quelle lingue.
 - **Russo:** i titoli e la mappa usano il carattere PT Serif, perché Libre Baskerville non ha le lettere cirilliche. Dove si scrivono le parole, un errore ricorda di controllare la tastiera: le parole BIP39 vogliono quella latina.
+- **Icona nuova:** un lucchetto con il cappello dell'omino del bivio. La voce del menu è tradotta anche lei.
+- **Terminale pulito, di nuovo:** poteva comparire un avviso di GTK (« throttling_hint »), per esempio riducendo la finestra a icona. Veniva dalla correzione del doppio clic della 0.0.6, e in parte da GTK stesso. È corretto, non nascosto.
 - **Scritte che non ci stanno:** dove lo spazio è fisso, una frase più lunga si rimpicciolisce quanto basta.
 
 ## 0.0.6 — 27/12/2026

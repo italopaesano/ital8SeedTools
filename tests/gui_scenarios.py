@@ -2069,6 +2069,29 @@ def a_mouse_that_does_not_move(r: Robot) -> None:
     r.wait("Lancia i dadi", 8)
 
 
+def minimised_and_back(r: Robot) -> None:
+    """Taken off the screen and put back, at any moment: GTK has nothing to complain about, and the first click still works.
+
+    The complaints are read by whoever runs this, in test_gui.py.
+    """
+    r.wait("Cosa vuoi fare?")
+    for number in range(8):
+        r.point_at(*r._settled("Recupera"))  # something lights up: a drawing, and another look under the mouse
+        time.sleep(0.05 * number)
+        if number % 2:  # and here nothing changes: only the mouse moves
+            for step in range(10):
+                r.point_at(400 + step, 90)
+        ours = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "Ital8SeedTools"], capture_output=True, text=True).stdout.split()[-1]
+        tool("windowunmap", "--sync", ours)
+        time.sleep(0.1)
+        tool("windowmap", "--sync", ours)
+        time.sleep(0.2)
+        r.point_at(5, 5)
+        time.sleep(0.2)
+    begin(r, "Genera una nuova seed")
+    r.wait_text("mai più debole")
+
+
 def slow_computer(r: Robot) -> None:
     """Every drawing takes longer than the time between two of them, as on an old computer without a graphics card: results arrive all the same."""
     for kind in (page.BusyPage, sea.SeaMap, hideout.GroundMap):
@@ -2411,7 +2434,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, whole_letters, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, every_page_in_every_language, letters_of_every_language, sheets_in_every_language, there_and_back_in_every_language, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, minimised_and_back, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, every_page_in_every_language, letters_of_every_language, sheets_in_every_language, there_and_back_in_every_language, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

@@ -196,7 +196,7 @@ Come sono fatte le prove, e come cercare difetti nuovi: [`tests/README.md`](test
 
 | File | Contenuto | Lingua |
 | --- | --- | --- |
-| `SPEC.md` | Specifiche del programma, versione 2.0 (bozza): requisiti e decisioni D1–D91 | Italiano |
+| `SPEC.md` | Specifiche del programma, versione 2.0 (bozza): requisiti e decisioni D1–D92 | Italiano |
 | `HOW-TO-VERIFY.md` | Come controllare il programma: cosa leggere, e il conto rifatto con `openssl` | Inglese |
 | `OLD_SPEC.md` | Specifiche v0, superate da `SPEC.md`, conservate come storia | Italiano |
 | `docs/01 Manifesto Parte I - Le Basi.md` | Principi della generazione, corollari C1–C8 | Italiano |
@@ -228,7 +228,7 @@ La versione principale dei documenti è questo repository. I diagrammi delle pri
 | v1.7 | Inglese, sovrascrittura su richiesta, scelta dell'immagine con anteprima, JPEG (D74–D76) |
 | v1.8 | La barca aspetta un clic prima del chip, tre porte già scelte, una cartella per compito, le fonti in una fila che può solo allungarsi (D77–D80), due avvisi (D81, D82); vettori della generazione sostituiti, formato dei file invariato |
 | v1.9 | Licenza GPL versione 3, suite di prove estesa, immagini che non parlano, parole negli appunti, due codici QR (D83–D90) |
-| v2.0 | Sette lingue (D91) |
+| v2.0 | Sette lingue, icona nuova (D91, D92) |
 
 ## Licenza
 

@@ -1,17 +1,25 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-  <!-- The die of the first page, on its table: the colours are those of the theme « Tavolo ». -->
-  <rect x="8" y="14" width="112" height="108" rx="28" fill="#354262"/>
-  <rect x="8" y="8" width="112" height="108" rx="28" fill="#273149"/>
-  <g transform="rotate(-7 64 62)">
-    <rect x="32" y="38" width="64" height="64" rx="14" fill="#a67a26"/>
-    <rect x="32" y="30" width="64" height="64" rx="14" fill="#e2ad48"/>
-    <rect x="34" y="32" width="60" height="28" rx="12" fill="#ffffff" fill-opacity="0.10"/>
-    <g fill="#1c2333">
-      <circle cx="48" cy="46" r="5.6"/>
-      <circle cx="80" cy="46" r="5.6"/>
-      <circle cx="64" cy="62" r="5.6"/>
-      <circle cx="48" cy="78" r="5.6"/>
-      <circle cx="80" cy="78" r="5.6"/>
-    </g>
+  <!-- A padlock that wears the hat of the man at the crossroads, with the colours of the theme « Scacchi chiaro ». -->
+  <defs>
+    <linearGradient id="sand" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbf1da"/>
+      <stop offset="1" stop-color="#e6d0a0"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="14" width="112" height="108" rx="28" fill="#b3945a"/>
+  <rect x="8" y="8" width="112" height="108" rx="28" fill="url(#sand)"/>
+  <!-- The padlock. -->
+  <path d="M39,72 V50 a25,25 0 0 1 50,0 V72" fill="none" stroke="#7f8794" stroke-width="9.5"/>
+  <rect x="30" y="66" width="68" height="46" rx="11" fill="#a2701f"/>
+  <rect x="30" y="62" width="68" height="46" rx="11" fill="#e2ad48"/>
+  <rect x="33" y="65" width="62" height="15" rx="8" fill="#ffffff" fill-opacity="0.18"/>
+  <circle cx="64" cy="81" r="7.2" fill="#2a1c12"/>
+  <path d="M60.6,84 h6.8 l2.6,14 h-12 Z" fill="#2a1c12"/>
+  <!-- The hat: crown, band, brim, and the light on its edge. -->
+  <g transform="translate(64 39) rotate(-5) scale(0.8)">
+    <path d="M-21,8 C-22,-20 -17,-37 -9,-37 C-5,-37 -3.5,-32 0,-32 C3.5,-32 5,-37 9,-37 C17,-37 22,-20 21,8 Z" fill="#8f6b43"/>
+    <path d="M-21.6,-7 C-14,-4 14,-4 21.6,-7 L21,8 L-21,8 Z" fill="#2a1c12"/>
+    <path d="M-50,-9 C-38,3 -18,5 0,5 C18,5 38,3 50,-9 C49,10 24,19 0,19 C-24,19 -49,10 -50,-9 Z" fill="#7d5a36"/>
+    <path d="M-50,-9 C-38,3 -18,5 0,5 C18,5 38,3 50,-9 C49.6,-6 48,-3.4 46,-1.4 C34,7 16,8.6 0,8.6 C-16,8.6 -34,7 -46,-1.4 C-48,-3.4 -49.6,-6 -50,-9 Z" fill="#ffffff" fill-opacity="0.16"/>
   </g>
 </svg>

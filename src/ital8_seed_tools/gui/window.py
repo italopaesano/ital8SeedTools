@@ -66,8 +66,24 @@ class Window(Gtk.ApplicationWindow):
         GTK knows that it has to look again at what is under the mouse, but it waits for the next event: when that is the click,
         it comes too late, and only the second one works. Here it looks as soon as it has finished drawing.
         """
+        drawn = False
+
+        def painted(_: Gdk.FrameClock) -> None:
+            nonlocal drawn
+            drawn = True
+
+        def look(clock: Gdk.FrameClock) -> None:
+            nonlocal drawn
+            if drawn:  # once for each drawing, or it would go on for ever
+                drawn = False
+                clock.request_phase(Gdk.FrameClockPhase.FLUSH_EVENTS)
+
         clock = self.get_surface().get_frame_clock()
-        clock.connect("after-paint", lambda _: clock.request_phase(Gdk.FrameClockPhase.FLUSH_EVENTS))
+        clock.connect("paint", painted)
+        clock.connect("after-paint", look)
+        # GTK 4.24 leaves open the rounds with nothing to draw, ours and its own at every move of the mouse; if the window then leaves
+        # the screen and comes back, it complains on the terminal. Each round goes to its end, and there is nothing to complain about.
+        clock.connect("flush-events", lambda clock: clock.request_phase(Gdk.FrameClockPhase.AFTER_PAINT))
 
     def _build(self) -> None:
         self._strip = Strip()
