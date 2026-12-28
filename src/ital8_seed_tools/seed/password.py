@@ -13,7 +13,7 @@ LABEL = b"ital8-seed-tools/v4/password"  # of the pool, when there is no seed to
 PURPOSES = {WORDS: b"ital8-seed-tools/v4/password/words", CODE: b"ital8-seed-tools/v4/password/code"}
 BYTES = {WORDS: 11, CODE: 12}
 WORD_COUNT, CODE_LENGTH = 8, 18  # 88 and 90 bits
-OWN_LENGTH = 14  # at least
+OWN_LENGTH, OWN_VARIETY = 14, 6  # at least: characters, and different ones
 ALPHABET = "0123456789abcdefghjkmnpqrstvwxyz"  # five bits each; i, l, o and u look like others on paper
 _LOOKALIKES = str.maketrans("ilo", "110")
 REAL_DICE = "F3-dadi"
@@ -45,6 +45,11 @@ def canonical(typed: str) -> str:
     """
     words = typed.lower().split()
     return " ".join(words) if words and set(words) <= set(wordlist()) else typed
+
+
+def too_simple(own: str) -> bool:
+    """The only weakness that a program can be sure of: the same few characters again and again."""
+    return len(set(own.casefold())) < OWN_VARIETY
 
 
 def readings(typed: str) -> list[str]:

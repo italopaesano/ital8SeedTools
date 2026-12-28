@@ -22,7 +22,8 @@ _BLOCK = re.compile(rf"^```{INFO_STRING}[ \t]*\r?\n(.*?)\r?\n```", re.MULTILINE 
 
 
 def layer(kind: str, data: bytes | None = None, file: str | None = None, **details: object) -> dict:
-    """Describe a layer. The last one gets neither name nor hash: they could reveal it."""
+    """Describe a layer. The last one gets neither name nor hash, and an open archive no hash: whoever finds the recipe could try contents
+    until one matches."""
     result: dict = {"type": kind, **details}
     if data is not None:
         result["sha256"] = hashlib.sha256(data).hexdigest()
@@ -46,13 +47,11 @@ class Recipe:
     fingerprint: str | None = None
     location: str | None = None
 
-    def add_outside(self, new: dict, content: bytes) -> None:
-        """Put a layer around the chain, if `content` is really its outermost layer (R-CLI-4)."""
-        self.check_outermost(content)
-        self.layers.insert(0, new)
-
     def check_outermost(self, data: bytes) -> None:
-        if self.layers and self.layers[0].get("sha256") != hashlib.sha256(data).hexdigest():
+        """Whether this file is the one that the recipe describes. Of an open archive it says nothing: there, only the kind counts."""
+        if not self.layers or self.layers[0]["type"] == OPEN_ZIP and "sha256" not in self.layers[0]:
+            return
+        if self.layers[0].get("sha256") != hashlib.sha256(data).hexdigest():
             raise UsageError("recipe-mismatch")
 
     @property

@@ -96,6 +96,37 @@ def test_a_disk_that_is_really_full(tmp_path, action):
     assert [item.name for item in tmp_path.iterdir()] == ["file"] * existed and (not existed or path.read_bytes() == OLD)
 
 
+@pytest.mark.parametrize("overwrite", [False, True])
+def test_the_folder_reaches_the_device_too(monkeypatch, tmp_path, overwrite):
+    """After the file, and after its last name: otherwise a stick pulled out at once could hold the data and not the name."""
+    done, sync, replace = [], os.fsync, os.replace
+    monkeypatch.setattr(os, "fsync", lambda descriptor: (done.append(os.readlink(f"/proc/self/fd/{descriptor}")), sync(descriptor))[1])
+    monkeypatch.setattr(os, "replace", lambda old, new: (done.append("replace"), replace(old, new))[1])
+    (tmp_path / "file").write_bytes(b"di prima") if overwrite else None
+    outfile.create_together({str(tmp_path / "file"): b"nuovo"}, overwrite)
+    assert done[-1] == str(tmp_path) and len(done) == (4 if overwrite else 2)
+    assert done.index(str(tmp_path)) > 0 and ("replace" in done) == overwrite
+
+
+@pytest.mark.parametrize("code, tolerated", [(errno.EINVAL, True), (errno.ENOTSUP, True), (errno.EIO, False), (errno.ENOSPC, False)])
+def test_a_folder_that_cannot_be_settled(monkeypatch, tmp_path, code, tolerated):
+    """Some file systems do not know how, and there is nothing to do; a device that breaks there has not saved the file."""
+    sync = os.fsync
+
+    def fails_on_folders(descriptor):
+        if os.path.isdir(f"/proc/self/fd/{descriptor}"):
+            raise OSError(code, os.strerror(code))
+        sync(descriptor)
+
+    monkeypatch.setattr(os, "fsync", fails_on_folders)
+    if tolerated:
+        outfile.create(str(tmp_path / "file"), b"dati")
+    else:
+        with pytest.raises(I8stError):
+            outfile.create(str(tmp_path / "file"), b"dati")
+    assert (tmp_path / "file").exists() == tolerated
+
+
 def test_a_folder_that_is_no_longer_there(tmp_path):
     """The stick was chosen, then removed: every question about it has an answer."""
     path, other = str(tmp_path / "chiavetta" / "file"), str(tmp_path / "file")

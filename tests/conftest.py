@@ -9,6 +9,8 @@ from hypothesis import HealthCheck, settings
 
 from ital8_seed_tools.layers import kdf, stego
 
+os.environ["LANGUAGE"] = "it"  # the program follows the system: here its texts are read in one language, on any computer
+
 ROOT = Path(__file__).resolve().parent.parent
 VECTORS = ROOT / "vectors"
 

@@ -1,3 +1,4 @@
+import hashlib
 import io
 import json
 import os
@@ -111,6 +112,18 @@ def test_recipe_reveals_nothing_secret():
         assert secret not in text
 
 
+def test_a_recipe_does_not_confirm_a_guess():
+    """Who finds only the recipe cannot try contents until one matches: a short one, such as a PIN, would come out at once."""
+    pin = Entry("pin.txt", b"4821")
+    for names in (("hiding",), ("7z",), ("hiding", "7z"), ("inner", "7z")):
+        built = chain.protect(pin, "backup", **layers_for(names))
+        known = recipe.Recipe(built.layers).to_markdown().decode()
+        assert hashlib.sha256(pin.content).hexdigest() not in known, names
+        assert hashlib.sha256(pack.carry(pin)).hexdigest() not in known, names
+        again = recipe.parse(known.encode())
+        assert opening.whole(built.data, answer, again).content == pin.content  # it is all that is needed to come back
+
+
 def test_a_zip_packed_with_the_commands_can_be_kept_as_it_is():
     data = pack.pack(ZIP, "debole")
     asked = []
@@ -181,10 +194,9 @@ def test_recipe_round_trip_and_updates():
     value = recipe.Recipe(built.layers, fingerprint="73c5da0a", location="cassetto `strano`\n```")
     again = recipe.parse(value.to_markdown())
     assert again == value
-    again.add_outside(recipe.layer("7z-outer", b"packed", "b.7z"), built.data)
-    assert [item["type"] for item in again.layers] == ["7z-outer", "envelope", "7z-inner", "seed-json"]
+    again.check_outermost(built.data)
     with pytest.raises(UsageError):
-        again.add_outside(recipe.layer("7z-outer", b"y"), b"another file")
+        again.check_outermost(b"another file")
 
 
 def test_recipe_accepts_indented_json_and_refuses_damage():

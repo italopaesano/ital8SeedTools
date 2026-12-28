@@ -42,14 +42,16 @@ class Terminal:
         except UnicodeDecodeError:
             raise UsageError("password-text") from None
 
-    def new_password(self, prompt: str, least: int = 1) -> str:
-        """Typed twice, because a mistake would make the layer impossible to open."""
+    def new_password(self, prompt: str, least: int = 1, variety: int = 1) -> str:
+        """Typed twice, because a mistake would make the layer impossible to open. `variety` is how many different characters it needs."""
         for _ in range(ATTEMPTS):
             first = self.password(prompt)
             if not first.isascii():
                 self.say(text("cli.non-ascii"))
             if len(first) < least:
                 self.say(text("cli.short-password", least=least) if first else text("cli.empty-password"))
+            elif len(set(first.casefold())) < variety:
+                self.say(text("cli.simple-password", least=variety))
             elif first == self.password(text("cli.again")):
                 return first
             else:

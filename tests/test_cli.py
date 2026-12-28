@@ -169,8 +169,9 @@ def test_a_code_instead_of_the_words(shell):
 def test_a_password_of_the_user(shell, chosen, retyped):
     first = (r"nessun programma può misurare[\s\S]*Password dello strato interno: $", "corta, 13 car\n")
     made = shell(f"i8st-wrap --password propria {QUICK} --ricetta r.md seed.json -o b", [
-        first, (r"almeno 14 caratteri[\s\S]*Password dello strato interno: $", chosen + "\n"), (r"Ripeti la password: $", chosen + "\n")])
-    assert made.code == 0
+        first, (r"almeno 14 caratteri[\s\S]*Password dello strato interno: $", "AbAbAbababababab 1\n"),
+        (r"almeno 6 caratteri diversi[\s\S]*Password dello strato interno: $", chosen + "\n"), (r"Ripeti la password: $", chosen + "\n")])
+    assert made.code == 0 and "costa meno di quanto consigliato" in made.screen  # the parameters of these tests are light
     assert recipe.parse((shell.folder / "r.md").read_bytes()).layers[0]["password"] == "own" and chosen not in (shell.folder / "r.md").read_text()
     assert shell("i8st-unwrap b | i8st-check", open_inner(retyped)).code == 0
 

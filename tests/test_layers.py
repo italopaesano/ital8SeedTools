@@ -41,6 +41,14 @@ def test_kdf_bounds(kdf_name, change):
         kdf.check(kdf_name, {**base, **change})
 
 
+@pytest.mark.parametrize("name, change, weaker", [
+    ("argon2id", {}, False), ("argon2id", {"memory_kib": 1048576}, True), ("argon2id", {"passes": 3}, False), ("argon2id", {"lanes": 1}, False),
+    ("argon2id", {"memory_kib": 4194304}, False), ("scrypt", {}, False), ("scrypt", {"log2_n": 20}, True), ("scrypt", {"log2_n": 20, "r": 16}, False),
+])
+def test_parameters_that_make_a_password_easier_to_try(name, change, weaker):
+    assert kdf.weaker(name, {**kdf.DEFAULTS[name], **change}) == weaker
+
+
 def test_missing_memory_is_reported_before_allocating(monkeypatch):
     monkeypatch.setattr("builtins.open", lambda *a, **k: iter(["MemAvailable:  1024 kB\n"]).__class__ and _Fake())
     with pytest.raises(I8stError) as error:

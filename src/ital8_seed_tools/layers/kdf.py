@@ -52,6 +52,12 @@ def check(kdf: object, params: object) -> dict:
     return known
 
 
+def weaker(kdf: str, params: dict) -> bool:
+    """Whether trying a password costs less than with the recommended parameters."""
+    default = DEFAULTS[kdf]
+    return memory_needed(kdf, params) < memory_needed(kdf, default) or params.get("passes", 1) < default.get("passes", 1)
+
+
 def _ensure_memory(needed: int) -> None:
     """Refuse early: on Linux a missing allocation kills the process instead of failing."""
     try:

@@ -5,7 +5,7 @@ from gi.repository import Gtk
 from ..base.errors import I8stError
 from ..base.messages import text
 from ..layers import archive, detect, kdf
-from ..seed.password import CODE, OWN, OWN_LENGTH, WORDS
+from ..seed.password import CODE, OWN, OWN_LENGTH, OWN_VARIETY, WORDS, too_simple
 from . import board
 from .figures import explorer, lock, parchment
 from .ground import CRYPT, STAGES
@@ -113,8 +113,9 @@ class OwnPasswordPage(NewPasswordPage):
         self._count.set_label(text("gui.own.short" if count < OWN_LENGTH else "gui.own.enough", count=count, least=OWN_LENGTH))
 
     def _done(self) -> None:
-        if 0 < len(self._first.get_text()) < OWN_LENGTH:
-            self.problem(text("cli.short-password", least=OWN_LENGTH))
+        typed = self._first.get_text()
+        if 0 < len(typed) < OWN_LENGTH or typed and too_simple(typed):
+            self.problem(text("cli.short-password", least=OWN_LENGTH) if len(typed) < OWN_LENGTH else text("cli.simple-password", least=OWN_VARIETY))
             self._first.get_delegate().grab_focus_without_selecting()  # one goes on writing, instead of starting again
         else:
             super()._done()

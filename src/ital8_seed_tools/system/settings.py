@@ -1,8 +1,10 @@
 """Reads `settings.toml`; it never writes it and it never holds secrets (§5)."""
 
 import os
+import re
 import tomllib
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from ..base.buildinfo import NAME
@@ -12,11 +14,18 @@ MAX_PIXELS = 100_000_000  # more than any image that can be used
 THEMES = ("scacchi-chiaro", "tavolo-chiaro", "scacchi", "tavolo")  # the first is the one to start from
 
 
+def language_of_the_system(variables: Mapping[str, str] = os.environ) -> str:
+    """The one of the desktop, or of the terminal, if it is among ours; otherwise English, that more people can read (R-GUI-13)."""
+    chosen = next((value for name in ("LC_ALL", "LC_MESSAGES", "LANG") if (value := variables.get(name))), "")
+    wanted = [re.split("[_.@]", name)[0].lower() for name in (*variables.get("LANGUAGE", "").split(":"), chosen)]
+    return next((name for name in wanted if name in LANGUAGES), "en")
+
+
 @dataclass(frozen=True)
 class Settings:
     min_pixels: int = 0
     theme: str = THEMES[0]
-    language: str = LANGUAGES[0]
+    language: str = field(default_factory=language_of_the_system)
 
 
 # Key in the file -> field, and which values are valid (R-SET-4).
@@ -58,9 +67,9 @@ def _interpret(data: dict, path: Path) -> tuple[Settings, list[str]]:
         if key not in _KEYS:
             warnings.append(text("settings.unknown", key=key, path=path))
             continue
-        field, valid = _KEYS[key]
+        name, valid = _KEYS[key]
         if valid(value):
-            values[field] = value
+            values[name] = value
         else:
             warnings.append(text("settings.invalid", key=key, path=path))
     return Settings(**values), warnings

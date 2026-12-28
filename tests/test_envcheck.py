@@ -70,8 +70,17 @@ def test_network(machine, state, ok):
 
 
 def test_swap(machine):
+    machine.write("proc/swaps", SWAPS + "/dev/sda2  partition 1 0 5\n/swapfile  file 1 0 5\n")
+    assert machine.result("swap") == envcheck.Check("swap", False, "/dev/sda2, /swapfile")
+
+
+@pytest.mark.parametrize("behind, ok", [("none", True), (None, True), ("/dev/sda3", False)])
+def test_swap_compressed_in_memory(machine, behind, ok):
+    """Many live systems have one: it never leaves the memory, unless a disk has been put behind it."""
     machine.write("proc/swaps", SWAPS + "/dev/zram0  partition 1 0 5\n")
-    assert machine.result("swap") == envcheck.Check("swap", False, "/dev/zram0")
+    if behind:
+        machine.write("sys/class/block/zram0/backing_dev", behind + "\n")
+    assert machine.result("swap") == envcheck.Check("swap", ok, "" if ok else "/dev/zram0")
 
 
 def test_internal_disks(machine):
@@ -89,6 +98,17 @@ def test_internal_disks(machine):
     machine.mount("/dev/mapper/cifrato", "/home/con\\040spazi", "btrfs")
     machine.mount("/dev/mmcblk1p1", "/emmc")
     assert machine.result("disks").detail == "/home/con spazi, /emmc"
+
+
+def test_internal_disks_with_other_names(machine):
+    """ZFS gives the name of a pool, bcachefs all its disks at once."""
+    machine.disk("nvme0n1", "pci0000:00/nvme/nvme0", "nvme0n1p2")
+    machine.disk("sda", "pci0000:00/usb1/1-2/host0/target0", "sda1")
+    machine.mount("/dev/sda1", "/media/chiavetta", "bcachefs")
+    assert machine.result("disks").ok
+    machine.mount("rpool/root", "/", "zfs")
+    machine.mount("/dev/sda1:/dev/nvme0n1p2", "/dati", "bcachefs")
+    assert machine.result("disks").detail == "/, /dati"
 
 
 @pytest.mark.parametrize("registered, device, tpm, found", [

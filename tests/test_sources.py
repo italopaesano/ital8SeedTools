@@ -194,6 +194,28 @@ def test_language(config, monkeypatch):
     assert messages.text("gui.next") == "Avanti"
 
 
+@pytest.mark.parametrize("variables, expected", [
+    ({"LANG": "de_CH.UTF-8"}, "de"), ({"LANG": "pt_BR.UTF-8"}, "pt"), ({"LANG": "ru_RU"}, "ru"), ({"LANG": "it_IT@euro"}, "it"),
+    ({"LANG": "de_DE.UTF-8", "LC_MESSAGES": "fr_FR.UTF-8"}, "fr"), ({"LANG": "de_DE.UTF-8", "LC_MESSAGES": "fr_FR.UTF-8", "LC_ALL": "es_ES.UTF-8"}, "es"),
+    ({"LANG": "de_DE.UTF-8", "LC_ALL": ""}, "de"),  # empty is like missing
+    ({"LANG": "nl_NL.UTF-8", "LANGUAGE": "nl:fr:en"}, "fr"), ({"LANG": "nl_NL.UTF-8", "LANGUAGE": ""}, "en"),
+    ({"LANG": "nl_NL.UTF-8"}, "en"), ({"LANG": "C.UTF-8"}, "en"), ({"LC_ALL": "POSIX", "LANG": "it_IT.UTF-8"}, "en"), ({}, "en"),
+    ({"LANG": "../../it"}, "en"), ({"LANG": "italiano"}, "en"),
+])
+def test_language_of_the_system(config, monkeypatch, variables, expected):
+    """The first one it wants, among ours; English for all the others. What is written in the settings comes first."""
+    assert settings.language_of_the_system(variables) == expected
+    for name in ("LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in variables.items():
+        monkeypatch.setenv(name, value)
+    user, _ = config
+    user.unlink(missing_ok=True)
+    assert settings.load()[0].language == expected
+    user.write_text('language = "ru"\n')
+    assert settings.load()[0].language == "ru"
+
+
 def test_settings_paths(monkeypatch):
     monkeypatch.setenv("XDG_CONFIG_HOME", "/x")
     assert [str(p) for p in settings.paths()] == [

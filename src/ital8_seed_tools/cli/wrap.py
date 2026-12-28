@@ -41,7 +41,7 @@ def _parameters(kdf_name: str, given: list[str]) -> dict:
 def _new_password(terminal: Terminal, kind: str, with_dice: bool) -> str:
     if kind == password.OWN:
         terminal.say(text("password.own-warning"))
-        return terminal.new_password(text("cli.new-inner-password"), password.OWN_LENGTH)
+        return terminal.new_password(text("cli.new-inner-password"), password.OWN_LENGTH, password.OWN_VARIETY)
     rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORD_COUNT]) if with_dice else []
     generated = password.generate(kind, rolls)
     terminal.say(text("cli.source", source=text(f"source.{generated.source}")))
@@ -65,6 +65,8 @@ def command(args) -> None:
     entry, seed = _entry(read_input(args.file), args)
     terminal = Terminal()
     confirm_environment(terminal)
+    if kdf.weaker(args.kdf, params):
+        terminal.say(text("cli.weak-parameters"))
     data = wrap.wrap(entry, _new_password(terminal, kind, args.dice), args.kdf, params)
     write_output(data, args.output)
     if args.recipe:

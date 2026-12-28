@@ -1,5 +1,6 @@
 """The only place that writes files: never over an existing one, always read back (R-PROVA-2)."""
 
+import errno
 import hashlib
 import itertools
 import os
@@ -43,6 +44,19 @@ def _reported(path: str) -> Iterator[None]:
         raise I8stError("write", path=path, reason=error.strerror or str(error)) from None
 
 
+def _settle(path: str) -> None:
+    """The name of a new file belongs to its folder, and has to reach the device too: a stick can be pulled out at any moment."""
+    try:
+        descriptor = os.open(os.path.dirname(path) or ".", os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+    except OSError as error:
+        if error.errno not in (errno.EINVAL, errno.ENOTSUP, errno.EACCES):  # a file system that does not know how, or a folder that cannot be read
+            raise
+
+
 def _remove(paths: Iterable[str]) -> None:
     """What was left half done goes away, if the device is still there."""
     for path in paths:
@@ -63,6 +77,7 @@ def create(path: str, data: bytes, place: str | None = None) -> None:
                 _write_and_compare(descriptor, data)
             finally:
                 os.close(descriptor)
+            _settle(place)
         except BaseException:
             _remove([place])
             raise
@@ -82,6 +97,7 @@ def create_together(files: dict[str, bytes], overwrite: bool = False) -> None:
         for path in files if overwrite else ():
             with _reported(path):
                 os.replace(places[path], path)
+                _settle(path)
     except BaseException:
         _remove(written)
         raise

@@ -73,7 +73,7 @@ Readers MUST reject a `format` higher than the highest they implement, MUST igno
 
 KDF parameters are bounded: at most 4 GiB of memory (`memory_kib` × 1024 bytes for Argon2id, 128 × `r` × 2^`log2_n` bytes for scrypt), 64 passes, 64 lanes, and `p` at most 64. Writers MUST NOT exceed these bounds and readers MUST reject larger values, so that an altered header cannot exhaust the machine.
 
-The header is not authenticated. Altering it only makes recovery fail; it cannot weaken the inner layer, because the inner archive cannot be opened without the password. Keeping more than one copy covers this availability risk.
+Nothing here is authenticated: the only check on the content is the CRC-32 inside the archive, under the encryption. Altering the header, or the archive, only makes recovery fail; it cannot weaken the inner layer, nor put a chosen content in the place of the real one, because the archive cannot be opened, or closed again, without the password. Keeping more than one copy covers this availability risk. The recipe, when there is one, has the SHA-256 of each layer, and tells whether a file is still the one that was saved.
 
 ## 5. Inner layer: wrap-c
 
@@ -198,7 +198,7 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 | --- | --- |
 | `7z-outer`, `zip-outer` | `file`, `sha256` |
 | `png-lsb-perm` | `file`, `sha256`, `method` (`lsb-perm`), `method_version` (2), `kdf`, `params` |
-| `open-zip` | `file`, `sha256` |
+| `open-zip` | `file` |
 | `envelope` | `file`, `sha256`, `kdf`, `params`, `password` |
 | `7z-inner` | `sha256` |
 | `seed-json` | none |
@@ -206,7 +206,7 @@ Each layer type uses the following keys besides `type`; `file` is omitted when t
 
 `kdf` and `params` use the names of section 5. `password` is optional, and its values are `words` (eight words produced by the tools), `code` (the code of 18 characters) and `own` (chosen by the user); readers MUST NOT depend on it.
 
-The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope or an open ZIP. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
+The last layer is `seed-json` for a seed and `file` for any other content, when the chain includes an envelope or an open ZIP. It carries neither a name nor a hash: the name is hidden on purpose by the inner archive, and a hash could confirm a guess about the content. For the same reason an `open-zip` has no hash: everything in that archive except the content is known, so whoever found the recipe alone could try contents until one matched, and a short one, such as a PIN, would come out at once. Writers MUST NOT add it; readers MUST accept a recipe that has it, written before 2026-12-28, or that does not. `sha256` is always the hash of the whole file, or byte string, that makes up the layer.
 
 The JSON is written as a single line in canonical form (section 2). The human-readable part repeats the chain step by step, in the user’s language, and is not specified byte by byte.
 
@@ -217,7 +217,7 @@ Each structure carries its own integer version, and a new version is issued only
 - The envelope (`format`), `seed.json` (`format`), the steganography method (`method_version`) and the recipe (`recipe`) are versioned independently.
 - Readers MUST keep supporting every earlier version.
 - A new optional key, which a reader can ignore and still open the backup, does not need a new version. `password` in the recipe was added this way on 2026-12-24, and `libraries` on 2026-12-27.
-- The open ZIP (section 8.1) and its layer type `open-zip` were added on 2026-12-25, before version 1.0 of the tools. Nothing written before that date changes; programs older than 0.0.3 do not know them, but any ZIP program opens the file.
+- The open ZIP (section 8.1) and its layer type `open-zip` were added on 2026-12-25, before version 1.0 of the tools. Nothing written before that date changes; programs older than 0.0.3 do not know them, but any ZIP program opens the file. Since 2026-12-28 the recipe no longer gives the hash of an open ZIP (section 9): programs older than 0.0.8 refuse such a recipe, and open the same backup without it.
 - The steganography method (section 7) is the one exception to the rule above: version 2 took the place of version 1 on 2026-12-26, and version 1 is no longer read since 2026-12-27, before version 1.0 of the tools, because nobody had used it for a real backup.
 - Readers MUST reject versions higher than the ones they implement, and MUST ignore unknown JSON keys. For `seed.json`, rejecting means saying so and not interpreting it: its content is still given to the user (section 6).
 

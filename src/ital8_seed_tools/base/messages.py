@@ -4,7 +4,7 @@ import tomllib
 from functools import cache
 from importlib.resources import files
 
-LANGUAGES = "it", "en", "fr", "es", "pt", "de", "ru"  # one file each, with the same keys; the first is the one to start from
+LANGUAGES = "it", "en", "fr", "es", "pt", "de", "ru"  # one file each, with the same keys; the first is the model of the others
 _language = LANGUAGES[0]
 
 

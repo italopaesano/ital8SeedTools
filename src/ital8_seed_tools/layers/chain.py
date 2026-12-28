@@ -77,7 +77,7 @@ class Builder:
         """What takes the place of the inner layer, if there is none."""
         if not self.layers:
             self.data = pack.carry(self.entry)
-            self.layers = [recipe.layer(recipe.OPEN_ZIP, self.data), content_layer(self.entry)]
+            self.layers = [recipe.layer(recipe.OPEN_ZIP), content_layer(self.entry)]  # no hash: nothing in this archive is unknown but the content
 
     def add_hiding(self, canvas: stego.Canvas, password: str) -> None:
         self.carry()
