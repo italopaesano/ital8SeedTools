@@ -119,7 +119,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
   2. swap attiva (`/proc/swaps`); quella compressa in memoria (zram) conta solo se dietro ha un disco;
   3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live), compresi quelli di ZFS e di bcachefs, che non indicano un disco nel modo solito;
   4. un chip generatore leggibile dall'utente: `/dev/hwrng`, se nel kernel c'è un generatore registrato, oppure `/dev/tpmrm0`. Ne basta uno: per i TPM dentro i processori AMD il kernel spegne di proposito il primo (verificato il 25/12/2026). Se il chip c'è ma è chiuso all'utente, lo si dice, insieme al comando per aprirlo fino al riavvio.
-- **R-AMB-2.** Se qualche controllo fallisce, il programma lo dice alla prima azione e chiede una sola conferma (D6): dentro la finestra nell'interfaccia, sul terminale nei comandi. Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. L'esito resta visibile in fondo alla finestra per tutta la sessione e si aggiorna da solo.
+- **R-AMB-2.** Se qualche controllo fallisce, il programma lo dice alla prima azione e chiede una sola conferma (D6): in mezzo alla finestra nell'interfaccia, col motivo scritto accanto (R-GUI-14), sul terminale nei comandi. Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. L'esito resta visibile in fondo alla finestra per tutta la sessione e si aggiorna da solo.
 
 ### 4.2 Regole su disco, memoria e segreti
 
@@ -393,7 +393,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiuta a capire.
 
 - **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio quattro percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup», «Stampa una mappa».
-- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti, smonta le chiavette che il programma aveva montato e chiude il programma (D34, D51).
+- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda in mezzo alla finestra (R-GUI-14) chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti, smonta le chiavette che il programma aveva montato e chiude il programma (D34, D51).
 - **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. L'unica via verso gli appunti è il pulsante di R-EST-6. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
@@ -417,6 +417,7 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
 - **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. Sono già scelte tutte e tre (D78): si toglie ciò che non si vuole. Chi arriva alla parete senza un'immagine torna alla mappa, e da lì al bivio o, se la seed esisteva già, al progetto, dove ritrova la stessa password generata. Senza la cripta la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
 - **R-GUI-13.** Il programma parla la lingua del sistema, se è fra le sette; altrimenti l'inglese (D95). Nella prima pagina una bandiera per lingua, col nome sotto, cambia tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Le prove controllano che le lingue abbiano gli stessi testi, che ogni pagina ci stia nella finestra più piccola e che i caratteri abbiano tutte le lettere. Dove lo spazio è fisso, un testo più lungo si scrive un po' più piccolo.
+- **R-GUI-14.** Una domanda che aspetta una risposta sta in mezzo alla finestra, sopra la pagina (D100). Il resto si spegne: non risponde al mouse né alla tastiera, e si vede. Chi clicca lo stesso altrove, o preme di nuovo la X, non l'ha notata: per un secondo il riquadro diventa rosso scuro, e trema appena. La prima risposta, quella su cui si trova la tastiera, è sempre quella prudente.
 
 ## 10. Ricetta
 
@@ -596,6 +597,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D97 Password ripetitive | Si rifiuta una password propria con meno di 6 caratteri diversi: è l'unica debolezza che un programma può riconoscere con certezza (R-PWD-1) | Decisa, da rivedere |
 | D98 Nomi delle opzioni | Inglesi e italiani insieme; quelli italiani già in uso restano (R-CLI-10) | Decisa, da rivedere |
 | D99 Lingua del README | Inglese il principale, italiano quello accanto | Decisa, da rivedere |
+| D100 Posto delle domande | In mezzo alla finestra, col resto spento; prima stavano in basso, e chi non le vedeva cliccava a vuoto (R-GUI-14) | Decisa |
 
 ## 15. Storico delle versioni
 
@@ -612,4 +614,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
 | 1.9 (bozza) | 27/12/2026 | Versione 0.0.6: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89), versioni delle librerie (D90) |
 | 2.0 (bozza) | 28/12/2026 | Versione 0.0.7: francese, spagnolo, portoghese, tedesco e russo (D91, R-GUI-13); icona nuova (D92) |
-| 2.1 (bozza) | 28/12/2026 | Versione 0.0.8, la prima pubblica (D93): attrezzo da includere (D94, R-AMB-10, R-TEST-21), lingua del sistema (D95), correzioni nate dalla revisione della sicurezza (D96, D97, R-AMB-1, R-PROVA-2), nomi inglesi delle opzioni (D98) |
+| 2.1 (bozza) | 28/12/2026 | Versione 0.0.8, la prima pubblica (D93): attrezzo da includere (D94, R-AMB-10, R-TEST-21), lingua del sistema (D95), correzioni nate dalla revisione della sicurezza (D96, D97, R-AMB-1, R-PROVA-2), nomi inglesi delle opzioni (D98), domande in mezzo alla finestra (D100, R-GUI-14) |

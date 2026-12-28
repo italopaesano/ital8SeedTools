@@ -2134,6 +2134,73 @@ def environment_changes(r: Robot) -> None:
     r.shot("cavo-tolto")
 
 
+def a_question_nobody_saw(r: Robot) -> None:
+    """Whoever goes on clicking the page is told where the answer is wanted, and nothing else happens (R-GUI-14)."""
+    red = lambda: on_screen(lambda: "alarm" in r.main._question._card.get_css_classes())
+    focus = lambda: on_screen(lambda: next((place for place, widget in (("question", r.main._question), ("page", r.main._below)) if (f := r.main.get_focus()) and f.is_ancestor(widget)), "title"))
+    # At their left end: the question covers the middle of some.
+    places = {name: on_screen(lambda name=name: r._centre(r._find(name)[0], x=20)) for name in ("Genera", "Proteggi", "Recupera", "Stampa", "Deutsch", "Esci")}
+    good = [envcheck.Check(name, True) for name in ("network", "swap", "disks", "chip")]
+    window.envcheck.run = lambda: [envcheck.Check("network", False, "eth9"), *good[1:]]
+    r.wait_text("Ambiente non adatto a una seed vera: rete attiva")
+    r.click("Genera")
+    r.wait_text("Questo computer non è adatto a una seed vera.")
+    assert not red() and focus() == "question" and "\nrete attiva\n" in r.texts()
+    r.shot("domanda")
+    for name, place in places.items():
+        r.click_at(*place)
+        assert red() and r.title() == "Cosa vuoi fare?" and r.exists("Continua lo stesso"), name
+        if name == "Proteggi":
+            r.shot("clic-altrove")
+        time.sleep(1.3)
+        assert not red(), name
+    r.click_at(*on_screen(lambda: r._centre(next(w for w in descendants(r.main._question) if isinstance(w, Gtk.Label)))))
+    assert not red()  # that is on the question itself
+    visited = set()
+    for _ in range(12):
+        r.press("Tab")
+        visited.add(focus())
+    assert "question" in visited and "page" not in visited, visited  # nor can the keyboard reach what is asleep
+    window.envcheck.run = lambda: good
+    r.wait_text("\nAmbiente: tutti i controlli superati.\n")  # the reason follows the cable, while the question waits
+    r.click("Torna indietro")
+    r.wait_gone("Questo computer")
+    r.click("Proteggi")
+    r.wait("Cosa vuoi proteggere?")
+    r.click("Una seed")
+    r.wait("Scrivi le parole della seed")
+    r.click("Interrompi")
+    r.wait_text("Interrompere?")
+    r.click_close()  # already asked
+    assert red() and r.exists("Resta qui")
+    r.shot("gia-chiesto")
+    r.click("Resta qui")
+    assert on_screen(lambda: not r.main._question and r.main._below.get_can_focus())
+    r.type("aban")  # the keyboard is back where it was needed
+    r.wait_text("abandon")
+    # The longest one, in the smallest window, in every language and theme: all of it can be seen.
+    window.envcheck.run = lambda: [envcheck.Check(name, False) for name in ("network", "swap", "disks", sources.DENIED)]
+    problems = []
+    for language in messages.LANGUAGES:
+        on_screen(lambda language=language: (messages.speak(language), r.main._build(), r.main.set_default_size(820, 600), r.main._update_environment()))
+        for theme in themes.THEMES if language == "it" else ["scacchi-chiaro"]:
+            def ask(theme=theme):
+                r.main._dress(theme)
+                r.main._environment_accepted = False
+                r.main._show(home.HomePage())
+                r.main._check_environment(lambda: None, r.main._fill_bar)
+            on_screen(ask)
+            time.sleep(0.4)
+            size, (ok, card) = on_screen(lambda: ((r.main.get_width(), r.main.get_height()), r.main._question._card.compute_bounds(r.main)))
+            inside = card.get_x() >= 0 and card.get_y() >= 40 and card.get_x() + card.get_width() <= size[0] and card.get_y() + card.get_height() <= size[1]
+            if size[0] > 820 or size[1] > 600 or not inside:
+                problems.append((language, theme, size, [round(value) for value in (card.get_x(), card.get_y(), card.get_width(), card.get_height())]))
+            r.click_at(8, 300)
+            r.shot(f"{language}-{theme}")
+            on_screen(lambda: r.main._question._buttons[0].emit("clicked"))
+    assert not problems, problems
+
+
 def chip_without_permission(r: Robot) -> None:
     """The chip is there, but closed to this user: the program says so, and how to open it (R-AMB-2)."""
     sources.detect, sources.chip = lambda *_: sources.KERNEL, lambda *_: sources.DENIED
@@ -2184,7 +2251,8 @@ def readable_colours(r: Robot) -> None:
     for name, theme in themes.THEMES.items():
         emphasis = theme.accent[0 if theme.dark else 1]
         pairs = [(theme.muted if theme.dark else theme.text, theme.table[1]), (theme.accent[0] if theme.dark else theme.stop[1], theme.table[1]),
-                 (theme.ink, theme.accent[0]), ("#ffffff", theme.stop[0]), (emphasis, theme.board),
+                 (theme.ink, theme.accent[0]), ("#ffffff", theme.stop[0]), (emphasis, theme.board), (theme.text, themes.alarm(theme)[1]),
+                 *((theme.accent[0] if theme.dark else theme.stop[1], background) for background in (theme.board, themes.alarm(theme)[1])),
                  *((colour, background) for colour in (theme.text, theme.muted, theme.good) for background in (theme.board, theme.hollow))]
         weak = [(colour, background, round(_contrast(colour, background), 1)) for colour, background in pairs if _contrast(colour, background) < 4.5]
         assert not weak, f"{name}: {weak}"
@@ -2442,7 +2510,7 @@ def generation_command_asks(r: Robot) -> None:
 COMMANDS = {generation_command: ["--parole", "12"], generation_command_asks: []}
 SCENARIOS = [by_hand, skipped, passing_by, played_by_the_computer, warnings_on_passwords, same_password, image_alone, the_map_is_saved, whole_letters, printed_page, without_encryption, on_paper, names_already_taken, choosing_an_image, in_english, second_thoughts, no_image_at_hand, wrong_paper, protect_words, protect_and_recover_file,
              recover_seed, unusual_chain, damaged_seed, too_little_memory, leaving, leaving_while_working, secrets_cannot_be_copied,
-             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, minimised_and_back, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, every_page_in_every_language, letters_of_every_language, sheets_in_every_language, there_and_back_in_every_language, theme_menu, really_printed, *COMMANDS]
+             words_cover_by_themselves, two_codes, words_in_the_clipboard, folders_in_order, a_mouse_that_does_not_move, minimised_and_back, slow_computer, too_much_for_a_wall, no_memory_for_a_wall, an_image_without_colours, environment_changes, a_question_nobody_saw, chip_without_permission, chip_that_fails, readable_colours, every_page_in_every_theme, every_page_in_every_language, letters_of_every_language, sheets_in_every_language, there_and_back_in_every_language, theme_menu, really_printed, *COMMANDS]
 
 
 def prepare(in_a_hurry: bool) -> None:

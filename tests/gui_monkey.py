@@ -91,8 +91,11 @@ class Monkey:
         return self.press(self.buttons(self.main._holder) + self.buttons(self.main._bar))
 
     def answer(self) -> str:
-        """Never the one that closes the program: the run would be over."""
-        return self.press([b for b in descendants(self.main._bar) if isinstance(b, Gtk.Button) and b.get_mapped() and self.name(b) != text("gui.leave.erase")])
+        """Never the one that closes the program: the run would be over. Sometimes somewhere else: then the question becomes red."""
+        if self.chance.random() < 0.3:
+            self.main._question.alarm()
+            return "press outside the question"
+        return self.press([b for b in descendants(self.main._question) if isinstance(b, Gtk.Button) and b.get_mapped() and self.name(b) != text("gui.leave.erase")])
 
     def write(self) -> str:
         """Often the same text in every field, as who follows the instructions; sometimes anything."""

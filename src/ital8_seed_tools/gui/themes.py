@@ -77,8 +77,15 @@ CHESS_LIGHT = replace(
 THEMES = dict(zip(settings.THEMES, (CHESS_LIGHT, TABLE_LIGHT, CHESS, TABLE)))
 
 
+def alarm(theme: Theme) -> tuple[str, str]:
+    """Edge and background of a question that nobody has seen: a dark red, or a light one where everything is dark."""
+    return ("#f07a68", "#4a1f1b") if theme.dark else ("#8f1414", "#f7ddd8")
+
+
 def css(theme: Theme) -> str:
     """The same colours for the ordinary controls: buttons, fields, lists."""
+    shaking = "0% { transform: none; } 20% { transform: translateX(-9px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(3px); } 100% { transform: none; }"
+    red = alarm(theme)
     shade = "255,255,255" if theme.dark else "0,0,0"
     veil = lambda strength: f"rgba({shade},{strength})"
     button = lambda face, side, text: f"background: {face}; color: {text}; box-shadow: 0 4px 0 {side};"
@@ -116,7 +123,15 @@ popover listview, popover row {{ background: transparent; color: inherit; }}
 .switch button {{ border: none; box-shadow: none; background: transparent; color: inherit; border-radius: 10px; padding: 6px 13px; font-weight: 600; }}
 .switch button:checked {{ background: {veil(0.17)}; }}
 
-.question {{ font-size: 17px; font-weight: 700; }}
+.asleep {{ opacity: 0.4; filter: grayscale(0.6); }}
+.asked {{ background: {theme.board}; border: 3px solid {theme.accent[0]}; border-radius: 18px; padding: 22px 26px 18px 26px; margin: 24px; box-shadow: 0 10px 40px rgba(0,0,0,0.45); }}
+.asked.alarm {{ background: {red[1]}; border-color: {red[0]}; }}
+.asked.shake-0 {{ animation: shake-0 420ms ease-in-out; }}
+.asked.shake-1 {{ animation: shake-1 420ms ease-in-out; }}
+@keyframes shake-0 {{ {shaking} }}
+@keyframes shake-1 {{ {shaking} }}
+.question {{ font-family: "{theme.title_font}", sans-serif; font-size: {size - 4}px; font-weight: {weight}; }}
+.reason {{ font-weight: 600; color: {theme.accent[0] if theme.dark else theme.stop[1]}; }}
 .environment {{ font-size: 12.5px; color: {theme.muted if theme.dark else theme.text}; padding: 0 30px 9px 30px; }}
 .environment.failed {{ color: {theme.accent[0] if theme.dark else theme.stop[1]}; }}
 

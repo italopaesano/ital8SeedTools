@@ -65,9 +65,9 @@ Lette tutte, una per una. Le prove del nucleo passano sul 98 % delle righe; il r
 | README solo in italiano, senza un'immagine | In inglese e in italiano, con quattro immagini |
 | Nessuna indicazione per chi trova un difetto di sicurezza | `SECURITY.md` |
 | Le frasi « finché il progetto è privato » | Tolte |
-| La specifica non diceva le novità della 0.0.8, e la tabella delle impostazioni era spezzata | Corrette: D93–D99 |
+| La specifica non diceva le novità della 0.0.8, e la tabella delle impostazioni era spezzata | Corrette: D93–D100 |
 | La procedura manuale dava per scontata la nostra immagine live | Vale per qualunque sistema live, e dice cosa deve esserci |
 
 ## Rifiniture chieste dal maintainer
 
-- [ ] **28/12/2026** Con la domanda « Questo computer non è adatto a una seed vera » aperta, i pulsanti del riquadro grande sembrano vivi ma non rispondono (misurato: nessuno dei quattro). Serve un segnale. Cinque proposte da provare, la scelta è sua
+- [x] **28/12/2026** Con la domanda « Questo computer non è adatto a una seed vera » aperta, i pulsanti del riquadro grande sembravano vivi ma non rispondevano (misurato: nessuno dei quattro). Fra cinque proposte ha scelto la quinta: la domanda in mezzo alla finestra, il resto spento, rosso scuro e una scossa se si clicca altrove (`gui/question.py`). Vale per ogni domanda, anche « Interrompere? ». Nel riquadro c'è anche il motivo, che segue il cavo: non era nella proposta

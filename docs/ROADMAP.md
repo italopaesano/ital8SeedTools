@@ -105,7 +105,7 @@
   Francese, spagnolo, portoghese, tedesco e russo: [piano 0.0.7](PIANO-0.0.7.md), decisioni D91 e D92.
 
 - [ ] **Versione 0.0.8 — Pronto per tutti**
-  Quattro revisioni, poi il repository diventa pubblico: [piano 0.0.8](PIANO-0.0.8.md), decisioni D93–D99. Il programma è un attrezzo da includere nel sistema live di altri; l'immagine della Fase 8 si conserva, ferma.
+  Quattro revisioni, poi il repository diventa pubblico: [piano 0.0.8](PIANO-0.0.8.md), decisioni D93–D100. Il programma è un attrezzo da includere nel sistema live di altri; l'immagine della Fase 8 si conserva, ferma.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.

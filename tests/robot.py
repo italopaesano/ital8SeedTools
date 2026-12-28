@@ -151,7 +151,9 @@ class Robot:
             hiding = widget.get_ancestor(Gtk.Expander) if isinstance(widget, Gtk.Label) else None
             return bool(hiding) and widget.get_label() == hiding.get_label() == value
 
-        found = [w for w in descendants(self.main) if (isinstance(w, kind) if kind else matches(w)) and w.get_mapped()]
+        # While a question waits for its answer, only what is in it can be pressed.
+        asked = self.main._question
+        found = [w for w in descendants(asked or self.main) if (isinstance(w, kind) if kind else matches(w)) and w.get_mapped()]
         if not found:
             raise LookupError(f"nothing called « {value} » in « {self._page().title} »")
         return found

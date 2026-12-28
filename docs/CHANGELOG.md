@@ -8,6 +8,7 @@
 
 - **Per i sistemi live di altri:** il programma si include con un modulo NixOS, con o senza flake, nel menu e, volendo, sul desktop. Le istruzioni sono la prima cosa del README, e una prova automatica le segue.
 - **La lingua del sistema:** il programma parte in quella, se è fra le sette; altrimenti in inglese. Prima partiva sempre in italiano.
+- **Domande che si vedono:** « Questo computer non è adatto a una seed vera » e « Interrompere? » stanno in mezzo alla finestra, col motivo, e il resto si spegne. Prima stavano in basso, e chi non le notava cliccava a vuoto su pulsanti che non rispondevano. Se si clicca altrove il riquadro diventa rosso e trema.
 - **Ricette più silenziose:** quella di un backup senza cripta conteneva l'impronta di un archivio in chiaro. Chi trovava solo la ricetta poteva provare contenuti finché tornava: un PIN sarebbe uscito subito. Una seed no.
 - **Salvataggi:** sul dispositivo si forza anche la cartella, non solo il file. Uscendo, il programma smonta le chiavette che aveva montato.
 - **Password tue:** si rifiuta quella con meno di 6 caratteri diversi. I comandi avvisano quando i parametri scelti rendono più facile provarle.

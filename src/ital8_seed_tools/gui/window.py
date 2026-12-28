@@ -13,12 +13,11 @@ from .flow import Path, Progress, Runner
 from .intro import Intro
 from .journey import Strip
 from .page import Page, modifiers
+from .question import Answer, Question
 from .themes import THEMES, css
-from .widgets import HORIZONTAL, VERTICAL, bar_button, box, button, caption, clear, label, menu
+from .widgets import HORIZONTAL, VERTICAL, bar_button, box, button, caption, clear, menu
 
 CHECK_SECONDS = 5
-
-Answer = tuple[str, Callable[[], None], str]  # what the button says, what it does, its kind
 
 
 class Window(Gtk.ApplicationWindow):
@@ -33,7 +32,7 @@ class Window(Gtk.ApplicationWindow):
         self._progress = Progress()
         self._page: Page | None = None  # the one of the path
         self._shown: Page | None = None  # the same, or another one above it
-        self._question: Gtk.Widget | None = None
+        self._question: Question | None = None
         self._leaving = False
         self._environment_accepted = False
         self._checks: list[envcheck.Check] = []
@@ -102,7 +101,9 @@ class Window(Gtk.ApplicationWindow):
         self._bar.set_margin_bottom(12)
         self._bar.set_size_request(-1, 52)
         self._environment = caption("", "environment", shrinks=True)
-        self.set_child(box(VERTICAL, self._holder, self._bar, self._environment, spacing=0))
+        self._below = box(VERTICAL, self._holder, self._bar, spacing=0)
+        self._layers = Gtk.Overlay(child=box(VERTICAL, self._below, self._environment, spacing=0))
+        self.set_child(self._layers)
 
     def _dress(self, name: str) -> None:
         """The choice lasts until the program closes: the settings are never written (R-SET-1)."""
@@ -128,7 +129,12 @@ class Window(Gtk.ApplicationWindow):
         failed = self._failed()
         self._environment.set_label(text("gui.env.failed", details=failed) if failed else text("gui.env.passed"))
         self._environment.set_css_classes(["environment"] + ["failed"] * bool(failed))
+        if self._question:
+            self._question.because(self._reason())
         return True
+
+    def _reason(self) -> str:
+        return self._failed() or text("gui.env.passed")
 
     def _failed(self) -> str:
         return " · ".join(text(f"gui.env.short.{item.name}") for item in envcheck.failed(self._checks))
@@ -146,7 +152,7 @@ class Window(Gtk.ApplicationWindow):
             explanation = text("gui.env.explanation")
             if any(item.name == sources.DENIED for item in self._checks):
                 explanation += " " + text("gui.env.unlock")
-            self._ask(text("gui.env.question"), explanation,
+            self._ask(text("gui.env.question"), explanation, self._reason(),
                       (back, refuse, "quiet"), (text("gui.env.accept"), accept, "main"))
 
     # --- paths -------------------------------------------------------------
@@ -211,25 +217,24 @@ class Window(Gtk.ApplicationWindow):
         self.set_default_widget(page.default)
         page.shown()
 
-    def _ask(self, question: str, detail: str, *answers: Answer) -> None:
-        """A question takes the place of the buttons: nothing covers the page, nothing else can be pressed."""
+    def _ask(self, question: str, detail: str, reason: str, *answers: Answer) -> None:
+        """In the middle of the window: the page and its buttons fade, and answer neither to the mouse nor to the keyboard."""
         def answer(act: Callable[[], None]) -> None:
+            self._layers.remove_overlay(self._question)
             self._question = None
+            self._sleep(False)
             act()
 
-        clear(self._bar)
-        explanation = label(detail)
-        explanation.set_max_width_chars(-1)
-        words = box(VERTICAL, label(question, "question"), explanation, spacing=1)
-        words.set_hexpand(True)
-        words.set_valign(Gtk.Align.CENTER)
-        self._question = words
-        self._bar.append(words)
-        buttons = [bar_button(name, lambda act=act: answer(act), kind) for name, act, kind in answers]
-        for item in buttons:
-            self._bar.append(item)
+        self._sleep(True)
+        self._question = Question(question, detail, reason, [(name, lambda act=act: answer(act), kind) for name, act, kind in answers])
+        self._layers.add_overlay(self._question)
         self.set_default_widget(None)
-        buttons[0].grab_focus()
+        self._question.focus()
+
+    def _sleep(self, asleep: bool) -> None:
+        self._below.set_can_focus(not asleep)
+        self._why.set_sensitive(not asleep)
+        self._below.set_css_classes(["asleep"] * asleep)
 
     def _explain(self) -> None:
         """The explanation covers the current page, which stays as it is."""
@@ -247,9 +252,12 @@ class Window(Gtk.ApplicationWindow):
             self._runner.cancel()
             clipboard.take_back()
             return False
+        if self._question:  # already asked
+            self._question.alarm()
+            return True
         self._page.pause()
         saved = text("gui.leave.saved" if self._progress.saved else "gui.leave.unsaved")
-        self._ask(text(f"gui.leave.{self._page.leave}-question"), saved,
+        self._ask(text(f"gui.leave.{self._page.leave}-question"), saved, "",
                   (text("gui.leave.stay"), self._fill_bar, "quiet"), (text("gui.leave.erase"), self._leave, "stop"))
         return True
 
