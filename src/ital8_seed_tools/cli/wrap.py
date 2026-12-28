@@ -11,7 +11,7 @@ from ..system import outfile
 from .common import base_name, check_output, confirm_environment, parser, read_input, run, write_output
 from .terminal import ATTEMPTS, Terminal, numbered
 
-KINDS = dict(zip(("parole", "codice", "propria"), password.KINDS))
+KINDS = {**{kind: kind for kind in password.KINDS}, **dict(zip(("parole", "codice", "propria"), password.KINDS))}
 
 
 def _entry(content: bytes, args) -> tuple[Entry, seedfile.SeedFile | None]:
@@ -41,7 +41,7 @@ def _parameters(kdf_name: str, given: list[str]) -> dict:
 def _new_password(terminal: Terminal, kind: str, with_dice: bool) -> str:
     if kind == password.OWN:
         terminal.say(text("password.own-warning"))
-        return terminal.new_password(text("cli.new-inner-password"), password.OWN_LENGTH, password.OWN_VARIETY)
+        return terminal.new_password(text("cli.new-inner-password"), own=True)
     rolls = terminal.dice(assurance.ENOUGH_ROLLS[password.WORD_COUNT]) if with_dice else []
     generated = password.generate(kind, rolls)
     terminal.say(text("cli.source", source=text(f"source.{generated.source}")))
@@ -81,12 +81,12 @@ def command(args) -> None:
 def main() -> int:
     arguments = parser("wrap", recipe_option=True)
     add = arguments.add_argument
-    add("--nome", dest="name", metavar="NOME", help=text("help.wrap.name"))
+    add("--name", "--nome", dest="name", metavar="NAME", help=text("help.wrap.name"))
     add("--password", choices=list(KINDS), default=next(iter(KINDS)), help=text("help.wrap.password"))
-    add("--dadi", dest="dice", action="store_true", help=text("help.wrap.dice"))
+    add("--dice", "--dadi", dest="dice", action="store_true", help=text("help.wrap.dice"))
     add("--kdf", choices=list(kdf.DEFAULTS), default=kdf.ARGON2ID, help=text("help.wrap.kdf"))
-    add("--parametro", dest="parameters", action="append", default=[], metavar="NOME=VALORE",
+    add("--parameter", "--parametro", dest="parameters", action="append", default=[], metavar="NAME=VALUE",
         help=text("help.wrap.parameter"))
     add("--fingerprint", action="store_true", help=text("help.wrap.fingerprint"))
-    add("--luogo", dest="location", metavar="TESTO", help=text("help.wrap.location"))
+    add("--location", "--luogo", dest="location", metavar="TEXT", help=text("help.wrap.location"))
     return run(arguments, command)

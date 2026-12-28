@@ -38,7 +38,7 @@ in
   imports = [
     "${modulesPath}/installer/cd-dvd/iso-image.nix"
     "${modulesPath}/profiles/all-hardware.nix"
-    (import ./module.nix package)
+    (import ../module.nix package)
   ];
 
   image.baseName = lib.mkForce "ital8-seed-tools-${package.version}-live";
@@ -110,8 +110,8 @@ in
       min_pixels = 0
     '';
     etc."ital8-seed-tools/documenti".source = lib.fileset.toSource {
-      root = ../docs;
-      fileset = lib.fileset.fileFilter (file: file.hasExt "md" && lib.hasPrefix "0" file.name) ../docs;
+      root = ../../docs;
+      fileset = lib.fileset.fileFilter (file: file.hasExt "md" && lib.hasPrefix "0" file.name) ../../docs;
     };
     # The shell of the manual procedure must not keep the commands (step 4).
     variables.HISTFILE = "";

@@ -101,6 +101,6 @@ def command(args) -> None:
 
 def main() -> int:
     arguments = parser("check", output=False)
-    arguments.add_argument("--vettori", dest="vectors", action="store_true", help=text("help.check.vectors"))
-    arguments.add_argument("--eta", dest="age", action="store_true", help=text("help.check.age"))
+    arguments.add_argument("--vectors", "--vettori", dest="vectors", action="store_true", help=text("help.check.vectors"))
+    arguments.add_argument("--age", "--eta", dest="age", action="store_true", help=text("help.check.age"))
     return run(arguments, command)

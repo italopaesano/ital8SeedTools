@@ -2,6 +2,19 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
+## 0.0.8 — in corso
+
+**La prima versione pubblica. Non ancora per una seed vera.** Prima di pubblicarla è stato rivisto tutto: sicurezza, programma, prove e documenti. Nel modo in cui nascono le parole, nella cifratura e nell'immagine non è uscito nessun difetto; ai margini sì, e sono corretti. I backup di prima si aprono. Una ricetta nuova di un backup **senza cripta** non si legge con le versioni precedenti: lì il backup si apre senza ricetta.
+
+- **Per i sistemi live di altri:** il programma si include con un modulo NixOS, con o senza flake, nel menu e, volendo, sul desktop. Le istruzioni sono la prima cosa del README, e una prova automatica le segue.
+- **La lingua del sistema:** il programma parte in quella, se è fra le sette; altrimenti in inglese. Prima partiva sempre in italiano.
+- **Ricette più silenziose:** quella di un backup senza cripta conteneva l'impronta di un archivio in chiaro. Chi trovava solo la ricetta poteva provare contenuti finché tornava: un PIN sarebbe uscito subito. Una seed no.
+- **Salvataggi:** sul dispositivo si forza anche la cartella, non solo il file. Uscendo, il programma smonta le chiavette che aveva montato.
+- **Password tue:** si rifiuta quella con meno di 6 caratteri diversi. I comandi avvisano quando i parametri scelti rendono più facile provarle.
+- **Controlli sul computer:** si vedono anche i dischi interni con ZFS e bcachefs. La swap compressa in memoria, comune nei sistemi live, non fa più scattare un avviso inutile.
+- **Opzioni in inglese:** `--recipe` accanto a `--ricetta`, e così tutte le altre.
+- **L'immagine avviabile propria** resta, ma è messa da parte: si costruisce con `nix build .#live`.
+
 ## 0.0.7 — 28/12/2026
 
 **Non ancora per una seed vera.** I file sono gli stessi: i backup della 0.0.6 si aprono, e viceversa.

@@ -104,13 +104,16 @@
 - [x] **Versione 0.0.7 — Sette lingue**
   Francese, spagnolo, portoghese, tedesco e russo: [piano 0.0.7](PIANO-0.0.7.md), decisioni D91 e D92.
 
+- [ ] **Versione 0.0.8 — Pronto per tutti**
+  Quattro revisioni, poi il repository diventa pubblico: [piano 0.0.8](PIANO-0.0.8.md), decisioni D93–D99. Il programma è un attrezzo da includere nel sistema live di altri; l'immagine della Fase 8 si conserva, ferma.
+
 - [ ] **Fase 9 — Collaudo e versione 1.0**
   Qui serve il maintainer. *Finita quando* decide che il programma può proteggere una seed vera.
   Requisiti: R-TEST-6, 10.
-  - [ ] Avvio dalla chiavetta su un PC vero, con il suo TPM
+  - [ ] Uso dentro un sistema live, da chiavetta, su un PC vero con il suo TPM
   - [ ] Seed di prova ripristinata in un altro wallet: fingerprint e primo indirizzo uguali
   - [ ] Procedura manuale eseguita da un'altra persona
-  - [ ] Revisione di sicurezza di tutto il codice
+  - [ ] Revisione di sicurezza di tutto il codice da parte di un'altra persona (quella dell'autore è nel [piano 0.0.8](PIANO-0.0.8.md))
   - [x] Licenza: GPL versione 3, scelta dal maintainer il 26/12/2026
 
 ## Fuori dalla 1.0

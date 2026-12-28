@@ -11,7 +11,7 @@
    nix run 'git+https://github.com/italopaesano/ital8SeedTools?rev=COMMIT'
    ```
 
-   Il commit va scritto per intero, 40 cifre. Serve internet, e finché il progetto è privato anche l'accesso a GitHub. Provato il 27/12/2026 con la 0.0.1: da GitHub il commit si ritrova, e ricostruito dalla copia locale del progetto il programma supera i suoi controlli.
+   Il commit va scritto per intero, 40 cifre. Serve internet. Provato il 27/12/2026 con la 0.0.1: da GitHub il commit si ritrova, e ricostruito dalla copia locale del progetto il programma supera i suoi controlli.
 3. **Se non si scarica più niente,** cerca le librerie qui sotto, con queste versioni. Quelle che chiudono e aprono i file sono `argon2-cffi` e `cryptography` per le password, `py7zr` e `pyzipper` per gli archivi, `pillow` per le immagini. Le loro versioni stanno anche nella ricetta.
 4. **Senza il programma** c'è la [procedura manuale](04%20Procedura%20di%20recupero%20manuale%20v1%20bozza.md): usa `7zz`, `openssl` e poche righe di Python, seguendo la [specifica del formato](03%20Format%20Specification%20v1.md).
 

@@ -1,6 +1,6 @@
 # Ital8SeedTools — Specifiche
 
-Versione 2.0 (bozza) · 28/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
+Versione 2.1 (bozza) · 28/12/2026 · sostituisce `OLD_SPEC.md` (Specifiche v0)
 
 Questo documento è la base dell'implementazione: chi scrive il codice non deve più prendere decisioni di progetto. Ogni requisito ha un identificativo e rimanda al principio, alla premessa (P1–P3) o al corollario (C1–C18) da cui discende.
 
@@ -116,8 +116,8 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 
 - **R-AMB-1.** All'avvio di interfaccia e comandi si controllano:
   1. interfacce di rete attive oltre a `lo` (`/sys/class/net/*/operstate`);
-  2. swap attiva (`/proc/swaps`);
-  3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live);
+  2. swap attiva (`/proc/swaps`); quella compressa in memoria (zram) conta solo se dietro ha un disco;
+  3. file system di dischi interni montati (`/proc/self/mountinfo`, escluso il supporto da cui gira il sistema live), compresi quelli di ZFS e di bcachefs, che non indicano un disco nel modo solito;
   4. un chip generatore leggibile dall'utente: `/dev/hwrng`, se nel kernel c'è un generatore registrato, oppure `/dev/tpmrm0`. Ne basta uno: per i TPM dentro i processori AMD il kernel spegne di proposito il primo (verificato il 25/12/2026). Se il chip c'è ma è chiuso all'utente, lo si dice, insieme al comando per aprirlo fino al riavvio.
 - **R-AMB-2.** Se qualche controllo fallisce, il programma lo dice alla prima azione e chiede una sola conferma (D6): dentro la finestra nell'interfaccia, sul terminale nei comandi. Con un sistema installato i primi tre falliscono quasi sempre: l'avviso lo spiega. L'esito resta visibile in fondo alla finestra per tutta la sessione e si aggiorna da solo.
 
@@ -131,12 +131,14 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 
 - **R-AMB-6.** Il programma gira come utente normale, mai come root. `/dev/hwrng` è leggibile dal gruppo `i8st-rng` tramite regola udev; `/dev/tpmrm0` dal gruppo `tss`. Sul sistema live l'utente appartiene a entrambi; su un altro sistema NixOS ci pensa il modulo del progetto, per gli utenti che gli si indicano (R-AMB-10); altrove decide l'amministratore.
 
-### 4.4 Immagine live NixOS
+### 4.4 Dentro un sistema live
 
-- **R-AMB-7.** Il flake del progetto produce un'immagine live con: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); alla chiusura, un terminale con la guida, da cui il comando `i8st` riapre il programma (D51); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma; tastiera italiana; firmware delle sole schede video; driver Wi-Fi e Bluetooth bloccati; gli strumenti della procedura manuale e un wallet offline (D44), anche da un secondo terminale (Ctrl+Alt+F2) mentre il programma è aperto. Servono 3 GB di memoria con i parametri predefiniti (misurato il 23/12/2026); con meno, il programma lo dichiara e propone parametri più leggeri.
+Il programma è un attrezzo da mettere nel sistema live di qualcun altro (D94): è quel sistema che lo include, e il progetto fornisce il modulo e le istruzioni. Tastiera, lingua, rete e desktop li decide chi fa il sistema.
+
+- **R-AMB-10.** Il modulo NixOS `programs.ital8-seed-tools` porta programma, permessi e montaggio delle chiavette (D57); il pacchetto contiene voce di menu e icona. Con `desktopIcon` il programma compare anche sul desktop degli utenti indicati. Un utente indicato che non esiste produce un avviso mentre si costruisce: sul sistema acceso nessuno se ne accorgerebbe. Il modulo si usa con i flake (`nixosModules.default`) e senza (`default.nix`). Uscendo si torna al desktop.
+- **R-AMB-7.** Il progetto conserva anche una sua immagine live, che contiene solo il programma. È ferma: si costruisce e si prova solo a richiesta (`nix/live/`), e non fa parte della verifica automatica. Ha: programma e dipendenze inclusi; rete disattivata nella configurazione; nessuna swap; nessun montaggio automatico dei dischi interni; regola udev per `/dev/hwrng`; `security.tpm2.enable` attivo; impostazioni predefinite in `/etc/xdg/ital8-seed-tools/settings.toml`; avvio diretto nel programma, con `cage` come unico ambiente grafico (D40); alla chiusura, un terminale con la guida, da cui il comando `i8st` riapre il programma (D51); montaggio delle sole chiavette di destinazione, richiesto dall'utente dentro il programma; tastiera italiana; firmware delle sole schede video; driver Wi-Fi e Bluetooth bloccati; gli strumenti della procedura manuale e un wallet offline (D44), anche da un secondo terminale (Ctrl+Alt+F2) mentre il programma è aperto. Servono 3 GB di memoria con i parametri predefiniti (misurato il 23/12/2026); con meno, il programma lo dichiara e propone parametri più leggeri.
 - **R-AMB-8.** Raccomandazioni d'uso, non verificabili dal programma: macchina dedicata, scheda wireless rimossa o disattivata dal firmware, chiavetta live protetta da scrittura, nessuna periferica oltre a questa e alle chiavette di destinazione di backup e ricetta.
-- **R-AMB-9.** L'hash SHA-256 dell'immagine si annota quando la si costruisce e si confronta prima di ogni uso.
-- **R-AMB-10.** Il programma deve poter essere uno degli attrezzi di un altro sistema live (D57): il modulo NixOS `programs.ital8-seed-tools` porta programma, permessi e montaggio delle chiavette, e il pacchetto contiene voce di menu e icona. Con un desktop, uscendo si torna lì.
+- **R-AMB-9.** L'hash SHA-256 dell'immagine da cui si parte, qualunque sia, si annota quando la si costruisce e si confronta prima di ogni uso.
 
 ## 5. Impostazioni
 
@@ -149,8 +151,7 @@ I comandi stanno nel sottopacchetto `cli`, l'interfaccia in `gui`. In `gui` c'è
 | --- | --- | --- | --- |
 | `gui.theme` | `scacchi-chiaro`, `tavolo-chiaro`, `scacchi`, `tavolo` | `scacchi-chiaro` | Tema all'apertura dell'interfaccia (R-GUI-7) |
 | `stego.min_pixels` | intero ≥ 0 | 0 | Numero minimo di pixel dell'immagine scelta, in aggiunta a quelli che servono al contenuto (D24) |
-
-| `language` | `it`, `en`, `fr`, `es`, `pt`, `de`, `ru` | `it` | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
+| `language` | `it`, `en`, `fr`, `es`, `pt`, `de`, `ru` | quella del sistema | Lingua dell'interfaccia, dei comandi e delle ricette (R-GUI-13); va scritta in cima al file, prima delle sezioni |
 
 - **R-SET-5.** Una chiave sconosciuta o un valore non valido producono un avviso e si ignorano.
 
@@ -294,7 +295,7 @@ Ogni strato si può usare da solo o in catena (C16). Nell'interfaccia i tre stra
 
 Formato: Format Specification §4 (busta) e §5 (wrap-c).
 
-- **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate; i valori usati finiscono sempre nell'intestazione (C12) e restano entro i limiti della Format Specification §4 (D42).
+- **R-WRAP-1.** KDF predefinita Argon2id: 2 GiB (`memory_kib` 2097152), 1 passata, 4 corsie, versione 0x13. In alternativa scrypt: `log2_n` 21, `r` 8, `p` 1, tramite `cryptography`. I parametri si possono abbassare dalle opzioni avanzate, e i comandi avvisano quando provare le password costa meno di quanto consigliato; i valori usati finiscono sempre nell'intestazione (C12) e restano entro i limiti della Format Specification §4 (D42).
 - **R-WRAP-2.** La chiave (32 byte) diventa la password del 7z come 64 caratteri esadecimali minuscoli.
 - **R-WRAP-3.** Il 7z si scrive con `py7zr` in memoria: AES-256, intestazione cifrata, una sola voce, compressione LZMA2.
 - **R-WRAP-4.** Prima di consegnare il risultato, il programma lo decifra e confronta il contenuto con l'originale (C13). Lo stesso vale per l'immagine e per il contenitore, nell'interfaccia e nei comandi.
@@ -304,7 +305,7 @@ Formato: Format Specification §4 (busta) e §5 (wrap-c).
 - **R-PWD-1.** La password dello strato interno è di uno di questi tre tipi, a scelta (C14, D63):
   1. 8 parole della lista BIP39 inglese, 88 bit, senza checksum: le genera il programma, e sono la proposta;
   2. un codice di 18 caratteri, 90 bit: lo genera il programma;
-  3. una password scelta dall'utente, di almeno 14 caratteri. Lo schermo dice che la sua forza non si può misurare, e nel dubbio consiglia le 8 parole.
+  3. una password scelta dall'utente, di almeno 14 caratteri, di cui almeno 6 diversi: `aaaaaaaaaaaaaa` si rifiuta (D97). Lo schermo dice che la sua forza non si può misurare, e nel dubbio consiglia le 8 parole.
 - **R-PWD-2.** In una sessione di generazione la password nasce dalla stessa `chiave` della seed (6.4), per un altro scopo: conoscerla non dice nulla delle parole.
   - parole: `HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/password/words", L = 11 byte)`; gli 88 bit, letti dal più significativo, formano 8 gruppi da 11 bit, ciascuno l'indice di una parola;
   - codice: `HKDF-Expand(PRK = chiave, info = "ital8-seed-tools/v4/password/code", L = 12 byte)`; i primi 90 bit, letti dal più significativo, formano 18 gruppi da 5 bit, ciascuno l'indice di un carattere in `0123456789abcdefghjkmnpqrstvwxyz` (mancano i, l, o, u, che sulla carta si confondono); gli ultimi 6 bit si scartano.
@@ -347,7 +348,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 ### 7.5 Prova di recupero immediata (C13)
 
 - **R-PROVA-1.** Nell'interfaccia la prova è il ritorno (D66). Scritti il backup e la ricetta, il programma cancella parole e password: da lì in poi conosce solo dove ha messo i due file. Propone poi di tornare subito a riprendere il contenuto, rileggendo i file dal dispositivo e le password dal foglio; si può anche uscire e farlo un altro giorno, e la pagina finale avverte che la prova manca. Se una password sul foglio è sbagliata il programma non può mostrarla di nuovo: si ricomincia da capo, con una seed nuova o con l'originale. Per questo, prima di chiudere, la password generata si può controllare sul foglio (R-PWD-4). Il formato non è in dubbio: ogni strato, appena costruito, viene riaperto e confrontato (R-WRAP-4).
-- **R-PROVA-2.** Se il nome è occupato l'interfaccia chiede: tenere tutti e due, con un nome libero (è la risposta del pulsante principale), sovrascrivere, o cambiare nome. Il file nuovo si scrive e si rilegge accanto al vecchio, e solo dopo prende il suo posto. Il backup appena salvato non si può sovrascrivere con la mappa. I comandi rifiutano sempre (D43). Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria.
+- **R-PROVA-2.** Se il nome è occupato l'interfaccia chiede: tenere tutti e due, con un nome libero (è la risposta del pulsante principale), sovrascrivere, o cambiare nome. Il file nuovo si scrive e si rilegge accanto al vecchio, e solo dopo prende il suo posto. Il backup appena salvato non si può sovrascrivere con la mappa. I comandi rifiutano sempre (D43). Dopo la scrittura, rilegge i file dalle destinazioni e ne confronta l'hash SHA-256 con quello calcolato in memoria. Sul dispositivo si forza il file e anche la cartella che ne contiene il nome: chi toglie la chiavetta subito dopo « salvato » trova tutti e due.
 
 ## 8. Comandi da terminale
 
@@ -356,7 +357,8 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 - **R-CLI-1.** I dati entrano dall'input standard o da un file indicato come argomento; escono sull'output standard o in un file indicato con `-o`.
 - **R-CLI-2.** Le password si leggono solo dal terminale di controllo (`/dev/tty`, con `getpass`), mai da argomenti, variabili d'ambiente o file (D27). In creazione si digitano due volte; quella dello strato interno la genera il programma (R-PWD-4). Senza terminale il comando si ferma con un errore.
 - **R-CLI-3.** Un comando che scriverebbe un segreto sull'output standard rifiuta se l'output è un terminale; fa eccezione solo `i8st-show`. Una seed in chiaro non si scrive mai su file, nemmeno con `-o` o con una redirezione: esce solo verso un altro comando (D43).
-- **R-CLI-4.** `--ricetta FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10). `i8st-wrap` inizia sempre una ricetta nuova, con `envelope`, `7z-inner` e `seed-json` o `file`, e rifiuta un file già esistente; gli altri comandi controllano che l'ingresso abbia l'hash dello strato in testa.
+- **R-CLI-10.** Ogni opzione ha un nome inglese e uno italiano, che fanno la stessa cosa in ogni lingua (D98): `--recipe` e `--ricetta`.
+- **R-CLI-4.** `--recipe FILE` aggiunge lo strato prodotto in testa alla catena della ricetta, creando il file se manca (sezione 10). `i8st-wrap` inizia sempre una ricetta nuova, con `envelope`, `7z-inner` e `seed-json` o `file`, e rifiuta un file già esistente; gli altri comandi controllano che l'ingresso abbia l'hash dello strato in testa, se la ricetta lo dice (R-RIC-4).
 - **R-CLI-5.** Ogni comando accetta `--help` e `--version`; quest'ultimo stampa versione, commit e versione del formato.
 - **R-CLI-8.** Ogni comando legge tutto l'ingresso prima di chiedere qualcosa sul terminale: così, in una catena, le domande arrivano una alla volta (D37).
 - **R-CLI-9.** Nessun comando sovrascrive un file esistente, tranne la ricetta che aggiorna (D43). Anche lei si scrive prima accanto alla vecchia: se il disco è pieno, o la chiavetta sparisce, quella di prima resta intera.
@@ -375,14 +377,14 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 
 | Comando | Ingresso | Uscita | Opzioni principali |
 | --- | --- | --- | --- |
-| `i8st-gen` | Interfaccia GTK per i giochi | `seed.json` (solo verso un altro comando), senza mostrare le parole | `--parole 12/24`; se manca, si sceglie alla fine |
-| `i8st-show` | `seed.json` | Parole o codice QR sul terminale | `--qr` (i numeri, SeedQR), `--qr-parole` (le parole) |
-| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--kdf`, `--parametro NOME=VALORE` per la KDF, `--nome` (obbligatorio per un file che arriva dall'input standard), `--dadi` per aggiungere F3, `--ricetta`, `--fingerprint` e `--luogo` per i campi facoltativi della ricetta |
-| `i8st-hide` | Busta e immagine PNG | PNG con dati nascosti | `--copertura FILE`, `--ricetta` |
+| `i8st-gen` | Interfaccia GTK per i giochi | `seed.json` (solo verso un altro comando), senza mostrare le parole | `--words 12/24` (`--parole`); se manca, si sceglie alla fine |
+| `i8st-show` | `seed.json` | Parole o codice QR sul terminale | `--qr` (i numeri, SeedQR), `--qr-words` (`--qr-parole`, le parole) |
+| `i8st-wrap` | `seed.json` o file qualsiasi | Busta | `--password` (`words`, `code`, `own`; oppure `parole`, `codice`, `propria`), `--kdf`, `--parameter NOME=VALORE` (`--parametro`) per la KDF, `--name` (`--nome`, obbligatorio per un file che arriva dall'input standard), `--dice` (`--dadi`) per aggiungere F3, `--recipe` (`--ricetta`), `--fingerprint` e `--location` (`--luogo`) per i campi facoltativi della ricetta |
+| `i8st-hide` | Busta e immagine PNG o JPEG | PNG con dati nascosti | `--cover FILE` (`--copertura`), `--recipe` |
 | `i8st-reveal` | PNG | Busta | — |
-| `i8st-pack` | File | Archivio 7z o zip | `--formato 7z/zip`, `--nome`, `--ricetta` |
-| `i8st-unwrap` | Archivio, immagine o busta | `seed.json` o file originale | `--ricetta` |
-| `i8st-check` | Seed, file o ricetta | Esito delle verifiche | `--vettori`, `--eta` |
+| `i8st-pack` | File | Archivio 7z o zip | `--format 7z/zip` (`--formato`), `--name`, `--recipe` |
+| `i8st-unwrap` | Archivio, immagine o busta | `seed.json` o file originale | `--recipe` |
+| `i8st-check` | Seed, file o ricetta | Esito delle verifiche | `--vectors` (`--vettori`), `--age` (`--eta`) |
 
 - **R-CLI-7.** `i8st-check` verifica checksum BIP39, fingerprint, vettori di prova, andata e ritorno, e segnala gli strati con più di 10 anni o con parametri sotto quelli raccomandati (C17).
 
@@ -391,7 +393,7 @@ Formato: Format Specification §8. Credito 0: deterrenza e protezione dell'immag
 Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiuta a capire.
 
 - **R-GUI-1.** Una sola finestra normale, ridimensionabile: 1010 × 700 pixel all'apertura, almeno 820 × 600 (D46). All'avvio quattro percorsi: «Genera una nuova seed», «Proteggi una seed o un file», «Recupera un backup», «Stampa una mappa».
-- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti e chiude il programma (D34, D51).
+- **R-GUI-2.** Si avanza solo in avanti, salvo i ritorni al bivio (R-GUI-11), ai dadi (R-F3-3), dal controllo alle parole (R-EST-3), dal salvataggio al foglio della ricetta, e dalla prima pagina di «Proteggi», «Recupera» e «Stampa» a quella iniziale. Da ogni pagina, anche mentre il programma lavora, si esce con un pulsante sempre nello stesso posto o con la X della finestra. Se c'è qualcosa da perdere, una domanda dentro la finestra chiede conferma e dice se dei file sono già stati scritti; intanto niente va avanti da solo. Uscire cancella i segreti, smonta le chiavette che il programma aveva montato e chiude il programma (D34, D51).
 - **R-GUI-3.** I campi che contengono segreti non permettono copia né incolla; le parole della seed e delle password sono disegnate, quindi non si possono selezionare. L'unica via verso gli appunti è il pulsante di R-EST-6. Il canale per i lettori di schermo è spento: su un desktop comune, qualsiasi programma della sessione ci leggerebbe le parole mentre si digitano (misurato il 24/12/2026, D61).
 
 | Percorso | Schermate, in ordine |
@@ -414,16 +416,16 @@ Si specificano stati, dati raccolti ed errori; della grafica, solo ciò che aiut
 - **R-GUI-10.** Ogni fonte ha una corsia, con un lucchetto in fondo. Si chiude bene quando la fonte ha dato qualcosa di suo; resta aperto se è saltata o se manca; si chiude male, e si vede, quando al posto dell'utente ha giocato il computer, perché è di nuovo lo stesso generatore. La corsia della tastiera è a strisce, perché è una stima; quella dei dadi veri è piena, perché si contano (R-STIMA-1).
 - **R-GUI-11.** Al forziere c'è un bivio: finire lì, e allora le parole si mostrano e salvarle è compito dell'utente, oppure nasconderle con il programma. Al bivio si sceglie tra 24 e 12 parole e si può tornare ai dadi, finché le parole non sono state guardate. Finché non è stato scritto un file si può sempre tornare al bivio.
 - **R-GUI-12.** Il nascondiglio si progetta prima di scavare: cripta, parete e botola si aggiungono o si tolgono toccandole, e la mappa si costruisce mentre si sceglie. Sono già scelte tutte e tre (D78): si toglie ciò che non si vuole. Chi arriva alla parete senza un'immagine torna alla mappa, e da lì al bivio o, se la seed esisteva già, al progetto, dove ritrova la stessa password generata. Senza la cripta la pagina avverte che niente protegge davvero, e prima di scendere una domanda propone di rimetterla: è la risposta del pulsante principale. Serve almeno un passaggio. La pagina dice quante password andranno scritte sul foglio. Un nascondiglio senza cripta ha sulla mappa un forziere senza porta, e la pagina finale ricorda che il backup non è cifrato.
-- **R-GUI-13.** Nella prima pagina una bandiera per lingua, col nome sotto, cambia tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Le prove controllano che le lingue abbiano gli stessi testi, che ogni pagina ci stia nella finestra più piccola e che i caratteri abbiano tutte le lettere. Dove lo spazio è fisso, un testo più lungo si scrive un po' più piccolo.
+- **R-GUI-13.** Il programma parla la lingua del sistema, se è fra le sette; altrimenti l'inglese (D95). Nella prima pagina una bandiera per lingua, col nome sotto, cambia tutti i testi, comprese le ricette e i nomi proposti per i file. Il blocco che il programma legge è lo stesso in ogni lingua. Le prove controllano che le lingue abbiano gli stessi testi, che ogni pagina ci stia nella finestra più piccola e che i caratteri abbiano tutte le lettere. Dove lo spazio è fisso, un testo più lungo si scrive un po' più piccolo.
 
 ## 10. Ricetta
 
 Formato: Format Specification §9. La ricetta descrive la catena senza segreti e va custodita separata dal backup (C18).
 
 - **R-RIC-1.** Interfaccia: costruisce la catena in una sessione e scrive la ricetta alla fine. Chiede due destinazioni distinte; se backup e ricetta finiscono sullo stesso dispositivo (stesso `st_dev`), avvisa e chiede conferma. Sullo schermo la ricetta si chiama mappa del tesoro.
-- **R-RIC-2.** Comandi: `--ricetta FILE`, ogni strato in testa all'elenco (D26).
+- **R-RIC-2.** Comandi: `--recipe FILE`, ogni strato in testa all'elenco (D26).
 - **R-RIC-3.** Il blocco JSON è l'unica fonte di verità; la parte leggibile si rigenera da esso a ogni aggiornamento.
-- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, versioni delle librerie in uso, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato tranne l'ultimo, che non porta né nome né hash. Fingerprint e luogo del backup sono facoltativi.
+- **R-RIC-4.** Contenuto: data, versione e commit del programma, hash di `flake.lock`, versioni delle librerie in uso, catena degli strati con tipo, metodo, versione e parametri non segreti, hash SHA-256 di ogni strato, con due eccezioni: l'ultimo, che non porta né nome né hash, e lo zip aperto, che non porta l'hash (D96). È in chiaro: chi trovasse solo la ricetta potrebbe provare contenuti finché l'hash torna, e uno corto, come un PIN, uscirebbe subito. Fingerprint e luogo del backup sono facoltativi.
 - **R-RIC-5.** Mai password, indizi sulle password o luoghi in cui sono custodite. La ricetta dice però di che tipo è la password della cifratura (8 parole, codice, propria): non è un indizio, serve a sapere cosa cercare tra le carte.
 - **R-RIC-6.** L'interfaccia mette la ricetta su carta, in tre stili (D71): mappa del tesoro, con le sole porte che ci sono; lettera scritta a macchina, a chi dovrà tornare; foglio semplice, con poco inchiostro. Quattro formati: A4, A5, A6 e Letter. Tutti gli stili dicono le stesse cose: cosa cercare, in che ordine si aprono le porte, cosa serve per ognuna, e i valori per chi apre il backup senza il programma. Se una pagina non basta, la parte tecnica va sul retro. L'anteprima mostra il foglio come uscirà.
 - **R-RIC-7.** Il foglio si può salvare in PDF quante volte si vuole. Accanto al file che il programma legge se ne scrive sempre uno, con lo stesso nome ed estensione `.pdf`: i due si scrivono insieme o per niente, e hanno nomi che non attirano l'attenzione.
@@ -435,9 +437,9 @@ Formato: Format Specification §9. La ricetta descrive la catena senza segreti e
 - **R-VER-1.** Versioni semantiche per il programma; un numero intero separato per ogni struttura del formato.
 - **R-VER-2.** Ogni busta, `seed.json` e ricetta registrano versione e commit del programma. Se i sorgenti avevano modifiche non registrate, il commit è seguito da `-dirty`; fuori dal flake vale `unknown`.
 - **R-VER-3.** Ogni nuova versione legge tutti i formati precedenti.
-- **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze, modulo per altri sistemi NixOS (R-AMB-10) e immagine live; `flake.lock` fissa ogni versione e fa da kit di recupero.
+- **R-VER-4.** Un flake Nix fornisce comandi, interfaccia, dipendenze, modulo per altri sistemi NixOS (R-AMB-10) e, a richiesta, l'immagine live; `default.nix` dà programma e modulo a chi non usa i flake, con le librerie del suo sistema; `flake.lock` fissa ogni versione e fa da kit di recupero.
 - **R-VER-5.** Un pacchetto Python per altre distribuzioni è facoltativo.
-- **R-VER-6.** Orizzonte di 10 anni (C17): `i8st-check --eta` segnala gli strati da ricifrare.
+- **R-VER-6.** Orizzonte di 10 anni (C17): `i8st-check --age` segnala gli strati da ricifrare.
 - **R-VER-7.** `docs/LIBRERIE.md` dice alle persone, per ogni versione del programma, il commit e le versioni di tutte le librerie. Una verifica le confronta con quelle usate davvero, e fallisce se `flake.lock` cambia e la tabella no (D90). La ricetta riporta le versioni in uso, chieste alle librerie stesse; l'hash di `flake.lock` c'è solo se le librerie sono proprio quelle che fissa.
 
 ## 12. Requisiti di sicurezza trasversali
@@ -477,6 +479,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 - **R-TEST-18.** L'interfaccia si prova anche usandola a caso. Queste prove girano solo dove il computer vero non esiste: nel recinto di `dev/recinto.sh` o in una costruzione di Nix.
 - **R-TEST-19.** Le prove si controllano rompendo il codice, una cosa per volta: ciò che nessuna prova vede si guarda a mano (`dev/mutate_all.py`).
 - **R-TEST-20.** Che un'immagine non tradisca il segreto si prova a ogni costruzione: cambiano solo monete, cadono quante volte cadrebbero da sole, le zone uniformi restano uniformi. I riconoscitori addestrati su fotografie vere si provano a mano, quando il metodo cambia (`tests/README.md`).
+- **R-TEST-21.** L'inclusione si prova come la farà un altro: un sistema con il desktop MATE, senza flake, senza dischi e in un'altra lingua. Il programma si apre dal desktop, compare nel menu, parla la lingua del sistema, legge il chip e, a rete spenta, trova tutto in ordine.
 
 ### 13.1 Tracciabilità
 
@@ -487,7 +490,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | Strato interno e password (R-WRAP, R-PWD) | C9, C12, C13, C14 | R-TEST-7, 8, 9 |
 | Steganografia e contenitore (R-STEGO, R-PACK) | C10 | R-TEST-9, 10 |
 | Recupero e ricetta (R-REC, R-PROVA, R-RIC) | C11, C13, C18 | R-TEST-6, 9, 10, 14 |
-| Ambiente e segreti (R-AMB, R-CLI, R-GUI, R-SET) | C2, C6 | R-TEST-13; revisione |
+| Ambiente e segreti (R-AMB, R-CLI, R-GUI, R-SET) | C2, C6 | R-TEST-13, 21; revisione |
 | Versioni (R-VER) | C15, C17 | R-TEST-7, 10 |
 
 ## 14. Registro delle decisioni
@@ -525,7 +528,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D29 Lingua e ruolo di questo documento | Italiano; sostituisce `OLD_SPEC.md` | Decisa |
 | D30 Password dello strato interno | Dalla stessa raccolta della seed, per uno scopo diverso; una raccolta più corta se la seed esiste già (R-PWD-2, R-PWD-3) | Decisa |
 | D31 Zip cifrato | `pyzipper`, solo AES-256; disponibile in nixpkgs | Decisa |
-| D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa |
+| D32 Codici d'uscita e opzioni dei comandi | Codici 0–5 di R-CLI-6; opzioni in italiano (sezione 8.2) | Decisa; per le opzioni vedi D98 |
 | D33 Testi per l'utente | Raccolti in un solo punto, un file per lingua (D74) | Decisa |
 | D34 Uscita a metà percorso | Definitiva: cancella i segreti della sessione e chiude il programma (R-GUI-2) | Decisa |
 | D35 Calcolo del fingerprint | Con `cryptography` e la libreria standard, senza `embit`, che non è in nixpkgs (verificato il 23/12/2026) | Decisa |
@@ -567,7 +570,7 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D71 Stili e formati della ricetta | Mappa del tesoro, lettera a macchina, foglio semplice; A4, A5, A6 e Letter (R-RIC-6) | Decisa; i formati da rivedere |
 | D72 Stampa | Dal programma, solo della ricetta, dove c'è una stampante; altrove il PDF (R-RIC-8) | Decisa |
 | D73 Forma del contenuto non cifrato | Uno zip senza password, riconoscibile da un commento di quattro byte: lo apre qualunque programma, e il recupero sa che è l'ultimo strato (Format §8.1) | Decisa, da rivedere |
-| D74 Lingue | Italiano, da cui si parte, e inglese; la scelta con le bandiere dura finché il programma è aperto, come il tema | Decisa |
+| D74 Lingue | Italiano, da cui si parte, e inglese; la scelta con le bandiere dura finché il programma è aperto, come il tema. Per quella iniziale vale D95 | Decisa |
 | D75 Nome già occupato | Si chiede se sovrascrivere (R-PROVA-2) | Decisa |
 | D76 Scelta dell'immagine | Cartelle a icone, anteprima, trascinamento; PNG e JPEG, di cui si usa una copia (R-GUI-6, R-STEGO-7) | Decisa |
 | D77 Avanzamento verso il chip | Mai da solo: la barca aspetta un clic, e il chip si legge in quel momento (R-GEN-4, R-GUI-9) | Decisa |
@@ -586,6 +589,13 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | D90 Versioni delle librerie | Una tabella leggibile accanto a `flake.lock`, controllata a ogni verifica, e le versioni vere nella ricetta (R-VER-7) | Decisa |
 | D91 Altre cinque lingue | Francese, spagnolo, portoghese (del Portogallo), tedesco e russo. I valori delle opzioni dei comandi (`parole`, `codice`, `propria`) restano gli stessi in ogni lingua | Decisa |
 | D92 Icona | Un lucchetto con il cappello dell'omino del bivio | Decisa |
+| D93 Pubblicazione | Il repository diventa pubblico con la 0.0.8, storia compresa | Decisa |
+| D94 Che cosa è | Un attrezzo da includere nel sistema live di altri, nel menu e sul desktop: chi fa il sistema include lui, e qui si danno istruzioni chiare. L'immagine propria si conserva, ferma (R-AMB-7, R-AMB-10) | Decisa |
+| D95 Lingua iniziale | Quella del sistema; inglese, se non è fra le sette (R-GUI-13) | Decisa |
+| D96 Hash dello zip aperto | Tolto dalla ricetta: confermava a chi indovina il contenuto (R-RIC-4). Le ricette già scritte si leggono | Decisa, da rivedere |
+| D97 Password ripetitive | Si rifiuta una password propria con meno di 6 caratteri diversi: è l'unica debolezza che un programma può riconoscere con certezza (R-PWD-1) | Decisa, da rivedere |
+| D98 Nomi delle opzioni | Inglesi e italiani insieme; quelli italiani già in uso restano (R-CLI-10) | Decisa, da rivedere |
+| D99 Lingua del README | Inglese il principale, italiano quello accanto | Decisa, da rivedere |
 
 ## 15. Storico delle versioni
 
@@ -602,3 +612,4 @@ Riepilogo dei vincoli che valgono per ogni componente.
 | 1.8 (bozza) | 26/12/2026 | Versione 0.0.5: la barca aspetta un clic prima del chip (D77), tre porte già scelte (D78), una cartella per compito (D79), le fonti in una fila che può solo allungarsi, ridotta una volta sola (D80), avvisi su password uguali e immagine senza archivio (D81, D82) |
 | 1.9 (bozza) | 27/12/2026 | Versione 0.0.6: licenza (D83), suite di prove estesa (D84), requisiti R-TEST-15–20; steganografia versione 2 (D85, D86); parole negli appunti (D87), ordine nelle cartelle (D88), due codici QR (D89), versioni delle librerie (D90) |
 | 2.0 (bozza) | 28/12/2026 | Versione 0.0.7: francese, spagnolo, portoghese, tedesco e russo (D91, R-GUI-13); icona nuova (D92) |
+| 2.1 (bozza) | 28/12/2026 | Versione 0.0.8, la prima pubblica (D93): attrezzo da includere (D94, R-AMB-10, R-TEST-21), lingua del sistema (D95), correzioni nate dalla revisione della sicurezza (D96, D97, R-AMB-1, R-PROVA-2), nomi inglesi delle opzioni (D98) |

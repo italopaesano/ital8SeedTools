@@ -36,5 +36,5 @@ def command(args) -> None:
 
 def main() -> int:
     arguments = parser("gen", takes_file=False, output=False)
-    arguments.add_argument("--parole", dest="words", choices=["12", "24"], help=text("help.gen.words"))
+    arguments.add_argument("--words", "--parole", dest="words", choices=["12", "24"], help=text("help.gen.words"))
     return run(arguments, command)

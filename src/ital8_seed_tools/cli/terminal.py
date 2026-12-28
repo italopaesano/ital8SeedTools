@@ -12,6 +12,7 @@ from contextlib import contextmanager
 
 from ..base.errors import I8stError, UsageError
 from ..base.messages import text
+from ..seed.password import OWN_LENGTH, OWN_VARIETY, too_simple
 
 SHOW_SECONDS = 120
 ATTEMPTS = 3
@@ -42,16 +43,17 @@ class Terminal:
         except UnicodeDecodeError:
             raise UsageError("password-text") from None
 
-    def new_password(self, prompt: str, least: int = 1, variety: int = 1) -> str:
-        """Typed twice, because a mistake would make the layer impossible to open. `variety` is how many different characters it needs."""
+    def new_password(self, prompt: str, own: bool = False) -> str:
+        """Typed twice, because a mistake would make the layer impossible to open. `own` is a password in place of a generated one: it has a minimum."""
+        least = OWN_LENGTH if own else 1
         for _ in range(ATTEMPTS):
             first = self.password(prompt)
             if not first.isascii():
                 self.say(text("cli.non-ascii"))
             if len(first) < least:
                 self.say(text("cli.short-password", least=least) if first else text("cli.empty-password"))
-            elif len(set(first.casefold())) < variety:
-                self.say(text("cli.simple-password", least=variety))
+            elif own and too_simple(first):
+                self.say(text("cli.simple-password", least=OWN_VARIETY))
             elif first == self.password(text("cli.again")):
                 return first
             else:

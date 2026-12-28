@@ -27,7 +27,7 @@ def command(args) -> None:
 
 def main() -> int:
     arguments = parser("pack", recipe_option=True)
-    arguments.add_argument("--formato", dest="container", choices=[detect.SEVEN_ZIP, detect.ZIP],
+    arguments.add_argument("--format", "--formato", dest="container", choices=[detect.SEVEN_ZIP, detect.ZIP],
                            default=detect.SEVEN_ZIP, help=text("help.pack.format"))
-    arguments.add_argument("--nome", dest="name", metavar="NOME", help=text("help.pack.name"))
+    arguments.add_argument("--name", "--nome", dest="name", metavar="NAME", help=text("help.pack.name"))
     return run(arguments, command)

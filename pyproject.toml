@@ -53,3 +53,4 @@ ignore = [
 
 [tool.ruff.lint.per-file-ignores]
 "tests/gui_scenarios.py" = ["F402"]
+"dev/schermate.py" = ["E402"]  # the pretended computer is prepared before the program is loaded

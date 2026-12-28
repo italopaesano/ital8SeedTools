@@ -47,5 +47,5 @@ def main() -> int:
     arguments = parser("show", output=False)
     codes = arguments.add_mutually_exclusive_group()
     codes.add_argument("--qr", dest="code", action="store_const", const="numbers", help=text("help.show.qr"))
-    codes.add_argument("--qr-parole", dest="code", action="store_const", const="words", help=text("help.show.qr-words"))
+    codes.add_argument("--qr-words", "--qr-parole", dest="code", action="store_const", const="words", help=text("help.show.qr-words"))
     return run(arguments, command)

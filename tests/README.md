@@ -20,7 +20,9 @@ Alla fine `pytest` mostra una fila di puntini e `[100%]`; `dev/interfaccia.sh` s
 | A ogni modifica | `pytest -n 12` | tre minuti |
 | Una prova sola, o un gruppo | `pytest tests/test_stego.py`, oppure `pytest -k mixing` | secondi |
 | Se tocca l'interfaccia | `dev/interfaccia.sh` | meno di dieci minuti |
-| Prima di unire a `main` | `nix flake check` | quaranta minuti, con le macchine virtuali |
+| Prima di unire a `main` | `nix flake check` | mezz'ora, con le macchine virtuali |
+| Se tocca il modulo, o le istruzioni per includerlo | `nix build -L .#checks.x86_64-linux.vm-inclusion` | due minuti, più il pacchetto |
+| Se tocca l'immagine avviabile, che è ferma | `nix build -L .#live-test` | un quarto d'ora |
 | A caccia di difetti | `dev/caccia.sh MINUTI` | quanto si vuole |
 | Se cambia come si nasconde in un'immagine | `nix develop .#steganalysis --command python dev/steganalysis.py` | un quarto d'ora |
 
@@ -40,6 +42,7 @@ Il programma installato ha anche un controllo suo, che non chiede niente di tutt
 | `test_cli.py`, `test_manual_procedure.py`, `test_checking_guide.py` | I comandi veri su un terminale, e i documenti eseguiti alla lettera |
 | `test_architecture.py` | Le regole che si controllano leggendo il codice |
 | `gui_scenarios.py`, `test_gui.py` | I percorsi dell'interfaccia, con tasti e clic veri |
+| `nix/tests/` | In macchina virtuale: dentro il sistema live di un altro (`inclusion.nix`), con chip e chiavette (`hardware.nix`), con una stampante (`printing.nix`) |
 
 ## Contro i difetti che nessuno ha ancora visto
 

@@ -83,7 +83,7 @@ And who checks the tests? `python dev/mutate.py dev/seed_faults.py` puts 29 faul
 
 ## What this guide does not prove
 
-- **The computer.** If it is compromised it sees everything, even with the best program. This is why there is the live image, without a network.
+- **The computer.** If it is compromised it sees everything, even with the best program. This is why the program is made for a live system, without a network and with nothing on the disks.
 - **The chip and the kernel.** The firmware of the chip is closed. The program cannot tell whether its numbers are good: it can only make sure that they are not enough to spoil the others. A source that already knew all the others could try to steer the result: this is why it is worth adding real dice, which no generator knows.
-- **The libraries.** `mnemonic`, `cryptography`, `argon2-cffi`, `py7zr`, `Pillow` and GTK are written by others, and fixed to an exact version by `flake.lock`.
+- **The libraries.** `mnemonic`, `cryptography`, `argon2-cffi`, `py7zr`, `Pillow` and GTK are written by others, and fixed to an exact version by `flake.lock`. Inside somebody else's system they are the ones of that system: the recipe says which. `Pillow` also opens the pictures of a USB stick, to show them small, while the program may hold the seed: use sticks of yours.
 - **An independent review.** So far nobody else has checked this code. The part of the second implementation that repeats this calculation was updated by the same author as the program.

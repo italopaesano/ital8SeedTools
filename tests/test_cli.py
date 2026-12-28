@@ -336,6 +336,20 @@ def test_seed_of_a_future_version_is_delivered(shell):
     assert shell("i8st-unwrap b -o x", open_inner("pw")).code == 2 and not (shell.folder / "x").exists()
 
 
+def test_options_have_an_english_name_and_an_italian_one(shell):
+    """The other tests use the Italian names; here the same journey with the English ones."""
+    made = shell("i8st-wrap --parameter memory_kib=8192 --parameter lanes=1 --password words --name dati --recipe r.md < seed.json"
+                 " | i8st-hide --cover copertura.png --recipe r.md | i8st-pack --name foto.png --format zip --recipe r.md -o b.zip",
+                 [*GENERATED, *NEW_STEGO, *NEW_CONTAINER])
+    assert made.code == 0, made.screen[-800:]
+    opened = shell("i8st-unwrap --recipe r.md b.zip | i8st-check --age", [*OPEN_CONTAINER, *REVEAL, *open_inner(shown_words(made.screen))])
+    assert opened.code == 0 and "73c5da0a" in opened.screen
+    names = {"gen": "--words, --parole", "show": "--qr-words, --qr-parole", "check": "--vectors, --vettori", "wrap": "--dice, --dadi"}
+    for command, pair in names.items():
+        script = f"from ital8_seed_tools.cli.{command} import main; import sys; sys.exit(main())"
+        assert pair in subprocess.run([sys.executable, "-c", script, "--help"], capture_output=True, text=True).stdout
+
+
 @pytest.mark.parametrize("name", COMMANDS)
 def test_help_and_version(shell, name):
     assert "uso: " in shell(f"i8st-{name} --help").screen

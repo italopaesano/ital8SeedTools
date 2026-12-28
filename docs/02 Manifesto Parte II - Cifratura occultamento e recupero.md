@@ -35,7 +35,7 @@ Password dimenticata, file corrotto o perso, strumento non più disponibile, rec
 ### Ipotesi
 
 - L’hardware non è compromesso, firmware compreso.
-- L’immagine live è costruita dal flake e verificata prima dell’uso.
+- L’immagine live, di chiunque sia, è costruita da sorgenti fissati e verificata prima dell’uso.
 - L’ambiente fisico è privato durante generazione e visualizzazione.
 - Almeno una fonte forte della Parte I è sana.
 - AES-256, SHA-256, Argon2id e scrypt non sono violati.

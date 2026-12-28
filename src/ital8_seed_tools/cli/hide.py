@@ -35,5 +35,5 @@ def command(args) -> None:
 
 def main() -> int:
     arguments = parser("hide", recipe_option=True)
-    arguments.add_argument("--copertura", dest="cover", metavar="FILE", required=True, help=text("help.hide.cover"))
+    arguments.add_argument("--cover", "--copertura", dest="cover", metavar="FILE", required=True, help=text("help.hide.cover"))
     return run(arguments, command)

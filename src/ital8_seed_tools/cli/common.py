@@ -36,6 +36,7 @@ class _Version(argparse.Action):
 
 
 def parser(command: str, takes_file: bool = True, output: bool = True, recipe_option: bool = False) -> argparse.ArgumentParser:
+    """Every option has two names, the English one and the Italian one: both always work, whatever the language of the texts."""
     speak(settings.load()[0].language)  # what is wrong with the settings, if anything, is said by who uses the others
     _translate_argparse()
     result = argparse.ArgumentParser(
@@ -47,7 +48,7 @@ def parser(command: str, takes_file: bool = True, output: bool = True, recipe_op
     if output:
         result.add_argument("-o", dest="output", metavar="FILE", help=text("help.output"))
     if recipe_option:
-        result.add_argument("--ricetta", dest="recipe", metavar="FILE", help=text("help.recipe"))
+        result.add_argument("--recipe", "--ricetta", dest="recipe", metavar="FILE", help=text("help.recipe"))
     result.add_argument("--help", action="help", help=text("help.help"))
     result.add_argument("--version", action=_Version, nargs=0, help=text("help.version"))
     return result
