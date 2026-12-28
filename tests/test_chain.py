@@ -199,6 +199,16 @@ def test_recipe_round_trip_and_updates():
         again.check_outermost(b"another file")
 
 
+def test_a_recipe_of_the_images_of_the_past():
+    """The method of an image that this program does not know is said at once, before asking for passwords (Format §7)."""
+    known = recipe.Recipe(chain.protect(SEED, "x", **layers_for(("inner", "hiding"))).layers).to_markdown()
+    assert known.count(b'"method_version":2') == 1 and recipe.parse(known)
+    for version in (1, 3):
+        with pytest.raises(I8stError) as raised:
+            recipe.parse(known.replace(b'"method_version":2', b'"method_version":%d' % version))
+        assert raised.value.key == "image-method" and f" {version}" in str(raised.value)
+
+
 def test_recipe_accepts_indented_json_and_refuses_damage():
     value = recipe.Recipe([recipe.layer("7z-outer", b"x")])
     pretty = json.dumps(json.loads(value.to_json()), indent=2)

@@ -200,6 +200,15 @@ def test_accents_are_told_about(folder, monkeypatch):
     assert code == 0 and any("accenti o simboli" in text for text in seen)
 
 
+def test_how_short_a_password_can_be(folder, monkeypatch):
+    """One character for a container, that only puts off the curious; fourteen for the crypt, and not one less. An empty one is never good."""
+    code, _, _, seen = run(folder, monkeypatch, "pack", ["-o", "nuovo"], "busta", None, ["s", "", "x", "x"])
+    assert code == 0 and pack.pack.unpack((folder / "nuovo").read_bytes(), "x").content == ENVELOPE and any("vuota" in text for text in seen)
+    for own, good in (("abcdefghijklm", False), ("abcdefghijklmn", True)):
+        code, _, _, seen = run(folder, monkeypatch, "wrap", ["--password", "propria", "-o", "nuovo"], "seed.json", None, ["s", own, own, own, own, own, own])
+        assert (code == 0) == good == (not any("Troppo corta" in text for text in seen))
+
+
 def test_what_happens_to_the_cover_is_said(folder, monkeypatch):
     """A copy is used, and the original must not go around; settings that cannot be used are told about too."""
     monkeypatch.setattr(hide.settings, "load", lambda: (hide.settings.Settings(), ["impostazione ignorata: prova"]))

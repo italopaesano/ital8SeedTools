@@ -98,7 +98,7 @@ You need [Nix](https://nixos.org) with flakes.
 nix run github:italopaesano/ital8SeedTools
 ```
 
-On an installed computer it will say that the place is not suitable for a real seed, and it is right: the network is on, and the disks are mounted. To try, it is enough.
+The first time it takes some minutes: it builds the program and runs its tests, about a thousand. On an installed computer it will say that the place is not suitable for a real seed, and it is right: the network is on, and the disks are mounted. To try, it is enough.
 
 If it says « chip present, but without permission »: `sudo setfacl -m u:$USER:rw /dev/tpmrm0` opens it until the next restart. On NixOS the module above does it for good.
 

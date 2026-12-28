@@ -275,6 +275,12 @@ def test_what_disappears_when_the_computer_is_turned_off(monkeypatch, tmp_path, 
     assert outfile.is_volatile(str(tmp_path / "file")) is volatile
 
 
+def test_a_folder_that_the_system_does_not_list(monkeypatch, tmp_path):
+    """Nothing is known about it: the program does not frighten anybody."""
+    monkeypatch.setattr(outfile, "open", lambda path, **_: io.StringIO("21 1 999:999 / / rw - tmpfs x rw\n"), raising=False)
+    assert outfile.is_volatile(str(tmp_path / "file")) is False
+
+
 def test_a_folder_in_memory_for_real():
     if not os.path.isdir("/dev/shm"):
         pytest.skip("no folder in memory here")

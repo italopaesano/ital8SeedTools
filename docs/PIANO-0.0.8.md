@@ -55,6 +55,7 @@ Lette tutte, una per una. Le prove del nucleo passano sul 98 % delle righe; il r
 | Nessuna prova metteva il programma dentro il sistema di un altro, come è fatto per essere usato | `vm-inclusion`: MATE, tedesco, senza flake né dischi; dal desktop, nel menu, col chip, a rete spenta |
 | Nella finestra, il rifiuto di una password ripetitiva non aveva una prova | Aggiunta |
 | Le opzioni inglesi non avevano una prova | Un percorso intero con quelle |
+| Rotto apposta il codice cambiato in questa versione, 970 guasti uno per volta: 6 veri buchi, fra cui la ricetta di un'immagine con un metodo sconosciuto e la lunghezza minima esatta delle password | Quattro prove nuove. Gli altri guasti rimasti non cambiano niente che si veda |
 
 ## Revisione D — Documentazione
 
@@ -66,3 +67,7 @@ Lette tutte, una per una. Le prove del nucleo passano sul 98 % delle righe; il r
 | Le frasi « finché il progetto è privato » | Tolte |
 | La specifica non diceva le novità della 0.0.8, e la tabella delle impostazioni era spezzata | Corrette: D93–D99 |
 | La procedura manuale dava per scontata la nostra immagine live | Vale per qualunque sistema live, e dice cosa deve esserci |
+
+## Rifiniture chieste dal maintainer
+
+- [ ] **28/12/2026** Con la domanda « Questo computer non è adatto a una seed vera » aperta, i pulsanti del riquadro grande sembrano vivi ma non rispondono (misurato: nessuno dei quattro). Serve un segnale. Cinque proposte da provare, la scelta è sua

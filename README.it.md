@@ -98,7 +98,7 @@ Serve [Nix](https://nixos.org) con i flake attivi.
 nix run github:italopaesano/ital8SeedTools
 ```
 
-Su un computer installato dirà che il posto non è adatto a una seed vera, e ha ragione: la rete è accesa e i dischi sono montati. Per provare va bene.
+La prima volta impiega alcuni minuti: costruisce il programma ed esegue le sue prove, un migliaio. Su un computer installato dirà che il posto non è adatto a una seed vera, e ha ragione: la rete è accesa e i dischi sono montati. Per provare va bene.
 
 Se dice « chip presente, ma senza permesso »: `sudo setfacl -m u:$USER:rw /dev/tpmrm0` lo apre fino al riavvio. Su NixOS il modulo qui sopra lo fa per sempre.
 

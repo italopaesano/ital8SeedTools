@@ -103,6 +103,12 @@ def test_the_code_covers_90_bits():
     assert len(set(password.ALPHABET)) == 32 and not set(password.ALPHABET) & set("ilou")
 
 
+def test_how_a_password_of_the_user_is_refused():
+    """Six different characters are enough, five are not; capital letters are not other characters (D97)."""
+    assert (password.OWN_LENGTH, password.OWN_VARIETY) == (14, 6)
+    assert password.too_simple("abcdeabcdeabcde") and password.too_simple("AaBbCcDdEeAaBb") and not password.too_simple("abcdefabcdefab")
+
+
 def test_only_two_kinds_of_password_are_generated():
     pool = Pool(b"any")
     pool.add("G1-kernel", bytes(32))
