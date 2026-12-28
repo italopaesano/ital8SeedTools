@@ -21,7 +21,7 @@ L'ultima colonna è il numero dell'insieme di librerie, nella tabella dopo.
 
 | Programma | Data | Commit | Librerie |
 | --- | --- | --- | --- |
-| 0.0.8 | in corso | — | 1 |
+| 0.0.8 | 28/12/2026 | `0f6d613481593ea27aeb2471923d82996f390c4c` | 1 |
 | 0.0.7 | 28/12/2026 | `910b3d4d08061b6d148bea745b669c1580f031ee` | 1 |
 | 0.0.6 | 27/12/2026 | `3383d2344f0929ca1126671467e21f57129e57b9` | 1 |
 | 0.0.5 | 26/12/2026 | `3e93e737bfbfcab96130779a1d090c3e4766e92b` | 1 |

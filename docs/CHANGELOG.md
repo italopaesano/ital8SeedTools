@@ -2,7 +2,7 @@
 
 > Storia delle versioni del programma. Il formato dei file ha versioni proprie: vedi la sezione 10 della [specifica del formato](03%20Format%20Specification%20v1.md).
 
-## 0.0.8 — in corso
+## 0.0.8 — 28/12/2026
 
 **La prima versione pubblica. Non ancora per una seed vera.** Prima di pubblicarla è stato rivisto tutto: sicurezza, programma, prove e documenti. Nel modo in cui nascono le parole, nella cifratura e nell'immagine non è uscito nessun difetto; ai margini sì, e sono corretti. I backup di prima si aprono. Una ricetta nuova di un backup **senza cripta** non si legge con le versioni precedenti: lì il backup si apre senza ricetta.
 

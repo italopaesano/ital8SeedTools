@@ -24,7 +24,7 @@ Salva questo come `seed-tools.nix` e aggiungilo agli `imports` della tua configu
 ```nix
 { pkgs, ... }:
 let
-  commit = "COMMIT";  # tutte e 40 le cifre: la versione che vuoi, dalla tabella in docs/LIBRERIE.md
+  commit = "0f6d613481593ea27aeb2471923d82996f390c4c";  # 0.0.8; per una versione successiva, vedi la tabella in docs/LIBRERIE.md
   ital8-seed-tools = import (fetchGit { url = "https://github.com/italopaesano/ital8SeedTools"; rev = commit; });
 in
 {

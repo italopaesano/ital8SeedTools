@@ -71,3 +71,11 @@ Lette tutte, una per una. Le prove del nucleo passano sul 98 % delle righe; il r
 ## Rifiniture chieste dal maintainer
 
 - [x] **28/12/2026** Con la domanda « Questo computer non è adatto a una seed vera » aperta, i pulsanti del riquadro grande sembravano vivi ma non rispondevano (misurato: nessuno dei quattro). Fra cinque proposte ha scelto la quinta: la domanda in mezzo alla finestra, il resto spento, rosso scuro e una scossa se si clicca altrove (`gui/question.py`). Vale per ogni domanda, anche « Interrompere? ». Nel riquadro c'è anche il motivo, che segue il cavo: non era nella proposta
+
+## Pubblicazione
+
+- [x] Tutte e quattro le revisioni, e la rifinitura chiesta
+- [x] Storia controllata per intero: nessun indirizzo, chiave, nome di computer o cartella personale
+- [x] Ok del maintainer per `main` e per il repository pubblico, 28/12/2026
+- [x] Backup della 0.0.8 in `tests/backups`, fatti dal commit `0f6d613`
+- [x] Verifica completa (`nix flake check`) sullo stesso commit
