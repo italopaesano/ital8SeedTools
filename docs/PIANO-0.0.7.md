@@ -28,7 +28,7 @@
 - [x] **2.2** Avviso di GTK sul terminale, tolto alla radice
 - [x] **1.6** Verifica completa, immagine live compresa
 - [ ] **1.7** Lettura di chi parla quelle lingue
-- [ ] **1.8** Ok del maintainer per `main`
+- [x] **1.8** Ok del maintainer per `main`, il 28/12/2026
 
 ## Difetti trovati e corretti
 

@@ -101,7 +101,7 @@
 - [x] **Versione 0.0.6 — Prove, e un'immagine che non parla**
   Licenza, suite di prove estesa, nuovo modo di nascondere nell'immagine: [piano 0.0.6](PIANO-0.0.6.md), decisioni D83–D90.
 
-- [ ] **Versione 0.0.7 — Sette lingue**
+- [x] **Versione 0.0.7 — Sette lingue**
   Francese, spagnolo, portoghese, tedesco e russo: [piano 0.0.7](PIANO-0.0.7.md), decisioni D91 e D92.
 
 - [ ] **Fase 9 — Collaudo e versione 1.0**
